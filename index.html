@@ -278,6 +278,16 @@
   tr.sel td { background: var(--blue-50); }
   .toast { position: fixed; left: 50%; bottom: 26px; transform: translateX(-50%); background: #0f172a; color: #fff; border-radius: 10px; padding: 12px 16px; display: flex; gap: 14px; align-items: center; z-index: 60; box-shadow: 0 10px 30px rgba(0,0,0,.35); font-size: 13.5px; max-width: 92vw; }
   .toast.hidden { display: none; } .toast button, body.mode-rej .toast button { height: 28px; padding: 0 12px; background: #fff; color: #0f172a; border: 0; font-size: 12.5px; }
+  .myaccess { margin: 12px 0 16px; padding: 8px 12px; border-radius: 10px; background: rgba(255,255,255,.14); border: 1px solid rgba(255,255,255,.25); color: #fff; font-size: 13px; display: flex; gap: 6px 16px; flex-wrap: wrap; align-items: center; }
+  .myaccess.hidden { display: none; } .myaccess b { font-weight: 700; } .myaccess button { margin-left: auto; }
+  .htbl td, .htbl th { font-size: 13px; } .hpick { display: flex; gap: 8px; align-items: center; flex-wrap: wrap; margin-bottom: 8px; }
+  body.noperm-sec_dup #mode-dup, body.noperm-sec_rej #mode-rej { display: none !important; }
+  body.noperm-upload .grid-2 > section.card:first-child, body.noperm-upload #actReplace, body.noperm-upload [data-fx="upload"], body.noperm-upload #cdrop, body.noperm-upload [data-fv] { display: none !important; }
+  body.noperm-decide .sugg .b, body.noperm-decide [data-acc], body.noperm-decide [data-disagree], body.noperm-decide [data-simapply], body.noperm-decide [data-uncorr], body.noperm-decide [data-undec], body.noperm-decide [data-corr], body.noperm-decide [data-flag], body.noperm-decide [data-note], body.noperm-decide #rowWrong { display: none !important; }
+  body.noperm-folder #casesbtn, body.noperm-folder [data-case] { display: none !important; }
+  body.noperm-reports #reports { display: none !important; }
+  body.noperm-download .dls, body.noperm-download #repXls, body.noperm-download [data-dl], body.noperm-download [data-fd], body.noperm-download [data-fx="zip"], body.noperm-download #cxls, body.noperm-download #czipsel, body.noperm-download #hxls { display: none !important; }
+  body.noperm-reaudit #actReaudit, body.noperm-reaudit #reaudit1, body.noperm-reaudit #rowReaudit { display: none !important; }
   .login { position: fixed; inset: 0; z-index: 40; display: grid; place-items: center; background: linear-gradient(135deg, #0b1b3f, #1e40af); padding: 16px; } .login.hidden { display: none; }
   .login .box { background: var(--card); color: var(--ink); width: min(420px, 100%); border-radius: 16px; padding: 28px; display: grid; gap: 14px; box-shadow: 0 20px 60px rgba(0,0,0,.4); }
   .login h1 { margin: 0; font-size: 20px; } .login input { width: 100%; } .login p { margin: 0; color: var(--muted); font-size: 13.5px; }
@@ -385,6 +395,7 @@
       <button type="button" id="mode-dup" data-mode="dup" aria-pressed="true">Duplicate and Mapping</button>
       <button type="button" id="mode-rej" data-mode="rej" aria-pressed="false">Rejected and Add New</button>
     </div>
+    <div class="myaccess hidden" id="myaccess"></div>
     <h1 id="heroTitle">Daily hotel mapping audit</h1>
     <p id="heroText">Upload the day's Duplicate Review or Manual Mapping file. Every merged pair is checked for double listings on Booking.com, Expedia and Hotels.com, and each decision comes with the listing links.</p>
     <div class="steps">
@@ -792,7 +803,7 @@ async function doUpload(f, ftype, rdate, opts = {}) {
   if (up.error) throw up.error;
   const npairs = opts.dupMode === 'all' && info.reviews ? info.reviews : info.pairs;
   const todo = reuse ? reuse.changed + reuse.added : npairs;
-  const row = { id, file_name: f.name, file_type: ftype, report_date: rdate || null, storage_path: path, status: 'queued', env: ENV, file_hash: info.hash, pairs_total: npairs, rows_total: info.rows || null, dup_rows: opts.dupMode === 'all' ? 'all' : 'one', est_minutes: estMinutes(todo || 1), replaces_id: opts.replacing || null, duplicate_of: dup ? dup.id : null, base_job_id: base, reuse };
+  const row = { id, file_name: f.name, file_type: ftype, report_date: rdate || null, storage_path: path, status: 'queued', env: ENV, file_hash: info.hash, pairs_total: npairs, rows_total: info.rows || null, dup_rows: opts.dupMode === 'all' ? 'all' : 'one', est_minutes: estMinutes(todo || 1), replaces_id: opts.replacing || null, duplicate_of: dup ? dup.id : null, base_job_id: base, reuse, uploaded_by: ME ? (ME.name || ME.email) : null, uploaded_by_email: ME ? ME.email : null };
   const ins = await sb.from(T('audit_jobs')).insert(row);
   if (ins.error) throw ins.error;
   return row;
@@ -901,7 +912,7 @@ function jobRow(j) {
     <td><div class="file"><div class="x ${esc(ext)}">${esc(ext.toUpperCase())}</div><div><a href="#" data-dl="${esc(j.storage_path)}" title="Download the original file">${esc(j.file_name)}</a>${j.env !== 'live' ? ' <span class="count p-warn">test</span>' : ''}<div class="sub"><b>${countsLine(j)}</b></div>${j.notes && j.status !== 'failed' ? `<div class="sub">${esc(j.notes)}</div>` : ''}</div></div></td>
     <td>${typeBadge(j.file_type)}</td>
     <td class="nowrap">${j.report_date ? fmtDay(j.report_date) : '—'}</td>
-    <td class="nowrap">${fmtDate(up)}<div class="sub">${fmtTime(up)}</div></td>
+    <td class="nowrap">${fmtDate(up)}<div class="sub">${fmtTime(up)}</div>${j.uploaded_by ? `<div class="sub">by ${esc(j.uploaded_by)}</div>` : ''}</td>
     <td>${statusCell(j)}</td>
     <td>${resultCell(j)}</td>
     <td class="nowrap">${canView ? `<button class="sm" data-view="${j.id}">${j.status === 'done' ? 'View results' : 'View progress'}</button>` : ''}${j.status === 'done' && oldRules(j) ? '<div class="sub" style="margin-top:4px">Old rules · select to re-audit</div>' : ''}</td></tr>`;
@@ -1434,8 +1445,9 @@ function toast(text, label, fn) {
   clearTimeout(toastT); toastT = setTimeout(() => t.classList.add('hidden'), label ? 12000 : 6000);
 }
 async function logAct(action, o = {}) {
-  const row = { actor: myName() || 'unknown', action, ...o };
-  const { error } = await sb.from(T('audit_log')).insert(Array.isArray(o) ? o.map(x => ({ actor: myName() || 'unknown', action, ...x })) : row);
+  const me = ME ? { actor: ME.name || ME.email, actor_email: ME.email } : { actor: myName() || 'unknown' };   // saved under the signed-in account
+  const row = { ...me, action, ...o };
+  const { error } = await sb.from(T('audit_log')).insert(Array.isArray(o) ? o.map(x => ({ ...me, action, ...x })) : row);
   if (error) toast('Saved, but the audit log entry could not be written: ' + error.message);
 }
 const needName = async (title, text) => ME ? myName() : (myName() || await askName(title, text));
@@ -1553,7 +1565,7 @@ async function addNote(p) {
   const t = await modal({ title: `Note - ${p.unitId}`, body: `<div class="sub">${esc(hotelsOf(p))}. The note is saved in the audit log.</div><textarea id="ntx" style="width:100%">${esc(nt ? nt.reason : '')}</textarea>${ME ? '' : `<label class="f">Your name <input type="text" id="mname" value="${esc(myName())}"></label>`}<div class="msg bad merr"></div>`,
     buttons: [{ label: 'Cancel', cls: 'ghost', value: null }, { label: 'Save note', validate: m => !ME && !m.querySelector('#mname').value.trim() ? 'Please enter your name.' : '', value: m => ({ text: m.querySelector('#ntx').value.trim(), name: ME ? myName() : m.querySelector('#mname').value.trim() }) }] });
   if (!t) return; saveName(t.name);
-  const { error } = await sb.from(T('audit_log')).insert({ actor: t.name, action: 'Pair note', job_id: job.id, file_name: job.file_name, unit_id: p.unitId, reason: t.text || '(note removed)', details: { hotels: hotelsOf(p) } });
+  const { error } = await sb.from(T('audit_log')).insert({ actor: ME ? (ME.name || ME.email) : t.name, actor_email: ME ? ME.email : null, action: 'Pair note', job_id: job.id, file_name: job.file_name, unit_id: p.unitId, reason: t.text || '(note removed)', details: { hotels: hotelsOf(p) } });
   if (error) { alert('Could not save the note: ' + error.message); return; }
   await loadExtras(job); render(); toast('Note saved.');
 }
@@ -1892,7 +1904,7 @@ else setTimeout(boot, 0);   // after the rest of this script has loaded
 const TOK = 'auditToken' + (cfg.suffix || '');
 function TOKEN() { try { return localStorage.getItem(TOK) || sessionStorage.getItem(TOK) || null; } catch (e) { return null; } }
 function setToken(t, keep) { try { localStorage.removeItem(TOK); sessionStorage.removeItem(TOK); if (t) (keep ? localStorage : sessionStorage).setItem(TOK, t); } catch (e) {} }
-const openEntry = () => SETTINGS.open_entry !== false && SETTINGS.open_entry !== 'false';
+const openEntry = () => !cfg.requireLogin && SETTINGS.open_entry !== false && SETTINGS.open_entry !== 'false';   // requireLogin (config.js): everyone must sign in
 let started = false, meTimer = null, pendingEmail = '', firstPw = false;
 function paintUser() {
   const chip = $('userchip'); chip.classList.remove('hidden');
@@ -1903,8 +1915,10 @@ function paintUser() {
   const n = ME && ME.admin ? +ME.pending || 0 : 0; $('accbadge').textContent = n; $('accbadge').classList.toggle('hidden', !n);
   $('setbtn').classList.toggle('hidden', !isAdmin());
   document.body.classList.toggle('notadmin', !isAdmin());
+  applyPerms();
 }
 function start() {
+  if (!ME && !openEntry()) { showLogin('Please sign in to use the portal.'); return; }
   $('login').classList.add('hidden'); paintUser();
   if (!started) { started = true; paintNotify(); loadSettings().then(() => loadJobs()).then(resumeReview); } else loadJobs();
 }
@@ -2065,11 +2079,12 @@ $('accessbtn').onclick = async () => {
     ME.pending = pend.length; paintUser();
     const [ls, rq] = await Promise.all([sb.rpc('portal_login_status', { p_token: TOKEN() }), sb.rpc('portal_reset_requests_list', { p_token: TOKEN() })]);
     const LS = new Map(((ls.data && ls.data.users) || []).map(x => [x.email, x])), REQ = (rq.data && rq.data.requests) || [];
+    const pl = await sb.rpc('portal_permissions_list', { p_token: TOKEN() }); PERMS_OF = new Map(((pl.data && pl.data.users) || []).map(x => [x.email, x.permissions || {}]));
     const lsTxt = u => { const x = LS.get(u.email) || {}; return `<div class="sub">${x.has_password ? 'Password set' + (x.pw_set_at ? ' ' + fmtDay(ymd(x.pw_set_at)) : '') : x.invite_open ? 'Invitation sent, not used yet' : '<b style="color:var(--warn)">No password yet</b>'}${u.role === 'admin' ? (x.mfa ? ' · MFA on' : ' · <b style="color:var(--warn)">MFA not set up</b>') : ''}${x.locked ? ' · <b style="color:var(--err)">locked</b>' : ''}</div>`; };
     const lg = await sb.from(T('audit_log')).select('created_at,actor_email,action,details').in('action', ['login', 'logout', 'login_failed', 'login_locked', 'access_request', 'admin_password_set', 'admin_rights_given', 'admin_rights_removed', 'admin_rights_password_wrong', 'user_invited', 'reset_link_created', 'reset_requested', 'password_set_from_invite', 'password_reset_from_link', 'mfa_enabled', 'mfa_code_wrong']).order('created_at', { ascending: false }).limit(40);
     const row = (u, i) => `<tr><td>${esc(u.name || '')}<div class="sub">${esc(u.email)}</div>${u.reviewer_names && u.reviewer_names.length ? `<div class="sub">also: ${esc(u.reviewer_names.join(', '))}</div>` : ''}</td><td>${u.role === 'admin' ? '<b>Admin</b>' : u.role === 'user' ? 'User' : 'Reviewer'}${lsTxt(u)}</td><td>${esc(u.status)}${u.expires_at ? `<div class="sub">until ${fmtDT(u.expires_at)}</div>` : ''}${u.reject_reason ? `<div class="sub">${esc(u.reject_reason)}</div>` : ''}</td><td class="nowrap">${u.last_login ? fmtDT(u.last_login) : '—'}</td>
       <td><div class="uact">${u.status === 'pending' ? `<button class="sm" data-ua="approve" data-ui="${i}">Approve</button><button class="sm ghost" data-ua="reject" data-ui="${i}">Reject</button>` : ''}${u.status === 'blocked' ? `<button class="sm ghost" data-ua="unblock" data-ui="${i}">Unblock</button>` : u.status !== 'removed' ? `<button class="sm ghost" data-ua="block" data-ui="${i}">Block</button>` : ''}
-      ${u.status === 'active' ? `<button class="sm ghost" data-ua="set_role" data-ui="${i}">${u.role === 'admin' ? 'Remove admin rights' : 'Make admin'}</button><button class="sm ghost" data-ua="set_expiry" data-ui="${i}">Expiry</button>` : ''}<button class="sm ghost" data-ua="set_names" data-ui="${i}">Names</button>
+      ${u.status === 'active' ? `<button class="sm ghost" data-ua="set_role" data-ui="${i}">${u.role === 'admin' ? 'Remove admin rights' : 'Make admin'}</button><button class="sm ghost" data-ua="set_expiry" data-ui="${i}">Expiry</button>` : ''}<button class="sm ghost" data-ua="set_names" data-ui="${i}">Names</button>${u.status === 'active' ? `<button class="sm ghost" data-ua="perms" data-ui="${i}" title="Sections and actions this person may use">Sections &amp; permissions${PERMS_OF.has(u.email) && Object.keys(PERMS_OF.get(u.email)).length ? ' *' : ''}</button>` : ''}<button class="sm ghost" data-ua="history" data-ui="${i}" title="Files and activity saved under this account">History</button>
       ${u.status === 'active' && u.email !== ME.email ? `<button class="sm ghost" data-ua="reset_link" data-ui="${i}">Send password reset link</button>` : ''}${u.status === 'active' && !(LS.get(u.email) || {}).has_password ? `<button class="sm ghost" data-ua="reinvite" data-ui="${i}">New invitation link</button>` : ''}${u.email !== ME.email && u.status !== 'removed' ? `<button class="sm danger" data-ua="remove" data-ui="${i}">Remove</button>` : ''}</div></td></tr>`;
     const admins = us.filter(u => u.role === 'admin' && u.status === 'active'), ord = [...admins, ...pend, ...us.filter(u => u.status !== 'pending' && !(u.role === 'admin' && u.status === 'active'))];
     const act = await new Promise(res => {
@@ -2089,6 +2104,8 @@ $('accessbtn').onclick = async () => {
     if (!act) return;
     const { a, u, q } = act; let args = {};
     if (a === 'invite') { await inviteUser(); continue; }
+    if (a === 'perms') { await editPerms(u); continue; }
+    if (a === 'history') { await openHistory(u.email); continue; }
     if (a === 'req_link') { const known = us.find(x => x.email === q.email); if (!known) { alert('This email has no account.'); continue; } await resetLinkFor(known); continue; }
     if (a === 'req_dismiss') { await sb.rpc('portal_reset_request_dismiss', { p_token: TOKEN(), p_id: q.id }); continue; }
     if (a === 'reset_link') { await resetLinkFor(u); continue; }
@@ -2454,6 +2471,73 @@ function folderExcel() {
   XLSX.writeFile(wb, `File folder - ${ymd(new Date())}.xlsx`, { compression: true }); logAct('File folder list downloaded', {});
 }
 setTimeout(() => { if (ME) paintUser(); }, 0);
+// ---------- sections & permissions per account (admins set them in Users & access) ----------
+const PERM_KEYS = [['sec_dup', 'Section: Duplicate and Mapping'], ['sec_rej', 'Section: Rejected and Add New'], ['upload', 'Upload files'], ['decide', 'Make decisions: Mark wrong, Accept / Change, I disagree, Apply to similar, Flag, notes, Undo'], ['folder', 'File folder: Add to folder, upload, edit'], ['reports', 'See Reports'], ['download', 'Download Excel, zip and report files'], ['reaudit', 'Re-audit files']];
+const PERM_SHORT = { upload: 'upload files', decide: 'make decisions', folder: 'use the File folder', reports: 'see Reports', download: 'download files', reaudit: 're-audit files' };
+const ALL_ON = Object.fromEntries(PERM_KEYS.map(([k]) => [k, true]));
+const PERM_DEFAULT = { admin: ALL_ON, reviewer: ALL_ON, user: { ...ALL_ON, upload: false, decide: false, folder: false, reaudit: false } };
+let PERMS_OF = new Map(), MYPERM = null, MYEFF = null;
+const permsFor = (role, own) => ({ ...(PERM_DEFAULT[role] || PERM_DEFAULT.reviewer), ...(role === 'admin' ? {} : own || {}) });
+const roleName = r => r === 'admin' ? 'Admin' : r === 'user' ? 'User' : 'Reviewer';
+async function applyPerms() {
+  let eff = ALL_ON;
+  if (ME) {
+    if (!MYPERM || MYPERM.email !== ME.email) { const { data } = await sb.rpc('portal_my_permissions', { p_token: TOKEN() }); MYPERM = { email: ME.email, role: (data && data.role) || (ME.admin ? 'admin' : 'reviewer'), own: (data && data.permissions) || {} }; }
+    eff = permsFor(MYPERM.role, MYPERM.own);
+  } else MYPERM = null;
+  MYEFF = ME ? eff : null;
+  PERM_KEYS.forEach(([k]) => document.body.classList.toggle('noperm-' + k, !eff[k]));
+  if (!eff['sec_' + MODE]) { const other = MODE === 'dup' ? 'rej' : 'dup'; if (eff['sec_' + other]) setMode(other); }
+  paintMyAccess();
+}
+function paintMyAccess() {
+  const el = $('myaccess'); if (!ME || !MYEFF) { el.classList.add('hidden'); el.innerHTML = ''; return; }
+  const secs = [['sec_dup', 'Duplicate and Mapping'], ['sec_rej', 'Rejected and Add New']].filter(([k]) => MYEFF[k]).map(x => x[1]);
+  const can = Object.entries(PERM_SHORT).filter(([k]) => MYEFF[k]).map(x => x[1]);
+  el.innerHTML = `<span>Signed in as <b>${esc(ME.name || ME.email)}</b> · ${roleName(MYPERM.role)}</span><span>Sections: <b>${esc(secs.join(', ') || 'none')}</b></span><span>You can: ${esc(can.join(', ') || 'view only')}${MYPERM.role === 'admin' ? ', manage users' : ''}</span><button class="sm" id="myhist" type="button">My history</button>`;
+  el.classList.remove('hidden'); $('myhist').onclick = () => openHistory(ME.email);
+}
+async function editPerms(u) {
+  const own = PERMS_OF.get(u.email) || {}, eff = permsFor(u.role, own), def = PERM_DEFAULT[u.role] || PERM_DEFAULT.reviewer;
+  if (u.role === 'admin') { await modal({ title: `Sections & permissions - ${u.name || u.email}`, body: '<div>Admins always have every section and permission. To limit this person, first remove their admin rights.</div>', buttons: [{ label: 'OK', value: null }] }); return; }
+  const r = await modal({ title: `Sections & permissions - ${u.name || u.email}`, body: `<div class="sub">${esc(u.email)} · role <b>${roleName(u.role)}</b>. Ticked = allowed. Grey text shows the role's default.</div><div class="simlist">${PERM_KEYS.map(([k, l]) => `<label><input type="checkbox" data-pk="${k}" ${eff[k] ? 'checked' : ''}> ${esc(l)} <span class="sub">(default: ${def[k] ? 'allowed' : 'not allowed'})</span></label>`).join('')}</div><div class="sub">At least one section must stay ticked. Changes apply at this person's next page load and are logged. The screens hide what is not allowed.</div><div class="msg bad merr"></div>`,
+    buttons: [{ label: 'Cancel', cls: 'ghost', value: null }, { label: 'Reset to role default', cls: 'ghost', value: 'reset' }, { label: 'Save', validate: m => m.querySelector('[data-pk="sec_dup"]').checked || m.querySelector('[data-pk="sec_rej"]').checked ? '' : 'Tick at least one section.', value: m => Object.fromEntries(PERM_KEYS.map(([k]) => [k, m.querySelector(`[data-pk="${k}"]`).checked]).filter(([k, v]) => v !== def[k])) }] });
+  if (!r) return;
+  const val = r === 'reset' ? {} : r, { data, error } = await sb.rpc('portal_set_permissions', { p_token: TOKEN(), p_email: u.email, p_permissions: val });
+  if (error || !data || data.status !== 'ok') { alert('Could not save: ' + (error ? error.message : data.status)); return; }
+  PERMS_OF.set(u.email, val); toast(`Sections & permissions saved for ${u.name || u.email}.`);
+}
+// ---------- history per account: files uploaded and every action, saved under the account ----------
+async function openHistory(email) {
+  let users = null;
+  if (isAdmin()) { const { data } = await sb.rpc('portal_admin', { p_token: TOKEN(), p_action: 'list' }); users = ((data && data.users) || []).filter(x => x.status !== 'removed'); }
+  else email = ME.email;   // others see only their own history
+  for (;;) {
+    const u = (users && users.find(x => x.email === email)) || { email, name: ME && ME.email === email ? ME.name : '', reviewer_names: [] };
+    const names = [...new Set([email, u.name, ...(u.reviewer_names || [])].filter(Boolean))].map(n => '"' + String(n).replace(/["\\]/g, '') + '"').join(',');
+    const acts = await sb.from(T('audit_log')).select('created_at,action,file_name,unit_id,reason,job_id').or(`actor_email.eq."${email}",and(actor_email.is.null,actor.in.(${names}))`).order('created_at', { ascending: false }).limit(500);
+    const upIds = [...new Set((acts.data || []).filter(x => x.action === 'Uploaded' && x.job_id).map(x => x.job_id))];
+    const [j1, j2] = await Promise.all([sb.from(T('audit_jobs')).select('id,file_name,file_type,created_at,status,pairs_total,removed_at,uploaded_by_email').eq('uploaded_by_email', email).order('created_at', { ascending: false }).limit(300),
+      upIds.length ? sb.from(T('audit_jobs')).select('id,file_name,file_type,created_at,status,pairs_total,removed_at,uploaded_by_email').in('id', upIds.slice(0, 300)) : Promise.resolve({ data: [] })]);
+    const err = acts.error || j1.error || j2.error;
+    const jobs = [...new Map([...(j1.data || []), ...(j2.data || [])].filter(j => !j.uploaded_by_email || j.uploaded_by_email === email).map(j => [j.id, j])).values()].sort((a, b) => String(b.created_at).localeCompare(String(a.created_at)));
+    const A = acts.data || [];
+    const pick = users ? `<div class="hpick"><label class="f" style="margin:0">Account <select id="hwho">${users.map(x => `<option value="${esc(x.email)}" ${x.email === email ? 'selected' : ''}>${esc(x.name || x.email)} · ${roleName(x.role)}</option>`).join('')}</select></label></div>` : '';
+    const body = `${pick}<div class="sub">History saved under <b>${esc(u.name || email)}</b> (${esc(email)}). Times are India time, 24-hour.${err ? ` <b style="color:var(--err)">Some history could not be loaded: ${esc(err.message)}</b>` : ''}</div>
+      <h3 style="margin:10px 0 4px">Files uploaded (${jobs.length})</h3><div class="tbl-wrap"><table class="htbl"><thead><tr><th>Uploaded (IST)</th><th>File</th><th>Section</th><th>Status</th><th></th></tr></thead><tbody>${jobs.map(j => `<tr><td class="nowrap">${fmtDT(j.created_at)}</td><td>${esc(j.file_name)}${j.removed_at ? ' <span class="sub">(removed)</span>' : ''}</td><td>${modeOfType(j.file_type) === 'rej' ? 'Rejected and Add New' : 'Duplicate and Mapping'}</td><td>${esc(j.status)}</td><td>${j.status === 'done' && !j.removed_at ? `<button class="sm ghost" data-hv="${j.id}">View results</button>` : ''}</td></tr>`).join('') || '<tr><td colspan="5" class="empty">No files uploaded under this account yet.</td></tr>'}</tbody></table></div>
+      <h3 style="margin:14px 0 4px">Activity (${A.length}${A.length === 500 ? ', latest 500' : ''})</h3><div class="tbl-wrap"><table class="htbl"><thead><tr><th>When (IST)</th><th>Action</th><th>File</th><th>Pair</th><th>Reason / note</th></tr></thead><tbody>${A.map(x => `<tr><td class="nowrap">${fmtDT(x.created_at)}</td><td>${esc(String(x.action).replace(/_/g, ' '))}</td><td>${esc(x.file_name || '')}</td><td>${esc(x.unit_id || '')}</td><td>${esc(x.reason || '')}</td></tr>`).join('') || '<tr><td colspan="5" class="empty">No activity under this account yet.</td></tr>'}</tbody></table></div>`;
+    const act = await new Promise(res => {
+      modal({ title: `History - ${u.name || email}`, body, buttons: [{ label: 'Close', cls: 'ghost', value: null }] }).then(() => res(null));
+      const root = $('modalRoot'); root.querySelector('.modal').classList.add('wide');
+      const hw = root.querySelector('#hwho'); if (hw) hw.onchange = () => { const v = hw.value; root.innerHTML = ''; setTimeout(() => res({ who: v }), 0); };
+      root.querySelectorAll('[data-hv]').forEach(b => b.onclick = () => { const v = b.dataset.hv; root.innerHTML = ''; setTimeout(() => res({ view: v }), 0); });
+      const bar = root.querySelector('.modal .mf'); if (bar && typeof XLSX !== 'undefined') { const x = document.createElement('button'); x.className = 'ghost'; x.id = 'hxls'; x.type = 'button'; x.textContent = 'Download history (Excel)'; x.onclick = () => { const wb = XLSX.utils.book_new(); XLSX.utils.book_append_sheet(wb, XLSX.utils.aoa_to_sheet([['Uploaded (IST)', 'File', 'Section', 'Status'], ...jobs.map(j => [fmtDT(j.created_at), j.file_name, modeOfType(j.file_type) === 'rej' ? 'Rejected and Add New' : 'Duplicate and Mapping', j.status])]), 'Files uploaded'); XLSX.utils.book_append_sheet(wb, XLSX.utils.aoa_to_sheet([['When (IST)', 'Action', 'File', 'Pair', 'Reason / note'], ...A.map(a => [fmtDT(a.created_at), a.action, a.file_name || '', a.unit_id || '', a.reason || ''])]), 'Activity'); XLSX.writeFile(wb, `History - ${(u.name || email).replace(/[^\w .@-]+/g, '_')} - ${ymd(new Date())}.xlsx`); }; bar.prepend(x); }
+    });
+    if (!act) return;
+    if (act.who) { email = act.who; continue; }
+    if (act.view) { const j = jobsData.find(x => x.id === act.view); if (j) { if (modeOfType(j.file_type) !== MODE) setMode(modeOfType(j.file_type)); await viewJob(j); } else alert('This file is not in the current files list.'); return; }
+  }
+}
 </script>
 </body>
 </html>

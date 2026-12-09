@@ -5,5 +5,5 @@ window.AUDIT_CONFIG = {
   supabaseDirectUrl: 'https://vseosfzshbjjlnzeaegu.supabase.co',
   supabaseAnonKey: 'sb_publishable_kWkqFCsC2PokKI8Aq4VHgw_Y7TBTh3f',
   env: 'live',
-  requireLogin: false,   // set to true after the login emails are set up and tested
+  requireLogin: true,    // everyone must sign in (login page first)
 };
