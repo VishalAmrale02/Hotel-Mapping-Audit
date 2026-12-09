@@ -308,9 +308,31 @@
   .lwork .ldiv { display: flex; align-items: center; gap: 8px; color: #667085; font-size: 12px; } .lwork .ldiv::before, .lwork .ldiv::after { content: ''; flex: 1; border-top: 1px solid #e4e7ec; }
   .wbtn { display: flex; align-items: center; justify-content: center; gap: 8px; width: 100%; height: 42px; border: 1px solid #d0d5dd; border-radius: 10px; background: #fff; color: #101828; font: inherit; font-weight: 600; cursor: pointer; } .wbtn:hover { background: #f9fafb; }
   .notifitem { display: grid; grid-template-columns: auto 1fr; gap: 2px 10px; padding: 8px 0; border-bottom: 1px solid var(--line); } .notifitem.new { background: #eff8ff; }
-  .login { position: fixed; inset: 0; z-index: 40; display: grid; place-items: center; background: linear-gradient(135deg, #0b1b3f, #1e40af); padding: 16px; } .login.hidden { display: none; }
-  .login .box { background: var(--card); color: var(--ink); width: min(420px, 100%); border-radius: 16px; padding: 28px; display: grid; gap: 14px; box-shadow: 0 20px 60px rgba(0,0,0,.4); }
-  .login h1 { margin: 0; font-size: 20px; } .login input { width: 100%; } .login p { margin: 0; color: var(--muted); font-size: 13.5px; }
+  .login { position: fixed; inset: 0; z-index: 40; display: grid; place-items: center; background: radial-gradient(1200px 600px at 10% 0%, #1e40af 0%, transparent 60%), linear-gradient(135deg, #0b1b3f, #172554 55%, #1e3a8a); padding: 16px; overflow: auto; } .login.hidden { display: none; }
+  .lshell { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 440px); width: min(920px, 100%); border-radius: 20px; overflow: hidden; box-shadow: 0 30px 80px rgba(2,6,23,.55); background: var(--card); margin: auto; }
+  .lbrand { background: linear-gradient(160deg, #1d4ed8, #1e3a8a); color: #fff; padding: 40px 36px; display: flex; flex-direction: column; justify-content: center; gap: 14px; }
+  .lbrand h2 { margin: 0; font-size: 26px; line-height: 1.2; } .login .lbrand p { margin: 0; color: rgba(255,255,255,.85); font-size: 14.5px; }
+  .lbrand ul { margin: 10px 0 0; padding: 0; list-style: none; display: grid; gap: 10px; font-size: 14px; } .lbrand li { padding-left: 26px; position: relative; opacity: .95; }
+  .lbrand li::before { content: '✓'; position: absolute; left: 0; top: -1px; width: 18px; height: 18px; border-radius: 50%; background: rgba(255,255,255,.18); display: grid; place-items: center; font-size: 11px; font-weight: 700; }
+  .lmark { width: 48px; height: 48px; border-radius: 12px; background: rgba(255,255,255,.16); display: grid; place-items: center; }
+  .login .box { background: var(--card); color: var(--ink); padding: 36px 34px; display: grid; gap: 16px; align-content: center; }
+  .lhead { display: grid; gap: 6px; } .login h1 { margin: 0; font-size: 24px; } .login input { width: 100%; } .login p { margin: 0; color: var(--muted); font-size: 13.5px; line-height: 1.45; }
+  .login .f { display: grid; gap: 6px; font-size: 13px; font-weight: 600; color: var(--ink-2, #344054); } .login #lstep1 { display: grid; gap: 14px; }
+  .lrow { display: flex; justify-content: space-between; align-items: center; } .lrow label { font-weight: 600; }
+  .lin { position: relative; display: block; } .lin .lic { position: absolute; left: 12px; top: 50%; transform: translateY(-50%); width: 18px; height: 18px; color: #98a2b3; pointer-events: none; }
+  .login .lin input { height: 44px; padding: 0 44px 0 40px; border: 1px solid #d0d5dd; border-radius: 10px; font: inherit; font-weight: 400; background: #fff; color: #101828; box-sizing: border-box; transition: border-color .15s, box-shadow .15s; }
+  .login .lin input:focus { outline: none; border-color: #2563eb; box-shadow: 0 0 0 4px rgba(37,99,235,.15); }
+  .login input[type=text]:not(.lin input) { height: 44px; padding: 0 12px; border: 1px solid #d0d5dd; border-radius: 10px; font: inherit; box-sizing: border-box; }
+  .peye { position: absolute; right: 6px; top: 50%; transform: translateY(-50%); width: 34px; height: 34px; border: 0; border-radius: 8px; background: transparent; color: #667085; display: grid; place-items: center; cursor: pointer; padding: 0; min-height: 0; }
+  .peye:hover { background: #f2f4f7; color: #101828; } .peye svg { width: 20px; height: 20px; }
+  .login .keep { display: flex; align-items: center; gap: 8px; font-size: 13px; color: var(--ink-2, #344054); justify-content: flex-start; } .login .keep input { width: 16px; height: 16px; margin: 0; flex: none; }
+  .login #lgo { height: 46px; border-radius: 10px; font-size: 15px; font-weight: 600; width: 100%; }
+  .login button.link { background: none; border: 0; padding: 0; min-height: 0; height: auto; color: #2563eb; font: inherit; font-size: 13px; font-weight: 600; cursor: pointer; justify-self: start; } .login button.link:hover { text-decoration: underline; }
+  .login #lback { justify-self: center; }
+  .lrules { display: grid; gap: 3px; font-size: 12.5px; } .lrules div { color: #667085; } .lrules .ok { color: #067647; } .lrules .no { color: #b42318; }
+  .lfoot { text-align: center; font-size: 12px; color: #98a2b3; border-top: 1px solid var(--line, #eaecf0); padding-top: 12px; }
+  #lpwtoggle { justify-self: start; font-size: 12.5px; font-weight: 600; color: #2563eb; }
+  @media (max-width: 760px) { .lshell { grid-template-columns: 1fr; } .lbrand { padding: 22px 22px 18px; gap: 8px; } .lbrand ul { display: none; } .lbrand h2 { font-size: 20px; } .login .box { padding: 24px 20px; } }
   input[type=email] { font: inherit; height: 40px; padding: 0 12px; border: 1px solid #cbd5e1; border-radius: 9px; background: #fff; color: var(--ink); }
   html[data-theme="dark"] input[type=email] { background: #0e1628; border-color: #33415e; }
   .per { display: grid; grid-template-columns: repeat(3, minmax(0,1fr)); gap: 12px; margin-bottom: 18px; } .per > div { border: 1px solid var(--line); border-radius: 12px; padding: 12px 14px; }
@@ -560,23 +582,28 @@
 
 <footer><div class="wrap"><span>Hotel Mapping Audit · internal tool</span><span>Files, results and corrections are stored in the team's private Supabase database.</span></div></footer>
 <div id="toast" class="toast hidden" role="status"></div>
-<div class="login hidden" id="login"><form class="box" id="loginForm" novalidate>
-  <h1>Hotel Mapping Audit</h1><p id="loginText">Vervotech team only.</p>
-  <div id="lstep1"><label class="f">Work email <input type="email" id="lemail" autocomplete="username"></label><label class="f" id="lpassRow">Password <input type="password" id="lpass" autocomplete="current-password"></label></div>
+<div class="login hidden" id="login"><div class="lshell">
+ <aside class="lbrand"><div class="lmark" aria-hidden="true"><svg viewBox="0 0 24 24" width="26" height="26" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 21h18M5 21V7l7-4 7 4v14M9 21v-6h6v6M9 10h.01M15 10h.01"/></svg></div>
+  <h2>Hotel Mapping Audit</h2><p>Internal audit workspace for the Vervotech mapping team.</p>
+  <ul><li>Duplicate, mapping, rejected and add-new audits</li><li>Your work is saved under your own account</li><li>Secure sign-in with your own password</li></ul></aside>
+ <form class="box" id="loginForm" novalidate>
+  <div class="lhead"><h1 id="loginTitle">Sign in</h1><p id="loginText">Vervotech team only.</p></div>
+  <div id="lstep1"><label class="f">Work email <span class="lin"><svg class="lic" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 6h16v12H4z M4 7l8 6 8-6" fill="none" stroke="currentColor" stroke-width="1.8"/></svg><input type="email" id="lemail" autocomplete="username" placeholder="name@vervotech.com"></span></label>
+   <div class="f" id="lpassRow"><div class="lrow"><label for="lpass">Password</label><button type="button" class="link" id="lforgot">Forgot password?</button></div><span class="lin"><svg class="lic" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 11h12v10H6z M8 11V8a4 4 0 0 1 8 0v3" fill="none" stroke="currentColor" stroke-width="1.8"/></svg><input type="password" id="lpass" autocomplete="current-password" placeholder="Your password"></span></div></div>
   <div id="lstep2" class="hidden"></div>
   <div id="lwork" class="lwork hidden"><div class="ldiv">or, for @vervotech.com</div></div>
   <div id="lotpBox" class="hidden"><div class="sub" id="lotpInfo" style="margin-bottom:6px"></div><label class="f">6-digit code from the email <input type="text" inputmode="numeric" maxlength="6" id="lotp" autocomplete="one-time-code"></label><label class="f hidden" id="lnameRow">Your full name (first sign-in only) <input type="text" id="lname" autocomplete="name" maxlength="80"></label><div style="display:flex;gap:12px;flex-wrap:wrap;font-size:12px"><a href="#" id="lresend">Send a new code</a></div></div>
   <div id="lcodeBox" class="hidden"><label class="f">6-digit code from your authenticator app <input type="text" inputmode="numeric" maxlength="6" id="lcode" autocomplete="one-time-code"></label></div>
   <div id="lsetupBox" class="hidden" style="display:grid;gap:8px;font-size:13px"><div><b>1.</b> Install <b>Microsoft Authenticator</b> or <b>Google Authenticator</b> on your phone (free).</div><div><b>2.</b> In the app, add an account and scan this QR code, or type the key:</div><div id="lsetupQr" style="justify-self:center"></div><div style="text-align:center"><code id="lsetupKey" style="font-size:14px;letter-spacing:1px"></code><br><a id="lsetupLink" href="#" class="sub">On this phone? Open in the authenticator app</a></div><label class="f"><span><b>3.</b> Enter the 6-digit code the app shows</span><input type="text" inputmode="numeric" maxlength="6" id="lscode" autocomplete="one-time-code"></label><div class="sub">Keep the key private. If you lose your phone, the other admin can reset it.</div></div>
-  <div id="lsetpwBox" class="hidden" style="display:grid;gap:8px"><div id="lsetpwHead"></div><label class="f">New password <input type="password" id="lnp1" autocomplete="new-password"></label><div id="lnpRules" class="sub"></div><label class="f">Type it again <input type="password" id="lnp2" autocomplete="new-password"></label></div>
+  <div id="lsetpwBox" class="hidden" style="display:grid;gap:10px"><div id="lsetpwHead"></div><label class="f">New password <span class="lin"><svg class="lic" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 11h12v10H6z M8 11V8a4 4 0 0 1 8 0v3" fill="none" stroke="currentColor" stroke-width="1.8"/></svg><input type="password" id="lnp1" autocomplete="new-password" placeholder="New password"></span></label><div id="lnpRules" class="lrules"></div><label class="f">Confirm new password <span class="lin"><svg class="lic" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 11h12v10H6z M8 11V8a4 4 0 0 1 8 0v3" fill="none" stroke="currentColor" stroke-width="1.8"/></svg><input type="password" id="lnp2" autocomplete="new-password" placeholder="Type it again"></span></label><div id="lnpMatch" class="sub"></div></div>
   <label class="keep" id="lkeepRow"><input type="checkbox" id="lkeep"> Keep me signed in on this device</label>
   <div class="msg" id="lmsg"></div>
   <button id="lgo" type="submit">Sign in</button>
-  <button type="button" class="link" id="lforgot">Forgot password?</button>
-  <button type="button" class="link hidden" id="lback">Back</button>
+  <button type="button" class="link hidden" id="lback">← Back to sign in</button>
   <button type="button" class="open hidden" id="lopen">Continue without signing in</button>
   <div class="sub hidden" id="lopenNote">Signing in is optional for now. Admin actions need an admin sign-in.</div>
-</form></div>
+  <div class="lfoot">Trouble signing in? Contact your admin.</div>
+</form></div></div>
 <div id="modalRoot"></div>
 
 <script>
@@ -2134,20 +2161,21 @@ async function startWork(provider) {
   if (error) loginMsg('Could not open the work sign-in: ' + error.message, 'bad');
 }
 // ---------- @vervotech.com: 6-digit code sent to the work mailbox (proves the email is theirs) ----------
-let OTP_EMAIL = '', USE_PW = false;
+let OTP_EMAIL = '', USE_PW = true;   // password first for everyone; @vervotech.com can switch to an email code
 const otpMode = () => isWorkEmail($('lemail').value) && !USE_PW;
 function paintPwMode() {
   if (LSTATE !== 'pw') return; const om = otpMode();
   $('lpassRow').classList.toggle('hidden', om); $('lgo').textContent = om ? 'Email me a sign-in code' : 'Sign in'; $('lforgot').classList.toggle('hidden', om);
   let t = $('lpwtoggle'); if (!t) { t = document.createElement('a'); t.href = '#'; t.id = 'lpwtoggle'; t.style.fontSize = '12px'; t.onclick = e => { e.preventDefault(); USE_PW = !USE_PW; paintPwMode(); }; $('lstep1').appendChild(t); }
-  t.classList.toggle('hidden', !isWorkEmail($('lemail').value)); t.textContent = USE_PW ? 'Use an email code instead' : 'I have a password (admins / invited users)';
+  t.classList.toggle('hidden', !isWorkEmail($('lemail').value)); t.textContent = USE_PW ? 'No password yet? Sign in with an email code (@vervotech.com)' : 'Use my password instead';
 }
 async function sendOtp(email) {
   loginMsg('Sending the code to ' + email + '…'); $('lgo').disabled = true;
-  const { error } = await sbAuth.auth.signInWithOtp({ email, options: { shouldCreateUser: true, emailRedirectTo: location.origin + location.pathname } }); $('lgo').disabled = false;
-  if (error) { loginMsg(/second|rate|too many/i.test(error.message) ? 'Please wait a minute before asking for another code.' : 'Could not send the code: ' + error.message, 'bad'); return false; }
+  try { if (RESETTING) localStorage.setItem('auditResetFor', email); else localStorage.removeItem('auditResetFor'); } catch (e) {}
+  const { error } = await sbAuth.auth.signInWithOtp({ email, options: { shouldCreateUser: true, emailRedirectTo: location.origin + location.pathname + (RESETTING ? '?reset=1' : '') } }); $('lgo').disabled = false;
+  if (error) { loginMsg(/second|rate|too many/i.test(error.message) ? 'Please wait a minute before asking for another code.' : 'Could not send the email: ' + error.message + (RESETTING ? ' You can ask an admin for a reset link instead.' : ''), 'bad'); if (RESETTING) showAskAdmin(email); return false; }
   OTP_EMAIL = email; $('lotp').value = ''; $('lnameRow').classList.add('hidden');
-  $('lotpInfo').innerHTML = `We sent a 6-digit code to <b>${esc(email)}</b>. Type the code below, or click the sign-in link in that email. It can take a minute - also check Junk / Spam. It works once.`;
+  $('lotpInfo').innerHTML = `We sent a 6-digit code to <b>${esc(email)}</b>. Type the code below, or click the ${RESETTING ? 'reset' : 'sign-in'} link in that email. It can take a minute - also check Junk / Spam. It works once.`;
   loginStep('otp'); loginMsg(''); return true;
 }
 async function verifyOtpCode() {
@@ -2160,9 +2188,43 @@ async function verifyOtpCode() {
     const { error } = await sbAuth.auth.verifyOtp({ email: OTP_EMAIL, token: code, type: 'email' }); $('lgo').disabled = false;
     if (error) { loginMsg(/expired|invalid/i.test(error.message) ? 'This code is wrong or has expired. Check the latest email or send a new code.' : 'Could not check the code: ' + error.message, 'bad'); return; }
   }
+  if (RESETTING) { openResetPw(OTP_EMAIL); return; }
   try { sessionStorage.setItem('auditWorkKeep', $('lkeep').checked ? '1' : '0'); } catch (e) {}
   await finishWork(null, needName ? name : null);
 }
+// ---------- forgot password: email code / link -> new password -> back to sign in ----------
+function openResetPw(email) {
+  RESETTING = true; LINK = { email, name: '' }; $('lnp1').value = ''; $('lnp2').value = '';
+  $('lsetpwHead').innerHTML = `<div class="sub">Email verified: <b>${esc(email)}</b>. Choose a new password.</div>`;
+  loginStep('setpw'); paintPwRules(); loginMsg('');
+}
+async function saveResetPw() {
+  const p1 = $('lnp1').value, bad = pwProblems(p1, LINK.email, LINK.name);
+  if (bad.length) { loginMsg('Password needs: ' + bad.join('; ') + '.', 'bad'); return; }
+  if (p1 !== $('lnp2').value) { loginMsg('The two passwords are not the same.', 'bad'); return; }
+  $('lgo').disabled = true; loginMsg('Saving…');
+  const { data, error } = await sbAuth.rpc('portal_reset_by_verified_email', { p_password: p1 }); $('lgo').disabled = false;
+  if (error || !data || data.status !== 'ok') {
+    const st = data && data.status;
+    loginMsg(error ? 'Could not save: ' + error.message : st === 'no_account' ? 'There is no account for this email. Ask an admin for an invitation.' : st === 'not_verified' ? 'The email check expired. Please start again.' : (PW_ERR[st] || 'Could not save (' + st + ').'), 'bad');
+    if (st === 'not_verified' || st === 'no_account') { try { await sbAuth.auth.signOut({ scope: 'local' }); } catch (e) {} RESETTING = false; }
+    return;
+  }
+  try { await sbAuth.auth.signOut({ scope: 'local' }); } catch (e) {} try { localStorage.removeItem('auditResetFor'); } catch (e) {}
+  RESETTING = false; LINK = null; $('lnp1').value = ''; $('lnp2').value = ''; $('lpass').value = ''; $('lemail').value = data.email; USE_PW = true;
+  loginStep('pw'); loginMsg('Your password has been changed. Sign in with your new password.', 'ok');
+}
+function showAskAdmin(email) {
+  const b = document.createElement('button'); b.type = 'button'; b.className = 'link'; b.textContent = 'Ask an admin for a reset link instead';
+  b.onclick = async () => { await sb.rpc('portal_request_reset', { p_email: email }); RESETTING = false; loginStep('pw'); loginMsg('Request sent. If this email has an account, an admin will check it is you and send you a one-time reset link.', 'ok'); };
+  $('lmsg').appendChild(document.createElement('br')); $('lmsg').appendChild(b);
+}
+const EYE = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M2 12s3.5-7 10-7 10 7 10 7-3.5 7-10 7S2 12 2 12z"/><circle cx="12" cy="12" r="3"/></svg>';
+const EYE_OFF = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M3 3l18 18M10.6 5.1A10.9 10.9 0 0 1 12 5c6.5 0 10 7 10 7a17.6 17.6 0 0 1-3.2 4.2M6.6 6.6A17.4 17.4 0 0 0 2 12s3.5 7 10 7a10.6 10.6 0 0 0 5.4-1.5M9.9 9.9a3 3 0 0 0 4.2 4.2"/></svg>';
+['lpass', 'lnp1', 'lnp2'].forEach(id => { const inp = $(id), b = document.createElement('button'); b.type = 'button'; b.className = 'peye'; b.innerHTML = EYE; b.title = 'Show password'; b.setAttribute('aria-label', 'Show password');
+  b.onclick = () => { const show = inp.type === 'password'; inp.type = show ? 'text' : 'password'; b.innerHTML = show ? EYE_OFF : EYE; b.title = show ? 'Hide password' : 'Show password'; b.setAttribute('aria-label', b.title); inp.focus(); };
+  inp.parentElement.appendChild(b); });
+$('lnp2').addEventListener('input', () => paintPwRules());
 $('lresend').onclick = e => { e.preventDefault(); if (OTP_EMAIL) sendOtp(OTP_EMAIL); };
 $('lemail').addEventListener('input', () => paintPwMode());
 const WORK_ERR = { wrong_domain: 'Only @' + (cfg.emailDomain || 'vervotech.com') + ' work accounts can sign in this way. Please use the email and password from your invitation.', admin_use_password: 'Admin accounts sign in with their password and two-step code. Click "I have a password".', blocked: 'This account is blocked. Please contact an admin.', removed: 'This account was removed by an admin. Please contact an admin.', rejected: 'Access for this account was refused by an admin.', expired: 'Your access has ended. Please contact an admin.', locked: 'Too many wrong codes. Wait 15 minutes and try again.', wrong_provider: 'Please sign in with your work email code.', not_verified: 'Your email is not verified yet. Please ask for a new code.' };
@@ -2170,6 +2232,11 @@ async function finishWork(code, name) {   // after the email code, or after retu
   if (!sbAuth) return false;
   let sess = null; try { const { data } = await sbAuth.auth.getSession(); sess = data && data.session; } catch (e) {}
   if (!sess) return false;
+  let resetFor = ''; try { resetFor = localStorage.getItem('auditResetFor') || ''; } catch (e) {}
+  if (!code && !name && (/[?&]reset=1/.test(location.search) || (resetFor && sess.user && String(sess.user.email).toLowerCase() === resetFor))) {
+    try { history.replaceState(null, '', location.pathname); } catch (e) {}
+    $('login').classList.remove('hidden'); openResetPw(String(sess.user.email).toLowerCase()); return true;
+  }
   let keep = false; try { keep = sessionStorage.getItem('auditWorkKeep') === '1'; } catch (e) {}
   $('login').classList.remove('hidden'); loginMsg('Checking your work account…');
   const { data, error } = await sbAuth.rpc('portal_verified_login', { p_name: name || null, p_code: code || null, p_keep: keep, p_ua: navigator.userAgent });
@@ -2210,7 +2277,7 @@ function watchSession() {
 }
 const fmtIST = d => new Intl.DateTimeFormat('en-GB', { timeZone: 'Asia/Kolkata', hour12: false, hour: '2-digit', minute: '2-digit' }).format(new Date(d));
 function loginMsg(t, k) { $('lmsg').textContent = t; $('lmsg').className = 'msg' + (k ? ' ' + k : ''); }
-let LSTATE = 'pw', MFA_SETUP = null, LINK = null;
+let LSTATE = 'pw', MFA_SETUP = null, LINK = null, RESETTING = false;
 function loginStep(state) {   // pw: email + password · code: 6-digit code · setup: authenticator setup · setpw: one-time link · forgot: reset request
   LSTATE = state;
   ['lstep1', 'lstep2', 'lcodeBox', 'lsetupBox', 'lsetpwBox', 'lotpBox'].forEach(id => $(id).classList.add('hidden'));
@@ -2220,8 +2287,12 @@ function loginStep(state) {   // pw: email + password · code: 6-digit code · s
   if (state === 'setup') $('lsetupBox').classList.remove('hidden');
   if (state === 'setpw') $('lsetpwBox').classList.remove('hidden');
   $('lback').classList.toggle('hidden', state === 'pw'); $('lforgot').classList.toggle('hidden', state !== 'pw'); $('lkeepRow').classList.toggle('hidden', state === 'forgot' || state === 'setpw');
-  $('lgo').textContent = { otp: 'Verify and sign in', pw: 'Sign in', code: 'Verify code', setup: 'Turn on and sign in', setpw: 'Save my password', forgot: 'Send reset request' }[state];
-  $('loginText').textContent = { otp: 'Check your work email for the sign-in code.', pw: 'Vervotech team only. @vervotech.com: type your work email and get a code by email - no invitation needed. Others: email and password from your invitation.', code: 'Enter the 6-digit code from your authenticator app.', setup: 'Admins must use two-step sign-in (MFA). Set it up once now.', setpw: '', forgot: 'Enter your work email. An admin will check it is you and send you a one-time reset link.' }[state];
+  $('lgo').textContent = { otp: 'Verify and sign in', pw: 'Sign in', code: 'Verify code', setup: 'Turn on and sign in', setpw: 'Save my password', forgot: 'Send reset code' }[state];
+  $('loginTitle').textContent = { pw: 'Sign in', otp: RESETTING ? 'Check your email' : 'Check your email', code: 'Two-step sign-in', setup: 'Set up two-step sign-in', setpw: RESETTING ? 'Set a new password' : 'Create your password', forgot: 'Forgot password' }[state] || 'Sign in';
+  $('loginText').textContent = { otp: 'Check your work email for the sign-in code.', pw: 'Welcome back. Sign in with your work email and password.', code: 'Enter the 6-digit code from your authenticator app.', setup: 'Admins must use two-step sign-in (MFA). Set it up once now.', setpw: '', forgot: 'Enter your account email. We will email you a 6-digit code and a reset link.' }[state];
+  if (state === 'otp' && RESETTING) $('lgo').textContent = 'Verify code';
+  if (state === 'setpw' && RESETTING) $('lgo').textContent = 'Save new password';
+  if (state === 'forgot') $('lgo').textContent = 'Send reset code';
   $('lwork').classList.toggle('hidden', !WORK.length || state !== 'pw');
   const op = openEntry() && state === 'pw'; $('lopen').classList.toggle('hidden', !op); $('lopenNote').classList.toggle('hidden', !op);
   if (state === 'pw') paintPwMode();
@@ -2236,17 +2307,24 @@ function signedIn(d, keep) {
   try { localStorage.setItem('auditEmail', d.email); if (d.name) localStorage.setItem('auditName', d.name); localStorage.removeItem('auditOpen'); } catch (e) {}
   $('lpass').value = ''; $('lcode').value = ''; $('lscode').value = ''; loginMsg(''); start(); watchSession();
 }
+const PW_RULES = ['At least 8 characters', 'At least 1 capital letter (A-Z)', 'At least 1 number (0-9)', 'At least 1 symbol (e.g. ! @ # $ %)', 'No word or number from your email or name', 'No easy words: admin, password, qwerty, 123, 000'];
 function pwProblems(p, email, name) {   // same rules as the database (the database checks again)
-  const out = [], lp = (p || '').toLowerCase();
-  if ((p || '').length < 12) out.push('at least 12 characters');
-  const kinds = [/[a-z]/, /[A-Z]/, /[0-9]/, /[^A-Za-z0-9]/].filter(r => r.test(p || '')).length; if (kinds < 3) out.push('3 of: lower case, upper case, number, symbol');
-  const parts = `${(email || '').split('@')[0]} ${name || ''} ${((email || '').split('@')[1] || '').split('.')[0]}`.toLowerCase().split(/[^a-z0-9]+/).filter(x => x.length >= 3);
-  if (parts.some(x => lp.includes(x))) out.push('must not contain your name or email');
-  if (/^[a-z]+[@#$!._-]?[0-9]{1,6}[@#$!._-]?$/.test(lp) || /(password|passw0rd|welcome|qwerty|admin|vervotech|123456|abc123|letmein|iloveyou)/.test(lp)) out.push('not a common pattern like Name@123');
+  p = p || ''; const out = [], lp = p.toLowerCase();
+  if (p.length < 8) out.push(PW_RULES[0]);
+  if (!/[A-Z]/.test(p)) out.push(PW_RULES[1]);
+  if (!/[0-9]/.test(p)) out.push(PW_RULES[2]);
+  if (!/[^A-Za-z0-9]/.test(p)) out.push(PW_RULES[3]);
+  const src = `${(email || '').split('@')[0]} ${name || ''} ${((email || '').split('@')[1] || '').split('.')[0]}`.toLowerCase();
+  if (src.split(/[^a-z]+/).some(x => x.length >= 3 && lp.includes(x)) || src.split(/[^0-9]+/).some(x => x.length >= 2 && lp.includes(x))) out.push(PW_RULES[4]);
+  if (/(admin|password|passw0rd|qwerty|123|000|welcome|letmein|iloveyou|abc123|vervotech)/.test(lp) || /^[a-z]+[@#$!._-]?[0-9]{1,6}[@#$!._-]?$/.test(lp)) out.push(PW_RULES[5]);
   return out;
 }
-const PW_ERR = { too_short: 'The password must be at least 12 characters.', too_simple: 'Use at least 3 of: lower case, upper case, number, symbol.', contains_name: 'The password must not contain your name or email.', too_common: 'This password is too easy to guess (for example Name@123). Choose another.', used: 'This link has already been used. Ask an admin for a new one.', expired: 'This link has expired. Ask an admin for a new one.', invalid: 'This link is not valid. Ask an admin for a new one.', not_active_user: 'This account is not active. Ask an admin.' };
-function paintPwRules() { const p = $('lnp1').value, bad = pwProblems(p, LINK && LINK.email, LINK && LINK.name); $('lnpRules').innerHTML = ['at least 12 characters', '3 of: lower case, upper case, number, symbol', 'must not contain your name or email', 'not a common pattern like Name@123'].map(r => `<div style="color:${p && !bad.includes(r) ? 'var(--ok)' : 'var(--muted)'}">${p && !bad.includes(r) ? '✓' : '•'} ${r}</div>`).join(''); }
+const PW_ERR = { too_short: 'The password must be at least 8 characters.', no_upper: 'Add at least 1 capital letter.', no_number: 'Add at least 1 number.', no_symbol: 'Add at least 1 symbol (e.g. ! @ # $ %).', too_simple: 'Add a capital letter, a number and a symbol.', contains_name: 'The password must not contain a word or number from your email or name.', too_common: 'Do not use easy words like admin, password, qwerty, 123 or 000.', invalid: 'This link is not valid.', used: 'This link was already used. Ask an admin for a new one.', expired: 'This link has expired. Ask an admin for a new one.', not_active_user: 'This account is not active. Ask an admin.' };
+function paintPwRules() {
+  const p = $('lnp1').value, bad = pwProblems(p, LINK && LINK.email, LINK && LINK.name);
+  $('lnpRules').innerHTML = PW_RULES.map(r => `<div class="${!p ? '' : bad.includes(r) ? 'no' : 'ok'}">${!p ? '•' : bad.includes(r) ? '✗' : '✓'} ${r}</div>`).join('');
+  const p2 = $('lnp2').value; $('lnpMatch').innerHTML = p2 ? (p2 === p ? '<span style="color:#067647">✓ Passwords match</span>' : '<span style="color:#b42318">✗ Passwords do not match</span>') : '';
+}
 async function openLinkFromUrl() {   // #setpw=<one-time token>
   const m = location.hash.match(/^#setpw=([0-9a-f]{64})$/); if (!m) return false;
   const tok = m[1]; try { history.replaceState(null, '', location.pathname); } catch (e) {}
@@ -2276,6 +2354,8 @@ window.addEventListener('hashchange', () => openLinkFromUrl());
 $('lnp1').addEventListener('input', paintPwRules);
 $('loginForm').onsubmit = async e => {
   e.preventDefault();
+  if (LSTATE === 'setpw' && RESETTING) { await saveResetPw(); return; }
+  if (LSTATE === 'forgot') { const em = $('lemail').value.trim().toLowerCase(); if (!/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(em)) { loginMsg('Please enter your email.', 'bad'); return; } RESETTING = true; await sendOtp(em); return; }
   if (LSTATE === 'pw' && otpMode()) { const em = $('lemail').value.trim().toLowerCase(); if (!/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(em)) { loginMsg('Please type your work email.', 'bad'); return; } await sendOtp(em); return; }
   if (LSTATE === 'otp') { await verifyOtpCode(); return; }
   if (LSTATE === 'workcode') { const c = $('lcode').value.trim(); if (!/^\d{6}$/.test(c)) { loginMsg('Enter the 6 digits.', 'bad'); return; } $('lgo').disabled = true; await finishWork(c); $('lgo').disabled = false; return; }
@@ -2319,7 +2399,7 @@ $('loginForm').onsubmit = async e => {
     pending: 'Your access is waiting for admin approval.', rejected: 'Your access request was not approved.', blocked: 'This account is blocked. Ask a portal admin.', removed: 'This account was removed. Ask a portal admin.', expired: 'Your access has expired. Ask a portal admin to extend it.' }[st] || 'Could not sign in (' + st + ').', 'bad');
 };
 $('lforgot').onclick = () => { loginStep('forgot'); loginMsg(''); };
-$('lback').onclick = () => { if (LSTATE === 'otp') { $('lotp').closest('label').classList.remove('hidden'); $('lnameRow').classList.add('hidden'); } if ((LSTATE === 'workcode' || LSTATE === 'otp') && sbAuth) sbAuth.auth.signOut({ scope: 'local' }).catch(() => {}); MFA_SETUP = null; LINK = null; loginStep('pw'); loginMsg(''); };
+$('lback').onclick = () => { if (RESETTING) { RESETTING = false; try { localStorage.removeItem('auditResetFor'); } catch (e) {} } if (LSTATE === 'otp') { $('lotp').closest('label').classList.remove('hidden'); $('lnameRow').classList.add('hidden'); } if ((LSTATE === 'workcode' || LSTATE === 'otp' || LSTATE === 'setpw') && sbAuth) sbAuth.auth.signOut({ scope: 'local' }).catch(() => {}); MFA_SETUP = null; LINK = null; loginStep('pw'); loginMsg(''); };
 $('lopen').onclick = () => { if (!openEntry()) return; try { localStorage.setItem('auditOpen', '1'); } catch (e) {} ME = null; start(); };
 // ---------- admin: invite users, one-time reset links, reset requests ----------
 async function showLinkOnce(email, data, kind) {
