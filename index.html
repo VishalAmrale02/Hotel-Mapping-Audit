@@ -304,6 +304,10 @@
   body.noperm-reports #reports { display: none !important; }
   body.noperm-download .dls, body.noperm-download #repXls, body.noperm-download [data-dl], body.noperm-download [data-fd], body.noperm-download [data-fx="zip"], body.noperm-download #cxls, body.noperm-download #czipsel, body.noperm-download #hxls, body.noperm-download #manxls { display: none !important; }
   body.noperm-reaudit #actReaudit, body.noperm-reaudit #reaudit1, body.noperm-reaudit #rowReaudit { display: none !important; }
+  .lwork { display: grid; gap: 8px; margin-top: 4px; } .lwork.hidden { display: none; }
+  .lwork .ldiv { display: flex; align-items: center; gap: 8px; color: #667085; font-size: 12px; } .lwork .ldiv::before, .lwork .ldiv::after { content: ''; flex: 1; border-top: 1px solid #e4e7ec; }
+  .wbtn { display: flex; align-items: center; justify-content: center; gap: 8px; width: 100%; height: 42px; border: 1px solid #d0d5dd; border-radius: 10px; background: #fff; color: #101828; font: inherit; font-weight: 600; cursor: pointer; } .wbtn:hover { background: #f9fafb; }
+  .notifitem { display: grid; grid-template-columns: auto 1fr; gap: 2px 10px; padding: 8px 0; border-bottom: 1px solid var(--line); } .notifitem.new { background: #eff8ff; }
   .login { position: fixed; inset: 0; z-index: 40; display: grid; place-items: center; background: linear-gradient(135deg, #0b1b3f, #1e40af); padding: 16px; } .login.hidden { display: none; }
   .login .box { background: var(--card); color: var(--ink); width: min(420px, 100%); border-radius: 16px; padding: 28px; display: grid; gap: 14px; box-shadow: 0 20px 60px rgba(0,0,0,.4); }
   .login h1 { margin: 0; font-size: 20px; } .login input { width: 100%; } .login p { margin: 0; color: var(--muted); font-size: 13.5px; }
@@ -397,6 +401,7 @@
       <button type="button" class="themebtn hidden" id="setbtn">Settings</button>
       <button type="button" class="themebtn" id="notifbtn" aria-pressed="false">Notify me</button>
       <button type="button" class="themebtn" id="casesbtn" title="File folder: one folder per case with files, notes and linked pairs">File folder</button>
+      <button type="button" class="themebtn hidden" id="notifbtn" title="Sign-in notifications">🔔 Sign-ins<span class="badge hidden" id="notifbadge">0</span></button>
       <button type="button" class="themebtn hidden" id="accessbtn">Users &amp; access<span class="badge hidden" id="accbadge">0</span></button>
       <span class="userchip hidden" id="userchip"></span>
       <button type="button" class="themebtn hidden" id="logoutbtn">Log out</button>
@@ -559,6 +564,7 @@
   <h1>Hotel Mapping Audit</h1><p id="loginText">Vervotech team only.</p>
   <div id="lstep1"><label class="f">Work email <input type="email" id="lemail" autocomplete="username"></label><label class="f" id="lpassRow">Password <input type="password" id="lpass" autocomplete="current-password"></label></div>
   <div id="lstep2" class="hidden"></div>
+  <div id="lwork" class="lwork hidden"><div class="ldiv">or, for @vervotech.com</div></div>
   <div id="lcodeBox" class="hidden"><label class="f">6-digit code from your authenticator app <input type="text" inputmode="numeric" maxlength="6" id="lcode" autocomplete="one-time-code"></label></div>
   <div id="lsetupBox" class="hidden" style="display:grid;gap:8px;font-size:13px"><div><b>1.</b> Install <b>Microsoft Authenticator</b> or <b>Google Authenticator</b> on your phone (free).</div><div><b>2.</b> In the app, add an account and scan this QR code, or type the key:</div><div id="lsetupQr" style="justify-self:center"></div><div style="text-align:center"><code id="lsetupKey" style="font-size:14px;letter-spacing:1px"></code><br><a id="lsetupLink" href="#" class="sub">On this phone? Open in the authenticator app</a></div><label class="f"><span><b>3.</b> Enter the 6-digit code the app shows</span><input type="text" inputmode="numeric" maxlength="6" id="lscode" autocomplete="one-time-code"></label><div class="sub">Keep the key private. If you lose your phone, the other admin can reset it.</div></div>
   <div id="lsetpwBox" class="hidden" style="display:grid;gap:8px"><div id="lsetpwHead"></div><label class="f">New password <input type="password" id="lnp1" autocomplete="new-password"></label><div id="lnpRules" class="sub"></div><label class="f">Type it again <input type="password" id="lnp2" autocomplete="new-password"></label></div>
@@ -589,7 +595,10 @@ function paintSave(state, text) { const e = document.getElementById('savei'); if
   }; })();
 window.addEventListener('offline', () => paintSave('bad', 'Internet lost - changes cannot be saved'));
 window.addEventListener('online', () => paintSave('ok', 'Back online'));
-const sb = window.supabase.createClient(cfg.supabaseUrl, cfg.supabaseAnonKey);
+const sb = window.supabase.createClient(cfg.supabaseUrl, cfg.supabaseAnonKey, { auth: { persistSession: false, detectSessionInUrl: false, autoRefreshToken: false } });
+// work-account sign-in (Microsoft / Google, @vervotech.com only): a separate client used only for that sign-in
+const WORK = (cfg.workLogin || []).filter(p => ['azure', 'google'].includes(p));
+const sbAuth = WORK.length ? window.supabase.createClient(cfg.supabaseUrl, cfg.supabaseAnonKey, { auth: { storageKey: 'audit-work-login', persistSession: true, detectSessionInUrl: true, autoRefreshToken: false, flowType: 'implicit' } }) : null;
 const BUCKET = 'audit-files';
 const T = n => n + (cfg.suffix || '');   // the preview works on its own copy of the tables
 const $ = id => document.getElementById(id);
@@ -2040,6 +2049,31 @@ else setTimeout(boot, 0);   // after the rest of this script has loaded
 const TOK = 'auditToken' + (cfg.suffix || '');
 function TOKEN() { try { return localStorage.getItem(TOK) || sessionStorage.getItem(TOK) || null; } catch (e) { return null; } }
 function setToken(t, keep) { try { localStorage.removeItem(TOK); sessionStorage.removeItem(TOK); if (t) (keep ? localStorage : sessionStorage).setItem(TOK, t); } catch (e) {} }
+function paintWork() {
+  const el = $('lwork'); if (!WORK.length) { el.classList.add('hidden'); return; }
+  el.innerHTML = '<div class="ldiv">or, for @' + esc(cfg.emailDomain || 'vervotech.com') + '</div>' + WORK.map(p => `<button type="button" class="wbtn" data-wl="${p}">${p === 'azure' ? '<svg width="16" height="16" viewBox="0 0 21 21" aria-hidden="true"><path fill="#f25022" d="M0 0h10v10H0z"/><path fill="#7fba00" d="M11 0h10v10H11z"/><path fill="#00a4ef" d="M0 11h10v10H0z"/><path fill="#ffb900" d="M11 11h10v10H11z"/></svg> Sign in with Microsoft work account' : '<svg width="16" height="16" viewBox="0 0 48 48" aria-hidden="true"><path fill="#4285F4" d="M45 24.5c0-1.6-.1-3.1-.4-4.5H24v8.5h11.8c-.5 2.7-2 5-4.4 6.6v5.5h7.1C42.6 36.7 45 31.1 45 24.5z"/><path fill="#34A853" d="M24 46c5.9 0 10.9-2 14.5-5.4l-7.1-5.5c-2 1.3-4.5 2.1-7.4 2.1-5.7 0-10.5-3.8-12.2-9H4.5v5.7C8.1 41.1 15.5 46 24 46z"/><path fill="#FBBC05" d="M11.8 28.2c-.4-1.3-.7-2.7-.7-4.2s.3-2.9.7-4.2v-5.7H4.5C3 17.1 2 20.4 2 24s1 6.9 2.5 9.9l7.3-5.7z"/><path fill="#EA4335" d="M24 10.8c3.2 0 6 1.1 8.3 3.2l6.2-6.2C34.9 4.5 29.9 2 24 2 15.5 2 8.1 6.9 4.5 14.1l7.3 5.7c1.7-5.2 6.5-9 12.2-9z"/></svg> Sign in with Google work account'}</button>`).join('') + '<div class="sub" style="text-align:center">@' + esc(cfg.emailDomain || 'vervotech.com') + ' people need no invitation. Everyone else signs in with the email and password from their invitation.</div>';
+  el.querySelectorAll('[data-wl]').forEach(b => b.onclick = () => startWork(b.dataset.wl));
+}
+async function startWork(provider) {
+  try { sessionStorage.setItem('auditWorkKeep', $('lkeep').checked ? '1' : '0'); } catch (e) {}
+  loginMsg('Opening ' + (provider === 'azure' ? 'Microsoft' : 'Google') + ' sign-in…');
+  const { error } = await sbAuth.auth.signInWithOAuth({ provider, options: { redirectTo: location.origin + location.pathname, scopes: provider === 'azure' ? 'openid email profile' : undefined, queryParams: provider === 'google' ? { hd: cfg.emailDomain || 'vervotech.com', prompt: 'select_account' } : { prompt: 'select_account' } } });
+  if (error) loginMsg('Could not open the work sign-in: ' + error.message, 'bad');
+}
+const WORK_ERR = { wrong_domain: 'Only @' + (cfg.emailDomain || 'vervotech.com') + ' work accounts can sign in this way. Please use the email and password from your invitation.', admin_use_password: 'Admin accounts must sign in once with email + password to set up two-step sign-in. After that the work account button also works.', blocked: 'This account is blocked. Please contact an admin.', removed: 'This account was removed by an admin. Please contact an admin.', rejected: 'Access for this account was refused by an admin.', expired: 'Your access has ended. Please contact an admin.', locked: 'Too many wrong codes. Wait 15 minutes and try again.', wrong_provider: 'Please use the Microsoft or Google button.' };
+async function finishWork(code) {   // after returning from Microsoft / Google
+  if (!sbAuth) return false;
+  let sess = null; try { const { data } = await sbAuth.auth.getSession(); sess = data && data.session; } catch (e) {}
+  if (!sess) return false;
+  let keep = false; try { keep = sessionStorage.getItem('auditWorkKeep') === '1'; } catch (e) {}
+  $('login').classList.remove('hidden'); loginMsg('Checking your work account…');
+  const { data, error } = await sbAuth.rpc('portal_work_login', { p_code: code || null, p_keep: keep, p_ua: navigator.userAgent });
+  if (!error && data && (data.status === 'mfa_required' || data.status === 'wrong_code')) { loginStep('code'); LSTATE = 'workcode'; loginMsg(data.status === 'wrong_code' ? 'That code is not correct. Try again.' : 'Admin account: enter the 6-digit code from your authenticator app.', data.status === 'wrong_code' ? 'bad' : ''); return true; }
+  try { await sbAuth.auth.signOut({ scope: 'local' }); } catch (e) {}
+  try { sessionStorage.removeItem('auditWorkKeep'); } catch (e) {}
+  if (!error && data && data.status === 'ok') { signedIn(data, keep); if (data.new_account) toast('Welcome! Your account was created (Reviewer). Admins have been notified.'); return true; }
+  loginStep('pw'); loginMsg(error ? 'Work sign-in failed: ' + error.message : (WORK_ERR[data.status] || 'Could not sign in (' + data.status + ').'), 'bad'); return true;
+}
 const openEntry = () => !cfg.requireLogin && SETTINGS.open_entry !== false && SETTINGS.open_entry !== 'false';   // requireLogin (config.js): everyone must sign in
 let started = false, meTimer = null, pendingEmail = '', firstPw = false;
 function paintUser() {
@@ -2047,7 +2081,7 @@ function paintUser() {
   if (ME) { chip.textContent = (ME.admin ? 'Admin · ' : '') + (ME.name ? ME.name + ' · ' : '') + ME.email; chip.title = 'Signed in'; chip.classList.remove('btnlike'); chip.onclick = null; }
   else { chip.textContent = 'Not signed in · Sign in'; chip.title = 'Sign in with your work email'; chip.classList.add('btnlike'); chip.onclick = () => showLogin(''); }
   $('logoutbtn').classList.toggle('hidden', !ME);
-  $('accessbtn').classList.toggle('hidden', !isAdmin());
+  $('accessbtn').classList.toggle('hidden', !isAdmin()); $('notifbtn').classList.toggle('hidden', !isAdmin()); if (isAdmin()) startNotif(); else stopNotif();
   const n = ME && ME.admin ? +ME.pending || 0 : 0; $('accbadge').textContent = n; $('accbadge').classList.toggle('hidden', !n);
   $('setbtn').classList.toggle('hidden', !isAdmin());
   document.body.classList.toggle('notadmin', !isAdmin());
@@ -2080,6 +2114,7 @@ function loginStep(state) {   // pw: email + password · code: 6-digit code · s
   $('lback').classList.toggle('hidden', state === 'pw'); $('lforgot').classList.toggle('hidden', state !== 'pw'); $('lkeepRow').classList.toggle('hidden', state === 'forgot' || state === 'setpw');
   $('lgo').textContent = { pw: 'Sign in', code: 'Verify code', setup: 'Turn on and sign in', setpw: 'Save my password', forgot: 'Send reset request' }[state];
   $('loginText').textContent = { pw: 'Vervotech team only. Sign in with your work email and your own password.', code: 'Enter the 6-digit code from your authenticator app.', setup: 'Admins must use two-step sign-in (MFA). Set it up once now.', setpw: '', forgot: 'Enter your work email. An admin will check it is you and send you a one-time reset link.' }[state];
+  $('lwork').classList.toggle('hidden', !WORK.length || state !== 'pw');
   const op = openEntry() && state === 'pw'; $('lopen').classList.toggle('hidden', !op); $('lopenNote').classList.toggle('hidden', !op);
   setTimeout(() => ({ pw: $('lemail').value ? $('lpass') : $('lemail'), forgot: $('lemail'), code: $('lcode'), setup: $('lscode'), setpw: $('lnp1') })[state].focus(), 0);
 }
@@ -2115,7 +2150,9 @@ async function openLinkFromUrl() {   // #setpw=<one-time token>
 }
 async function boot() {
   await loadSettings();
+  paintWork();
   if (await openLinkFromUrl()) return;
+  if (await finishWork()) return;
   const t = TOKEN();
   if (t) {
     const { data, error } = await sb.rpc('portal_me', { p_token: t });
@@ -2130,6 +2167,7 @@ window.addEventListener('hashchange', () => openLinkFromUrl());
 $('lnp1').addEventListener('input', paintPwRules);
 $('loginForm').onsubmit = async e => {
   e.preventDefault();
+  if (LSTATE === 'workcode') { const c = $('lcode').value.trim(); if (!/^\d{6}$/.test(c)) { loginMsg('Enter the 6 digits.', 'bad'); return; } $('lgo').disabled = true; await finishWork(c); $('lgo').disabled = false; return; }
   const keep = $('lkeep').checked, ua = navigator.userAgent, email = $('lemail').value.trim().toLowerCase(), busy = v => { $('lgo').disabled = v; if (v) loginMsg('Checking…'); };
   if (LSTATE === 'setpw') {
     const p1 = $('lnp1').value, bad = pwProblems(p1, LINK.email, LINK.name);
@@ -2170,7 +2208,7 @@ $('loginForm').onsubmit = async e => {
     pending: 'Your access is waiting for admin approval.', rejected: 'Your access request was not approved.', blocked: 'This account is blocked. Ask a portal admin.', removed: 'This account was removed. Ask a portal admin.', expired: 'Your access has expired. Ask a portal admin to extend it.' }[st] || 'Could not sign in (' + st + ').', 'bad');
 };
 $('lforgot').onclick = () => { loginStep('forgot'); loginMsg(''); };
-$('lback').onclick = () => { MFA_SETUP = null; LINK = null; loginStep('pw'); loginMsg(''); };
+$('lback').onclick = () => { if (LSTATE === 'workcode' && sbAuth) sbAuth.auth.signOut({ scope: 'local' }).catch(() => {}); MFA_SETUP = null; LINK = null; loginStep('pw'); loginMsg(''); };
 $('lopen').onclick = () => { if (!openEntry()) return; try { localStorage.setItem('auditOpen', '1'); } catch (e) {} ME = null; start(); };
 // ---------- admin: invite users, one-time reset links, reset requests ----------
 async function showLinkOnce(email, data, kind) {
@@ -2658,6 +2696,31 @@ function folderExcel() {
   XLSX.writeFile(wb, `File folder - ${ymd(new Date())}.xlsx`, { compression: true }); logAct('File folder list downloaded', {});
 }
 setTimeout(() => { if (ME) paintUser(); }, 0);
+// ---------- admin notifications: an @vervotech.com person signed in ----------
+let notifTimer = null, notifMax = null, NOTIF = [];
+async function pollNotif() {
+  if (!isAdmin()) return;
+  const { data, error } = await sb.rpc('portal_notifications_list', { p_token: TOKEN() }); if (error || !data || data.status !== 'ok') return;
+  NOTIF = data.items || []; const top = NOTIF.length ? NOTIF[0].id : 0;
+  $('notifbadge').textContent = data.unread; $('notifbadge').classList.toggle('hidden', !data.unread);
+  if (notifMax !== null) NOTIF.filter(n => n.id > notifMax && !(ME && n.email === ME.email && n.kind === 'login')).reverse().forEach(n => {
+    const t = `${n.kind === 'new_user' ? 'New account: ' : ''}${n.name || n.email} (${n.email}) ${n.kind === 'new_user' ? 'joined with their work account' : 'signed in'} · ${fmtDT(n.created_at)}`;
+    toast('🔔 ' + t); try { if (window.Notification && Notification.permission === 'granted') new Notification('Hotel Mapping Audit', { body: t }); } catch (e) {}
+  });
+  notifMax = Math.max(notifMax || 0, top);
+}
+function startNotif() { if (notifTimer) return; pollNotif(); notifTimer = setInterval(pollNotif, 60000); }
+function stopNotif() { clearInterval(notifTimer); notifTimer = null; notifMax = null; $('notifbadge').classList.add('hidden'); }
+$('notifbtn').onclick = async () => {
+  await pollNotif(); const seenBefore = +$('notifbadge').textContent || 0;
+  const kindTxt = n => n.kind === 'new_user' ? '<b>New account</b> created with work account' : 'Signed in' + (n.details && n.details.method && n.details.method !== 'typed' && n.details.method !== 'password' ? ' (' + esc(n.details.method) + ')' : '');
+  const p = modal({ title: 'Sign-in notifications', body: `<div class="sub">Every sign-in by an @${esc(WORK_DOMAIN)} account, latest first (India time). New since you last looked: <b>${seenBefore}</b>.</div>
+    <input type="search" id="nq" placeholder="Search name or email…" style="width:100%;margin:8px 0;height:34px;padding:4px 10px;border:1px solid var(--line);border-radius:8px">
+    <div id="nlist">${NOTIF.map((n, i) => `<div class="notifitem${i < seenBefore ? ' new' : ''}" data-nt="${esc((n.name || '') + ' ' + n.email).toLowerCase()}"><span class="nowrap sub">${fmtDT(n.created_at)}</span><span><b>${esc(n.name || '')}</b> · ${esc(n.email || '')}<br><span class="sub">${kindTxt(n)}</span></span></div>`).join('') || '<div class="sub">No sign-ins yet.</div>'}</div>`, buttons: [{ label: 'Close', value: null }] });
+  $('nq').oninput = () => { const q = $('nq').value.trim().toLowerCase(); document.querySelectorAll('#nlist [data-nt]').forEach(x => x.style.display = !q || x.dataset.nt.includes(q) ? '' : 'none'); };
+  await sb.rpc('portal_notifications_seen', { p_token: TOKEN() }); $('notifbadge').textContent = '0'; $('notifbadge').classList.add('hidden');
+  await p;
+};
 // ---------- sections & permissions per account (admins set them in Users & access) ----------
 const PERM_KEYS = [['sec_dup', 'Section: Duplicate and Mapping'], ['sec_rej', 'Section: Rejected and Add New'], ['upload', 'Upload files'], ['decide', 'Make decisions: Mark wrong, Accept / Change, I disagree, Apply to similar, Flag, notes, Undo'], ['folder', 'File folder: Add to folder, upload, edit'], ['reports', 'See Reports'], ['download', 'Download Excel, zip and report files'], ['reaudit', 'Re-audit files']];
 const PERM_SHORT = { upload: 'upload files', decide: 'make decisions', folder: 'use the File folder', reports: 'see Reports', download: 'download files', reaudit: 're-audit files' };
