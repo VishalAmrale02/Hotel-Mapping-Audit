@@ -1322,10 +1322,82 @@ function hl(text, other) {   // words of `text` that do not appear in `other` ar
   const o = new Set(String(other || '').split(/[\s,;/()\-]+/).map(foldW).filter(Boolean));
   return String(text || '').split(/(\s+|[,;/()\-])/).map(t => { const f = foldW(t); return f && !o.has(f) ? `<span class="dif">${esc(t)}</span>` : esc(t); }).join('');
 }
-function bnoOf(street) {   // building / house number: first number in the street (long postcodes left out) - same rule as the auditor
-  const toks = String(street || '').normalize('NFKD').replace(/[̀-ͯ]/g, '').toLowerCase().split(/[^\p{L}\p{N}]+/u).filter(Boolean);
-  for (let i = 0; i < toks.length; i++) { const t = toks[i]; if (i > 0 && /^\d{5,}$/.test(t)) continue; if (/\d/.test(t)) return t.replace(/^0+(?=.)/, ''); }
-  return '';
+// building / house number: ONLY when it is clearly a building number, '' when missing or in doubt - same rule as the auditor (common.py bno)
+const BNO_MARK = new Set('no nr nro num number numero nummer hausnummer building bldg bld'.split(' '));
+const BNO_NOT = new Set(`floor fl flr level lvl lv storey story etage etg piso planta stock stockwerk unit units apt apts apto apartment apartments
+apartamento appartement appartamento flat flats suite suites ste room rm rooms office ofc sala loja shop shops store stall kiosk lot lots lote lt
+plot plots block blk bloque blok bl km kms kilometer kilometre kilometro mile miles exit route rte rt highway hwy autopista autovia
+ruta nh sh district dist ward phuong quan sector sec phase fase zone area region soi moo mu box po pobox postbox apartado casilla gate
+platform terminal pier wing tower twr kav manzana mz m sm cluster pocket khasra survey sy chome banchi gali galli stage junction door
+puerta porta tur interior int dept depto departamento local bajo entresuelo atico nivel hashno uchastok участок c`.split(/\s+/));
+const BNO_UNIT_AFTER = new Set(`apt apto apartment apartamento ap casa bloque bl block floor fl piso planta sala loja suite unit room local bajo dept depto
+departamento flat etage stock`.split(/\s+/));
+const BNO_PREFIX = new Set(`via viale piazza piazzale corso largo vicolo rua avenida avda av avenue rue boulevard bd blvd bulevar calle c carrer paseo
+passeig praca plaza placa rambla alameda travessa estrada strada ulica ul ulitsa jalan jl jln duong pho chemin allee rambla`.split(/\s+/));
+const BNO_SUFFIX = ['strasse', 'str', 'gasse', 'weg', 'allee', 'platz', 'ring', 'damm', 'ufer', 'straat', 'laan', 'plein', 'gracht', 'kade', 'vej', 'vei', 'veien', 'vegen', 'gade', 'gata', 'gatan', 'tie', 'katu', 'utca', 'namesti'];
+const BNO_NUMBERED = new Set('street st calle cl carrera cra cr avenida avda av ave avenue road rd soi sokak sk'.split(' '));
+const BNO_DIR = new Set('n s e w north south east west norte nte sur oriente ote poniente pte nord sud ost oeste este'.split(' '));
+const BNO_CONN = new Set(['and', 'y', 'between', 'entre', 'esquina', 'con']);
+const _BNUM = /^\d{1,5}[a-dfgh]?(?:[-/](?:\d{1,3}[a-dfgh]?|[a-dfgh]))?$/, _ORD = /^\d+(st|nd|rd|th)$/;
+const _bword = t => !/\d/.test(t), _bdig = t => (t.match(/^\d*/) || [''])[0].length;
+function _bnorm(t) { t = t.replace(/^(\d+)[-/]([a-h])$/, '$1$2'); return t.split(/[-/]/).map(p => p.replace(/^0+/, '') || '0').join('-'); }
+function _bfold(s) {
+  s = String(s || '').replace(/ß/g, 'ss').replace(/ẞ/g, 'ss').normalize('NFKD').replace(/\p{M}/gu, '').toLowerCase();
+  s = s.replace(/\([^)]*\)/g, ' ').replace(/&/g, ' and ');
+  return s.replace(/\bn\s*[°º]\s*/g, ' no ').replace(/[°º]/g, ' no ').replace(/#/g, ' hashno ');
+}
+function bnoOf(street, zip) {
+  const zips = new Set(String(zip || '').match(/\d+/g) || []), segs = [];
+  for (const raw of _bfold(street).split(/[,;\n|]+/)) {
+    let toks = raw.match(/[\p{L}\p{N}]+(?:[-/][\p{L}\p{N}]+)*/gu) || []; const j = [];
+    for (const t of toks) { if (j.length && /^[a-dfgh]$/.test(t) && /^\d{1,5}$/.test(j[j.length - 1])) j[j.length - 1] += t; else j.push(t); }
+    toks = j; let cur = [];
+    toks.forEach((t, i) => {
+      const pc = /^\d+$/.test(t) && (zips.has(t) || (i > 0 && t.length >= 5) || (i > 0 && t.length === 4 && _BNUM.test(toks[i - 1] || '') && _bdig(toks[i - 1]) <= 3));
+      if (pc) { if (cur.length) segs.push(cur); cur = []; } else cur.push(t);
+    });
+    if (cur.length) segs.push(cur);
+  }
+  const cand = new Set(), num = t => _BNUM.test(t) && _bnorm(t) !== '0';
+  segs.forEach(toks => toks.forEach((t, i) => { if (num(t) && i > 0 && BNO_MARK.has(toks[i - 1]) && !(i > 1 && BNO_NOT.has(toks[i - 2]))) cand.add(_bnorm(t)); }));
+  const first = segs.findIndex(s => s.some(_bword) && !BNO_NOT.has(s[0]));
+  if (first >= 0) {
+    const toks = segs[first], notb = k => toks.slice(0, k).some(w => BNO_NOT.has(w));
+    if (num(toks[0]) && toks.length >= 2) {
+      const nxt = toks[1], after = toks.length > 2 ? toks[2] : '';
+      const numbered = BNO_NUMBERED.has(nxt) && (!after || BNO_DIR.has(after) || BNO_CONN.has(after) || BNO_NUMBERED.has(after) || !_bword(after));
+      if ((_bword(nxt) || _ORD.test(nxt)) && !BNO_NOT.has(nxt) && !BNO_MARK.has(nxt) && !numbered) cand.add(_bnorm(toks[0]));
+    }
+    if (BNO_PREFIX.has(toks[0])) {
+      const k = toks.findIndex((t, i) => i > 0 && !_bword(t));
+      if (k >= 2 && num(toks[k]) && !notb(k) && !BNO_MARK.has(toks[k - 1])) cand.add(_bnorm(toks[k]));
+    }
+    for (let k = 1; k < toks.length; k++) {
+      const t = toks[k], p = toks[k - 1];
+      if (num(t) && _bdig(t) <= 3 && _bword(p) && !BNO_NOT.has(p) && BNO_SUFFIX.some(x => p.endsWith(x)) && !notb(k)) { cand.add(_bnorm(t)); break; }
+    }
+    const k = toks.length - 1;
+    if (k >= 1 && num(toks[k]) && _bdig(toks[k]) <= 3 && _bword(toks[k - 1]) && toks[k - 1].length > 1 && !notb(k) && !BNO_MARK.has(toks[k - 1])
+        && !BNO_CONN.has(toks[k - 1]) && toks[k - 1] !== 'to' && toks.slice(0, k).every(_bword)) {
+      const words = toks.slice(0, k).filter(w => !BNO_DIR.has(w));
+      if (!(words.length === 1 && BNO_NUMBERED.has(words[0])) && !(k >= 2 && BNO_DIR.has(toks[k - 1]) && BNO_NUMBERED.has(toks[k - 2]))) cand.add(_bnorm(toks[k]));
+    }
+    if (toks.every(_bword) && !notb(toks.length) && !(toks.length === 1 && BNO_NUMBERED.has(toks[0]))) {
+      if (first + 1 < segs.length) { const s2 = segs[first + 1]; if (num(s2[0]) && _bdig(s2[0]) <= 4 && (s2.length === 1 || !BNO_NOT.has(s2[1]) || BNO_UNIT_AFTER.has(s2[1]))) cand.add(_bnorm(s2[0])); }
+      if (first > 0 && segs[first - 1].length === 1 && num(segs[first - 1][0]) && _bdig(segs[first - 1][0]) <= 4) cand.add(_bnorm(segs[first - 1][0]));
+    }
+  }
+  return cand.size === 1 ? [...cand][0] : '';
+}
+function bnoDiffer(b1, b2) {   // only clearly different numbers count ('18' vs '18c', '25' vs '25-27' are not clear)
+  if (!b1 || !b2) return false; b1 = String(b1).toLowerCase(); b2 = String(b2).toLowerCase(); if (b1 === b2) return false;
+  const base = b => b.split('-')[0].replace(/[a-h]$/, ''); if (base(b1) === base(b2)) return false;
+  const nums = b => new Set((b.match(/\d+/g) || []).map(Number));
+  if (b1.includes('-') || b2.includes('-')) {
+    const span = b => { const r = [...nums(b)]; if (b.includes('-') && r.length === 2 && Math.abs(r[1] - r[0]) <= 50) { const o = new Set(); for (let x = Math.min(...r); x <= Math.max(...r); x++) o.add(x); return o; } return new Set(r); };
+    const s1 = span(b1), s2 = span(b2); for (const x of s1) if (s2.has(x)) return false;
+  }
+  return true;
 }
 function havM(a, b) {
   const la1 = +a.lat, lo1 = +a.long, la2 = +b.lat, lo2 = +b.long;
@@ -1340,7 +1412,7 @@ function hotelCell(p) {
   (p.props || []).forEach(x => { const k = x.masterId + '|' + x.hotelName; if (!byMaster.has(k)) byMaster.set(k, x); });
   const [A, B] = twoHotels(p), other = x => !A || !B ? null : String(x.masterId) === String(A.masterId) ? B : A;
   const rej = modeOf(currentJob) === 'rej', bA = A && bnoOf(A.street || A.address), bB = B && bnoOf(B.street || B.address);
-  const bdiff = !!(bA && bB && bA !== bB), showB = rej && (bdiff || finalVerdict(p) === 'Needs Manual Check');
+  const bdiff = bnoDiffer(bA, bB), showB = rej && (bdiff || finalVerdict(p) === 'Needs Manual Check');
   const cells = [...byMaster.values()].map(x => {
     const o = other(x), q = [x.hotelName, x.address].filter(Boolean).join(', '), b = bnoOf(x.street || x.address);
     const imgq = [x.hotelName, x.city || x.address].filter(Boolean).join(' ');
@@ -1785,7 +1857,7 @@ function showHelp() {
   <li><b>Rejected and Add New</b>: the reviewer kept two hotels <i>separate</i>. Decisions: <b>Error</b> (they are really the same hotel), <b>Not an Error</b> (correctly kept separate), <b>Needs Manual Check</b>.</li></ul>
   <h3>Double Web</h3><p>Booking.com, Expedia and Hotels.com are searched for every pair. If one of these sites has <b>2 separate listings</b> (two different property pages), the hotels are different. Any difference in the listing name or address (even a capital, a hyphen or a space) counts. Two listings with exactly the same name and address are an "OTA duplicate listing", not two hotels. Other sites (Trip.com, Agoda…) are only extra proof.</p>
   <h3>Also / Formerly Known As</h3><p>If a website shows the hotel under another or older name (rebranding, renamed), the two names are one hotel. The proof link is shown under "Also / formerly known as".</p>
-  <h3>Building number (Rejected and Add New only)</h3><ul><li>Name differs <b>and</b> building number differs → <b>Not an Error</b> (correctly rejected).</li><li>Name same <b>but</b> building number differs → <b>Manual Check</b>. Each hotel's building number is shown in bold under its address; the differing number is red.</li></ul>
+  <h3>Building number (Rejected and Add New only)</h3><ul><li>Name differs <b>and</b> building number differs → <b>Not an Error</b> (correctly rejected).</li><li>Name same <b>but</b> building number differs → <b>Manual Check</b>. Each hotel's building number is shown in bold under its address; the differing number is red.</li><li>A number counts as a building number <b>only when that is clear</b>: written after No. / Nr / N° / Building, the first number before the street name ("123 Main Street"), or the number right after the street name ("Via Roma 12", "Rua Barata Ribeiro, 194"). Floor, unit, apartment, room, shop, plot, lot, block, km, highway, route, district, sector, Soi / Moo, PO box and "#" numbers, numbered streets ("Calle 50", "5th Avenue") and postcodes are never used. If there is any doubt, no building number is used and the pair keeps its normal decision. "18" vs "18C" or "25" vs "25-27" is not counted as different.</li></ul>
   <h3>Needs Manual Check</h3><p>Used when the evidence is missing or conflicting, a site could not be checked, or the pair is similar to one the team corrected before. A <b>suggested decision</b> is shown. Press <b>Accept</b> or <b>Change</b> and choose a reason: a preset reason, your own words, or "No reason (monthly error / not an error)".</p>
   <h3>Learning from the team</h3><p>"Mark wrong" corrections and changed or no-reason decisions are learned. A similar pair (same master ID, ≥90% same name in the same city, same address, or the same chain rebrand) goes to Manual Check with the flag <b>Similar to past correction</b>. When 2 earlier similar pairs got the same answer, the portal decides it itself ("Learned from past decisions"). See and edit everything under Reports → Learned corrections.</p>
   <h3>Photos</h3><p>Photos of both hotels are shown side by side for Manual Check pairs, with the site name. Photos alone never decide an Error; they support name, address and Double Web. Use the purple picture icon to search Google Images yourself.</p>
