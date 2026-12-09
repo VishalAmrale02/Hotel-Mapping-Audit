@@ -473,7 +473,7 @@
   </section>
 
   <section class="card hidden" id="results">
-    <div class="rbar" id="rbar"><span class="nm" id="rbarName">Audit results</span><button class="btn" id="rclose2" title="Close these results (Esc or X)">✕ Close results (X)</button></div>
+    <div class="rbar" id="rbar"><span class="nm" id="rbarName">Audit results</span><button class="btn" id="rtop" title="Go to the top of the results">↑ Go to top</button><button class="btn" id="rclose2" title="Close these results (Esc or X)">✕ Close results (X)</button></div>
     <div class="card-h">
       <div><h2 id="rtitle">Audit results</h2><p id="rsub"></p></div>
       <div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap"><button class="sm ghost hidden" id="reaudit1">Re-audit with new rules</button><span class="partial" id="dlnote"></span><div class="dls"><button class="btn" id="dlx" data-dlx="all">Download audited Excel</button><button class="btn ghost" data-dlx="err">Only Error rows</button><button class="btn ghost" data-dlx="man">Only Manual Check rows</button></div><button class="btn ghost" id="rclose" title="Close these results (Esc)" aria-label="Close results">✕ Close</button>
@@ -1608,7 +1608,7 @@ function closeResults() {
   try { localStorage.removeItem('auditResume' + (cfg.suffix || '')); } catch (e) {}
   const f = document.getElementById('files') || document.querySelector('#jobs'); if (f) f.scrollIntoView({ behavior: 'smooth', block: 'start' });
 }
-$('rclose').onclick = closeResults; $('rclose2').onclick = closeResults;
+$('rclose').onclick = closeResults; $('rclose2').onclick = closeResults; $('rtop').onclick = () => { const r = $('rbar'); const y = r.parentElement.getBoundingClientRect().top + window.scrollY - 8; window.scrollTo({ top: Math.max(0, y), behavior: 'smooth' }); };
 const paintRbarH = () => { const h = $('rbar').offsetHeight; if (h) document.documentElement.style.setProperty('--rbarh', (h - 1) + 'px'); }; window.addEventListener('resize', paintRbarH);
 function errTypeOf(p) {   // groups the auditor's free-text scenario into a few error types
   const t = String(p.scenario || '').toLowerCase();
