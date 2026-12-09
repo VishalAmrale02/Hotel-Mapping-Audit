@@ -296,7 +296,7 @@
   body.noperm-decide .sugg .b, body.noperm-decide [data-acc], body.noperm-decide [data-disagree], body.noperm-decide [data-simapply], body.noperm-decide [data-uncorr], body.noperm-decide [data-undec], body.noperm-decide [data-corr], body.noperm-decide [data-flag], body.noperm-decide [data-note], body.noperm-decide #rowWrong { display: none !important; }
   body.noperm-folder #casesbtn, body.noperm-folder [data-case] { display: none !important; }
   body.noperm-reports #reports { display: none !important; }
-  body.noperm-download .dls, body.noperm-download #repXls, body.noperm-download [data-dl], body.noperm-download [data-fd], body.noperm-download [data-fx="zip"], body.noperm-download #cxls, body.noperm-download #czipsel, body.noperm-download #hxls { display: none !important; }
+  body.noperm-download .dls, body.noperm-download #repXls, body.noperm-download [data-dl], body.noperm-download [data-fd], body.noperm-download [data-fx="zip"], body.noperm-download #cxls, body.noperm-download #czipsel, body.noperm-download #hxls, body.noperm-download #manxls { display: none !important; }
   body.noperm-reaudit #actReaudit, body.noperm-reaudit #reaudit1, body.noperm-reaudit #rowReaudit { display: none !important; }
   .login { position: fixed; inset: 0; z-index: 40; display: grid; place-items: center; background: linear-gradient(135deg, #0b1b3f, #1e40af); padding: 16px; } .login.hidden { display: none; }
   .login .box { background: var(--card); color: var(--ink); width: min(420px, 100%); border-radius: 16px; padding: 28px; display: grid; gap: 14px; box-shadow: 0 20px 60px rgba(0,0,0,.4); }
@@ -523,7 +523,7 @@
   </section>
   <section class="card" id="reports">
     <div class="card-h"><div><h2>Reports &amp; audit log</h2><p id="repSub">For the selected tab. Dates are audit dates in India time.</p></div>
-      <div class="tabs"><button class="sm" data-rep="sum" aria-pressed="false">Summary by reviewer</button><button class="sm" data-rep="log" aria-pressed="false">Audit log</button><button class="sm" data-rep="learn" aria-pressed="false">Learned corrections</button><button class="sm" id="repXls" title="Download all reports of this tab as an Excel file">Export to Excel</button></div></div>
+      <div class="tabs"><button class="sm" data-rep="sum" aria-pressed="false">Summary by reviewer</button><button class="sm" data-rep="log" aria-pressed="false">Audit log</button><button class="sm" data-rep="learn" aria-pressed="false">Learned corrections</button><button class="sm" data-rep="man" aria-pressed="false">Manually audited</button><button class="sm" id="repXls" title="Download all reports of this tab as an Excel file">Export to Excel</button></div></div>
     <div class="card-b hidden" id="repBody">
       <div id="repSum">
         <div class="per" id="repPer"></div>
@@ -538,6 +538,10 @@
       <div id="repLearn" class="hidden"><div class="sub" style="margin-bottom:10px">Every correction the portal learns from: "Mark wrong" corrections, and decisions that changed the suggestion or were saved with "No reason". Similar pairs in later files go to Manual Check ("Similar to past correction"); after 2 matching answers the portal decides them itself. A deleted correction stops affecting future audits.</div>
         <div class="filters" style="margin-bottom:12px"><input type="text" id="learnq" placeholder="Search hotel, file, reason, person…"></div>
         <div class="tbl-wrap"><table><thead><tr><th>When (IST)</th><th>Who</th><th>File / pair</th><th>Hotels</th><th>Decision</th><th>Reason</th><th></th></tr></thead><tbody id="learnRows"></tbody></table></div></div>
+      <div id="repMan" class="hidden"><div class="sub" style="margin-bottom:10px">Pairs ticked <b>Manually verified</b> in the results, and who did it. Only pairs that are still ticked are counted. Click a person to see only their records.</div>
+        <div class="tbl-wrap" style="margin-bottom:12px"><table><thead><tr><th>Manually audited by</th><th class="num">Pairs verified</th><th class="num">Files</th><th>First (IST)</th><th>Latest (IST)</th></tr></thead><tbody id="manWho"></tbody></table></div>
+        <div class="filters" style="margin-bottom:12px"><input type="text" id="manq" placeholder="Search hotel, file, pair, person…"><label class="sub">Person <select id="manp" style="height:34px"><option value="">Everyone</option></select></label><label class="sub">From <input type="date" id="manf"></label><label class="sub">To <input type="date" id="mant"></label><button class="sm ghost" id="manxls" type="button">Download (Excel)</button></div>
+        <div class="tbl-wrap"><table><thead><tr><th>Verified (IST)</th><th>Manually audited by</th><th>File / pair</th><th>Hotels</th><th>Decision when verified</th><th></th></tr></thead><tbody id="manRows"></tbody></table></div></div>
       <div class="msg" id="repMsg"></div>
     </div>
   </section>
@@ -1375,7 +1379,7 @@ async function toggleVerify(p, on) {
     pushUndo(`Removed verified tick ${p.unitId}`, [{ t: 'unsoftdel', table: 'pair_verify', ids: [x.id] }]);
     await logAct('Pair verified tick removed', { job_id: job.id, file_name: job.file_name, unit_id: p.unitId, details: { hotels: hotelsOf(p) } });
   }
-  await loadExtras(job); render();
+  await loadExtras(job); render(); if (repTab === 'man') showRep('man');
 }
 function conflictOf(p) {
   const k = keyOf(p); if (!k) return null;
@@ -1848,12 +1852,42 @@ function drawRep() {
   $('repNote').textContent = `Error % = Error ÷ pairs. Quality Score = 100% − Error %. Corrections and accepted suggestions are included. A pair handled by two reviewers counts for both, and once in "All pairs".`;
 }
 async function showRep(t) {
-  repTab = t; $('repBody').classList.remove('hidden'); $('repSum').classList.toggle('hidden', t !== 'sum'); $('repLog').classList.toggle('hidden', t !== 'log'); $('repLearn').classList.toggle('hidden', t !== 'learn');
+  repTab = t; $('repBody').classList.remove('hidden'); $('repSum').classList.toggle('hidden', t !== 'sum'); $('repLog').classList.toggle('hidden', t !== 'log'); $('repLearn').classList.toggle('hidden', t !== 'learn'); $('repMan').classList.toggle('hidden', t !== 'man');
   document.querySelectorAll('[data-rep]').forEach(b => b.setAttribute('aria-pressed', b.dataset.rep === t ? 'true' : 'false'));
   $('repMsg').textContent = 'Loading…'; $('repMsg').className = 'msg';
-  try { if (t === 'sum') { if (!repData || repMode !== MODE) await loadRep(); drawRep(); } else if (t === 'learn') await drawLearn(); else await drawLog(); $('repMsg').textContent = ''; }
+  try { if (t === 'sum') { if (!repData || repMode !== MODE) await loadRep(); drawRep(); } else if (t === 'learn') await drawLearn(); else if (t === 'man') await drawMan(); else await drawLog(); $('repMsg').textContent = ''; }
   catch (e) { $('repMsg').textContent = explainError(e).join('. '); $('repMsg').className = 'msg bad'; }
 }
+// ---------- manually audited: who verified which pairs (this tab's files) ----------
+let manData = [];
+async function drawMan() {
+  const jobsById = new Map(jobsData.map(j => [j.id, j]));
+  const v = await fetchAll(() => sb.from(T('pair_verify')).select('*').is('removed_at', null).order('created_at', { ascending: false }).order('id'));
+  const lg = await fetchAll(() => sb.from(T('audit_log')).select('job_id,unit_id,details,created_at').eq('action', 'Pair manually verified (Done)').order('created_at', { ascending: false }).order('id'));
+  const det = new Map(); lg.forEach(x => { const k = x.job_id + '|' + x.unit_id; if (!det.has(k)) det.set(k, x.details || {}); });
+  manData = v.filter(x => { const j = jobsById.get(x.job_id); return j && !j.removed_at && modeOfType(j.file_type) === MODE; })
+    .map(x => { const d = det.get(x.job_id + '|' + x.unit_id) || {}; return { id: x.id, job: x.job_id, unit: x.unit_id, file: x.file_name || (jobsById.get(x.job_id) || {}).file_name, who: x.verified_by || x.verified_by_email || 'unknown', at: x.created_at, day: ymd(x.created_at), hotels: d.hotels || '', decision: d.decision || '' }; });
+  const people = [...new Set(manData.map(x => x.who))].sort((a, b) => a.localeCompare(b)), keep = $('manp').value;
+  $('manp').innerHTML = '<option value="">Everyone</option>' + people.map(w => `<option value="${esc(w)}">${esc(w)}</option>`).join(''); $('manp').value = people.includes(keep) ? keep : '';
+  paintMan();
+}
+function manRowsNow() {
+  const q = $('manq').value.trim().toLowerCase(), w = $('manp').value, f = $('manf').value, t = $('mant').value;
+  return manData.filter(x => (!w || x.who === w) && (!f || x.day >= f) && (!t || x.day <= t) && (!q || [x.who, x.file, x.unit, x.hotels, x.decision].join(' ').toLowerCase().includes(q)));
+}
+function paintMan() {
+  const sel = $('manp').value, by = new Map();
+  manData.forEach(x => { const o = by.get(x.who) || { n: 0, files: new Set(), first: x.at, last: x.at }; o.n++; o.files.add(x.job); if (String(x.at) < String(o.first)) o.first = x.at; if (String(x.at) > String(o.last)) o.last = x.at; by.set(x.who, o); });
+  $('manWho').innerHTML = [...by].sort((a, b) => b[1].n - a[1].n).map(([w, o]) => `<tr class="${sel === w ? 'sel' : ''}" style="cursor:pointer" data-mw="${esc(w)}"><td><b>${esc(w)}</b></td><td class="num">${o.n}</td><td class="num">${o.files.size}</td><td class="nowrap">${fmtDT(o.first)}</td><td class="nowrap">${fmtDT(o.last)}</td></tr>`).join('') || '<tr><td colspan="5" class="empty">No pairs have been manually verified in this tab yet. Tick "Manually verified" on a pair in the results.</td></tr>';
+  $('manWho').querySelectorAll('[data-mw]').forEach(r => r.onclick = () => { $('manp').value = $('manp').value === r.dataset.mw ? '' : r.dataset.mw; paintMan(); });
+  const l = manRowsNow();
+  $('manRows').innerHTML = l.map(x => `<tr><td class="nowrap">${fmtDT(x.at)}</td><td>${esc(x.who)}</td><td>${esc(x.file || '')}<div class="sub">${esc(x.unit)}</div></td><td>${esc(x.hotels)}</td><td>${x.decision ? esc(L(x.decision)) : '—'}</td><td><button class="sm ghost" data-mo="${esc(x.id)}">Open pair</button></td></tr>`).join('') || '<tr><td colspan="6" class="empty">No records match.</td></tr>';
+  $('manRows').querySelectorAll('[data-mo]').forEach(b => b.onclick = () => { const x = manData.find(y => y.id === b.dataset.mo), j = x && jobsData.find(y => y.id === x.job); if (!j) { alert('That file is not in the list any more (removed or archived).'); return; } viewJob(j).then(() => setTimeout(() => { if (shown.some(p => p.unitId === x.unit)) setFocus(x.unit); }, 300)); });
+}
+['manq', 'manp', 'manf', 'mant'].forEach(id => $(id).addEventListener(id === 'manq' ? 'input' : 'change', () => paintMan()));
+$('manxls').onclick = () => { const l = manRowsNow(); const wb = XLSX.utils.book_new();
+  XLSX.utils.book_append_sheet(wb, XLSX.utils.aoa_to_sheet([['Verified (IST)', 'Manually audited by', 'File', 'Pair', 'Hotels', 'Decision when verified'], ...l.map(x => [fmtDT(x.at), x.who, x.file || '', x.unit, x.hotels, x.decision ? L(x.decision) : ''])]), 'Manually audited');
+  XLSX.writeFile(wb, `Manually audited - ${MODE === 'dup' ? 'Duplicate and Mapping' : 'Rejected and Add New'} - ${ymd(new Date())}.xlsx`, { compression: true }); logAct('Manually audited list downloaded', { details: { rows: l.length } }); };
 // ---------- learned corrections: list, edit, delete ----------
 let learnData = [];
 async function drawLearn() {
