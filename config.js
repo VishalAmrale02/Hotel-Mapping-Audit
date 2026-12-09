@@ -5,5 +5,6 @@ window.AUDIT_CONFIG = {
   supabaseDirectUrl: 'https://vseosfzshbjjlnzeaegu.supabase.co',
   supabaseAnonKey: 'sb_publishable_kWkqFCsC2PokKI8Aq4VHgw_Y7TBTh3f',
   env: 'live',
+  emailDomain: 'vervotech.com',   // only this email domain can be invited and is listed in Users & access
   requireLogin: true,    // everyone must sign in (login page first)
 };

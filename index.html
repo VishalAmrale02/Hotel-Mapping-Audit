@@ -2182,10 +2182,57 @@ async function showLinkOnce(email, data, kind) {
     <div class="sub" style="margin-top:6px">A new link makes the older unused link stop working.</div>`, buttons: [{ label: 'Done', value: null }] });
 }
 document.addEventListener('click', async e => { if (e.target.id === 'lnkcopy') { try { await navigator.clipboard.writeText($('lnk').value); toast('Link copied.'); } catch (x) { $('lnk').select(); } } });
-async function inviteUser() {
-  const r = await modal({ title: 'Invite a user', body: `<label class="f">Work email <input type="email" id="ie"></label><label class="f">Name <input type="text" id="in"></label><label class="f">Role <select id="ir"><option value="reviewer">Reviewer - review files and pairs</option><option value="user">User - view results and reports only</option><option value="admin">Admin - manage users, settings and everything else</option></select></label><label class="f">Link valid for <select id="ih"><option value="24">24 hours</option><option value="72" selected>3 days</option><option value="168">7 days</option></select></label><div class="msg bad merr"></div>`,
-    buttons: [{ label: 'Cancel', cls: 'ghost', value: null }, { label: 'Create invitation link', validate: m => /^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(m.querySelector('#ie').value.trim()) ? '' : 'Please enter a valid email.', value: m => ({ e: m.querySelector('#ie').value.trim().toLowerCase(), n: m.querySelector('#in').value.trim(), r: m.querySelector('#ir').value, h: +m.querySelector('#ih').value }) }] });
+// only the company's own email domain can be invited or listed
+const WORK_DOMAIN = String(cfg.emailDomain || 'vervotech.com').toLowerCase();
+const isWorkEmail = e => String(e || '').trim().toLowerCase().endsWith('@' + WORK_DOMAIN);
+let SHOW_OTHER_DOMAINS = false;
+async function bulkInvite(known = []) {
+  const pr0 = modal({ title: 'Invite many people at once', body: `<div class="sub">One person per line: <b>email, name</b> (the name is optional). You can paste straight from Excel. Only <b>@${esc(WORK_DOMAIN)}</b> emails are invited; any other domain is skipped. Each person gets their own one-time link and sets their own password.</div>
+    <textarea id="bl" rows="8" style="width:100%;margin-top:8px;font-family:inherit" placeholder="first.person@${esc(WORK_DOMAIN)}, First Person&#10;second.person@${esc(WORK_DOMAIN)}, Second Person"></textarea><div class="sub" id="blcount"></div>
+    <label class="f">Role for everyone <select id="blr"><option value="reviewer">Reviewer - review files and pairs</option><option value="user">User - view results and reports only</option></select></label>
+    <label class="f">Links valid for <select id="blh"><option value="24">24 hours</option><option value="72" selected>3 days</option><option value="168">7 days</option></select></label><div class="msg bad merr"></div>`,
+    buttons: [{ label: 'Cancel', cls: 'ghost', value: null }, { label: 'Create invitation links', validate: m => parseBulk(m.querySelector('#bl').value).ok.length ? '' : `No valid @${WORK_DOMAIN} emails found.`, value: m => ({ list: parseBulk(m.querySelector('#bl').value), r: m.querySelector('#blr').value, h: +m.querySelector('#blh').value }) }] });
+  const bl = $('bl'), cnt = () => { const p = parseBulk(bl.value); $('blcount').textContent = bl.value.trim() ? `${p.ok.length} to invite${p.skipped.length ? ` · ${p.skipped.length} other domain (skipped)` : ''}${p.bad.length ? ` · ${p.bad.length} not valid` : ''}` : ''; };
+  bl.addEventListener('input', cnt); setTimeout(() => bl.focus(), 0);
+  const r = await pr0;
   if (!r) return;
+  const have = new Map(known.map(u => [u.email, u])), out = [];
+  for (const x of r.list.ok) {
+    const u = have.get(x.e);
+    if (u && u.status === 'active' && u.has_password) { out.push({ ...x, st: 'Already has an account - skipped' }); continue; }
+    const { data, error } = await sb.rpc('portal_invite', { p_token: TOKEN(), p_email: x.e, p_name: x.n || (u && u.name) || '', p_role: r.r, p_hours: r.h });
+    if (error || !data || data.status !== 'ok') out.push({ ...x, st: 'Not created: ' + (error ? error.message : { blocked: 'email is blocked', bad_email: 'invalid email', not_admin: 'admin session ended' }[data.status] || data.status) });
+    else out.push({ ...x, st: 'Link created', url: `${location.origin}${location.pathname}#setpw=${data.link_token}`, exp: data.expires_at });
+  }
+  r.list.skipped.forEach(x => out.push({ ...x, st: `Skipped - not @${WORK_DOMAIN}` }));
+  r.list.bad.forEach(x => out.push({ e: x, n: '', st: 'Skipped - not a valid email' }));
+  const made = out.filter(x => x.url);
+  await logAct('Bulk invitation', { details: { created: made.length, skipped: out.length - made.length, role: r.r } });
+  const pr1 = modal({ title: `Bulk invitation: ${made.length} link${made.length === 1 ? '' : 's'} created`, body: `<div>Each link works <b>once</b> and is shown only now. Send each person only their own link.</div>
+    <div class="tbl-wrap" style="margin-top:8px"><table><thead><tr><th>Email / name</th><th>Result</th><th>Link</th></tr></thead><tbody>${out.map((x, i) => `<tr><td>${esc(x.e)}${x.n ? `<div class="sub">${esc(x.n)}</div>` : ''}</td><td>${esc(x.st)}${x.exp ? `<div class="sub">expires ${fmtDT(x.exp)} IST</div>` : ''}</td><td>${x.url ? `<button class="sm ghost" type="button" data-blc="${i}">Copy link</button>` : ''}</td></tr>`).join('')}</tbody></table></div>
+    ${made.length ? '<button class="sm" type="button" id="blall" style="margin-top:8px">Copy all links (one per line)</button>' : ''}`, buttons: [{ label: 'Done', value: null }] });
+  const copy = async t => { try { await navigator.clipboard.writeText(t); toast('Copied.'); } catch (e) { prompt('Copy this:', t); } };
+  document.querySelectorAll('#modalRoot [data-blc]').forEach(b => b.onclick = () => { const x = out[+b.dataset.blc]; copy(x.url); b.textContent = 'Copied'; });
+  const all = $('blall'); if (all) all.onclick = () => copy(made.map(x => `${x.n ? x.n + ' ' : ''}<${x.e}>: ${x.url}`).join('\n'));
+  await pr1;
+}
+function parseBulk(text) {
+  const ok = [], skipped = [], bad = [], seen = new Set();
+  String(text || '').split(/\r?\n/).map(l => l.trim()).filter(Boolean).forEach(l => {
+    const parts = l.split(/[,\t;]+/).map(x => x.trim()).filter(Boolean), em = parts.find(x => x.includes('@'));
+    if (!em) { bad.push(l); return; }
+    const e = em.replace(/^<|>$/g, '').toLowerCase(), n = parts.filter(x => x !== em).join(' ');
+    if (!/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(e)) { bad.push(l); return; }
+    if (seen.has(e)) return; seen.add(e);
+    (isWorkEmail(e) ? ok : skipped).push({ e, n });
+  });
+  return { ok, skipped, bad };
+}
+async function inviteUser(known = []) {
+  const r = await modal({ title: 'Invite a user', body: `<label class="f">Work email <input type="email" id="ie"></label><label class="f">Name <input type="text" id="in"></label><label class="f">Role <select id="ir"><option value="reviewer">Reviewer - review files and pairs</option><option value="user">User - view results and reports only</option><option value="admin">Admin - manage users, settings and everything else</option></select></label><label class="f">Link valid for <select id="ih"><option value="24">24 hours</option><option value="72" selected>3 days</option><option value="168">7 days</option></select></label><div class="msg bad merr"></div>`,
+    buttons: [{ label: 'Cancel', cls: 'ghost', value: null }, { label: 'Invite many at once (bulk)', cls: 'ghost', value: 'bulk' }, { label: 'Create invitation link', validate: m => { const e = m.querySelector('#ie').value.trim(); return !/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(e) ? 'Please enter a valid email.' : !isWorkEmail(e) ? `Only @${WORK_DOMAIN} emails can be invited.` : ''; }, value: m => ({ e: m.querySelector('#ie').value.trim().toLowerCase(), n: m.querySelector('#in').value.trim(), r: m.querySelector('#ir').value, h: +m.querySelector('#ih').value }) }] });
+  if (!r) return;
+  if (r === 'bulk') return bulkInvite(known);
   const { data, error } = await sb.rpc('portal_invite', { p_token: TOKEN(), p_email: r.e, p_name: r.n, p_role: r.r, p_hours: r.h });
   if (error || !data || data.status !== 'ok') { alert({ not_admin: 'Your admin session has ended. Sign in again.', bad_email: 'Please enter a valid email.', blocked: 'This email is blocked. Unblock it first.' }[data && data.status] || 'Could not create the invitation: ' + (error ? error.message : data.status)); return; }
   await showLinkOnce(r.e, data, 'invite');
@@ -2211,10 +2258,11 @@ $('accessbtn').onclick = async () => {
   for (;;) {
     const { data, error } = await sb.rpc('portal_admin', { p_token: TOKEN(), p_action: 'list' });
     if (error || !data || data.status !== 'ok') { alert('Could not load users: ' + (error ? error.message : data && data.status)); return; }
-    const us = data.users, pend = us.filter(u => u.status === 'pending');
+    const usAll = data.users, nOther = usAll.filter(u => !isWorkEmail(u.email)).length;
+    const us = SHOW_OTHER_DOMAINS ? usAll : usAll.filter(u => isWorkEmail(u.email)), pend = us.filter(u => u.status === 'pending');
     ME.pending = pend.length; paintUser();
     const [ls, rq] = await Promise.all([sb.rpc('portal_login_status', { p_token: TOKEN() }), sb.rpc('portal_reset_requests_list', { p_token: TOKEN() })]);
-    const LS = new Map(((ls.data && ls.data.users) || []).map(x => [x.email, x])), REQ = (rq.data && rq.data.requests) || [];
+    const LS = new Map(((ls.data && ls.data.users) || []).map(x => [x.email, x])), REQ = ((rq.data && rq.data.requests) || []).filter(q => SHOW_OTHER_DOMAINS || isWorkEmail(q.email));
     const pl = await sb.rpc('portal_permissions_list', { p_token: TOKEN() }); PERMS_OF = new Map(((pl.data && pl.data.users) || []).map(x => [x.email, x.permissions || {}]));
     const lsTxt = u => { const x = LS.get(u.email) || {}; return `<div class="sub">${x.has_password ? 'Password set' + (x.pw_set_at ? ' ' + fmtDay(ymd(x.pw_set_at)) : '') : x.invite_open ? 'Invitation sent, not used yet' : '<b style="color:var(--warn)">No password yet</b>'}${u.role === 'admin' ? (x.mfa ? ' · MFA on' : ' · <b style="color:var(--warn)">MFA not set up</b>') : ''}${x.locked ? ' · <b style="color:var(--err)">locked</b>' : ''}</div>`; };
     const lg = await sb.from(T('audit_log')).select('created_at,actor_email,action,details').in('action', ['login', 'logout', 'login_failed', 'login_locked', 'access_request', 'admin_password_set', 'admin_rights_given', 'admin_rights_removed', 'admin_rights_password_wrong', 'user_invited', 'reset_link_created', 'reset_requested', 'password_set_from_invite', 'password_reset_from_link', 'mfa_enabled', 'mfa_code_wrong']).order('created_at', { ascending: false }).limit(40);
@@ -2225,7 +2273,7 @@ $('accessbtn').onclick = async () => {
     const admins = us.filter(u => u.role === 'admin' && u.status === 'active'), ord = [...admins, ...pend, ...us.filter(u => u.status !== 'pending' && !(u.role === 'admin' && u.status === 'active'))];
     const act = await new Promise(res => {
       modal({ title: `Users & access${pend.length ? ` · ${pend.length} waiting` : ''}${REQ.length ? ` · ${REQ.length} reset request${REQ.length > 1 ? 's' : ''}` : ''}`, body: `${ACC_NOTE}
-        <div style="display:flex;gap:8px;flex-wrap:wrap;margin:10px 0"><button class="sm" data-ua="invite" data-ui="-1">+ Invite a user</button><span class="sub" style="align-self:center">Every person gets their own one-time link and sets their own password. Admins never see passwords.</span></div>
+        <div style="display:flex;gap:8px;flex-wrap:wrap;margin:10px 0"><button class="sm" data-ua="invite" data-ui="-1">+ Invite a user</button><button class="sm ghost" data-ua="bulk" data-ui="-1">+ Bulk invite</button>${nOther ? `<button class="sm ghost" data-ua="toggle_dom" data-ui="-1" title="Accounts whose email is not @${esc(WORK_DOMAIN)}">${SHOW_OTHER_DOMAINS ? `Hide other domains (${nOther})` : `Show other domains (${nOther} hidden)`}</button>` : ''}<span class="sub" style="align-self:center">Every person gets their own one-time link and sets their own password. Admins never see passwords.</span></div>
         ${REQ.length ? `<h3 style="margin:8px 0 4px;color:var(--err)">Password reset requests (${REQ.length})</h3><div class="sub">Verify each person (for example a Teams call) before you create a reset link.</div><div class="tbl-wrap"><table class="utbl"><tbody>${REQ.map((q, k) => `<tr><td>${esc(q.email)}</td><td class="nowrap">${fmtDT(q.created_at)} IST</td><td><div class="uact"><button class="sm" data-ua="req_link" data-ri="${k}" data-ui="-1">Verify and create reset link</button><button class="sm ghost" data-ua="req_dismiss" data-ri="${k}" data-ui="-1">Dismiss</button></div></td></tr>`).join('')}</tbody></table></div>` : ''}
         <h3 style="margin:8px 0 4px">Admins (${admins.length})</h3><div class="sub">Giving or removing admin rights asks for your own admin password. At least 2 admins are always kept. Admins must use two-step sign-in (MFA); it is set up at their next sign-in.</div>
         <div class="tbl-wrap"><table class="utbl"><thead><tr><th>Name / email</th><th>Role</th><th>Status</th><th>Last sign-in (IST)</th><th>Actions</th></tr></thead><tbody>${admins.map(u => row(u, ord.indexOf(u))).join('')}</tbody></table></div>
@@ -2239,7 +2287,10 @@ $('accessbtn').onclick = async () => {
     });
     if (!act) return;
     const { a, u, q } = act; let args = {};
-    if (a === 'invite') { await inviteUser(); continue; }
+    const known = us.map(x => ({ ...x, has_password: !!(LS.get(x.email) || {}).has_password }));
+    if (a === 'invite') { await inviteUser(known); continue; }
+    if (a === 'bulk') { await bulkInvite(known); continue; }
+    if (a === 'toggle_dom') { SHOW_OTHER_DOMAINS = !SHOW_OTHER_DOMAINS; continue; }
     if (a === 'perms') { await editPerms(u); continue; }
     if (a === 'history') { await openHistory(u.email); continue; }
     if (a === 'req_link') { const known = us.find(x => x.email === q.email); if (!known) { alert('This email has no account.'); continue; } await resetLinkFor(known); continue; }
@@ -2646,7 +2697,7 @@ async function editPerms(u) {
 // ---------- history per account: files uploaded and every action, saved under the account ----------
 async function openHistory(email) {
   let users = null;
-  if (isAdmin()) { const { data } = await sb.rpc('portal_admin', { p_token: TOKEN(), p_action: 'list' }); users = ((data && data.users) || []).filter(x => x.status !== 'removed'); }
+  if (isAdmin()) { const { data } = await sb.rpc('portal_admin', { p_token: TOKEN(), p_action: 'list' }); users = ((data && data.users) || []).filter(x => x.status !== 'removed' && (isWorkEmail(x.email) || x.email === email)); }
   else email = ME.email;   // others see only their own history
   for (;;) {
     const u = (users && users.find(x => x.email === email)) || { email, name: ME && ME.email === email ? ME.name : '', reviewer_names: [] };
