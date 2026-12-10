@@ -54,6 +54,15 @@
   .drop { display: block; position: relative; border: 1.5px dashed #b6c3d9; border-radius: 12px; background: #f8fafd; padding: 26px 18px; text-align: center; cursor: pointer; transition: .15s; }
   .drop:hover, .drop.over { border-color: var(--blue-600); background: var(--blue-50); }
   .drop input { position: absolute; inset: 0; opacity: 0; cursor: pointer; }
+  .spbox { margin-top: 12px; border: 1px solid var(--line); border-radius: 12px; padding: 12px 14px; background: var(--card); }
+  .sp-h { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; } .sp-h svg { flex: none; }
+  .sp-row { display: flex; gap: 8px; align-items: flex-end; flex-wrap: wrap; margin-top: 10px; } .sp-row .f { margin: 0; flex: 1 1 180px; max-width: 240px; }
+  .sp-dates { display: flex; gap: 6px; align-items: center; flex-wrap: wrap; margin-top: 8px; }
+  .sp-count { margin-top: 10px; } .sp-msg { margin-top: 10px; } .sp-wait { margin-top: 10px; }
+  .spitem { display: flex; gap: 10px; align-items: flex-start; padding: 8px 0; border-top: 1px solid var(--line-2); cursor: pointer; font-size: 13.5px; }
+  .spitem input { margin-top: 3px; flex: none; } .spitem b { word-break: break-all; } .spitem.off { opacity: .6; cursor: default; }
+  .sptag { display: inline-block; font-size: 11px; font-weight: 600; padding: 1px 8px; border-radius: 999px; background: var(--warn-bg); color: var(--warn); border: 1px solid var(--warn-line); }
+  .sp-act { display: flex; gap: 10px; align-items: center; flex-wrap: wrap; padding-top: 10px; border-top: 1px solid var(--line-2); }
   .drop .ic { width: 44px; height: 44px; margin: 0 auto 8px; border-radius: 12px; background: #e0eaff; display: grid; place-items: center; }
   .drop b { display: block; font-size: 14.5px; }
   .drop span { color: var(--muted); font-size: 12.5px; }
@@ -297,7 +306,7 @@
   .myaccess { margin: 12px 0 16px; padding: 8px 12px; border-radius: 10px; background: rgba(255,255,255,.14); border: 1px solid rgba(255,255,255,.25); color: #fff; font-size: 13px; display: flex; gap: 6px 16px; flex-wrap: wrap; align-items: center; }
   .myaccess.hidden { display: none; } .myaccess b { font-weight: 700; } .myaccess button { margin-left: auto; }
   .htbl td, .htbl th { font-size: 13px; } .hpick { display: flex; gap: 8px; align-items: center; flex-wrap: wrap; margin-bottom: 8px; }
-  body.noperm-sec_dup #mode-dup, body.noperm-sec_rej #mode-rej { display: none !important; }
+  body.noperm-sec_dup #mode-dup, body.noperm-sec_rej #mode-rej, body.noperm-sec_dup #nav-dup, body.noperm-sec_rej #nav-rej, body.noperm-upload #nav-upload, body.noperm-reports #nav-reports { display: none !important; }
   body.noperm-upload .grid-2 > section.card:first-child, body.noperm-upload #actReplace, body.noperm-upload [data-fx="upload"], body.noperm-upload #cdrop, body.noperm-upload [data-fv] { display: none !important; }
   body.noperm-decide .sugg .b, body.noperm-decide [data-acc], body.noperm-decide [data-disagree], body.noperm-decide [data-simapply], body.noperm-decide [data-uncorr], body.noperm-decide [data-undec], body.noperm-decide [data-corr], body.noperm-decide [data-flag], body.noperm-decide [data-note], body.noperm-decide #rowWrong { display: none !important; }
   body.noperm-folder #casesbtn, body.noperm-folder [data-case] { display: none !important; }
@@ -370,7 +379,26 @@
   .login .box .open { background: transparent; color: var(--muted); border: 1px dashed var(--line); }
   .userchip { font-size: 12px; color: #e2e8f0; padding: 4px 10px; border: 1px solid rgba(255,255,255,.28); border-radius: 999px; max-width: 220px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
   .userchip.btnlike { cursor: pointer; }
-  .uact { display: flex; flex-wrap: wrap; gap: 6px; }
+  .uact { display: flex; flex-wrap: wrap; gap: 6px; align-items: center; }
+.uico { width: 34px; height: 34px; min-height: 0; padding: 0; border: 1px solid var(--line); background: var(--card); color: var(--ink-2); border-radius: 8px; display: inline-grid; place-items: center; position: relative; box-shadow: none; cursor: pointer; }
+.uico:hover { border-color: var(--blue-600); color: var(--blue-600); background: var(--blue-50); }
+body.mode-rej .uico:hover { border-color: #dc2626; color: #b91c1c; background: #fef2f2; }
+.uico svg { width: 18px; height: 18px; fill: none; stroke: currentColor; stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round; }
+.uico.mini { width: 22px; height: 22px; border-radius: 6px; vertical-align: middle; cursor: default; } .uico.mini svg { width: 14px; height: 14px; }
+.udot { position: absolute; top: 3px; right: 3px; width: 7px; height: 7px; border-radius: 50%; background: #f59e0b; }
+.usearch { display: flex; align-items: center; gap: 8px; margin: 6px 0 4px; padding: 0 10px; border: 1px solid var(--line); border-radius: 10px; background: var(--card); }
+.usearch:focus-within { border-color: var(--blue-600); box-shadow: 0 0 0 3px rgba(37,99,235,.12); }
+.usearch svg { width: 17px; height: 17px; flex: none; fill: none; stroke: var(--muted); stroke-width: 2; stroke-linecap: round; }
+.usearch input { flex: 1; min-width: 0; height: 38px; border: 0 !important; outline: 0; background: transparent; box-shadow: none !important; padding: 0; font-size: 14px; }
+.usearch .sub { white-space: nowrap; }
+.ulegend { margin: 4px 0 6px; display: flex; flex-wrap: wrap; align-items: center; gap: 6px; }
+.shead { display: flex; gap: 12px; align-items: center; margin-bottom: 6px; } .shead .avatar { width: 42px; height: 42px; font-size: 15px; }
+.sgrp { font-size: 11px; font-weight: 700; letter-spacing: .8px; text-transform: uppercase; color: var(--muted); margin: 14px 0 6px; }
+.slist { display: grid; gap: 6px; }
+.sitem { display: flex; flex-direction: column; align-items: flex-start; gap: 2px; width: 100%; height: auto; min-height: 0; padding: 9px 12px; border: 1px solid var(--line); border-radius: 10px; background: var(--card); color: var(--ink); text-align: left; font-weight: 600; box-shadow: none; cursor: pointer; }
+.sitem span { font-weight: 400; font-size: 12.5px; color: var(--muted); }
+.sitem:hover { border-color: var(--blue-600); background: var(--blue-50); }
+.sitem.sdanger b { color: var(--err); } .sitem.sdanger:hover { border-color: var(--err-line); background: var(--err-bg); }
   .note-box { border: 1px solid var(--line); border-radius: 10px; padding: 10px 12px; font-size: 12.5px; color: var(--muted); background: var(--bg, transparent); }
   .badge { display: inline-grid; place-items: center; min-width: 18px; height: 18px; padding: 0 5px; margin-left: 6px; border-radius: 999px; background: #f04438; color: #fff; font-size: 11px; font-weight: 700; }
   .cgrid { display: grid; grid-template-columns: minmax(200px, 280px) minmax(0, 1fr); gap: 16px; } @media (max-width: 820px) { .cgrid { grid-template-columns: minmax(0, 1fr); } }
@@ -404,33 +432,114 @@
     .modal { width: 100% !important; max-height: 92vh; overflow: auto; } .modal-bg { padding: 6px; align-items: end; }
     .rbar { padding: 6px 10px; } .rbar .btn { min-height: 34px; height: 34px; font-size: 13px; } .keys { display: none; } .dls { flex-wrap: wrap; } .phgrid { grid-template-columns: 1fr !important; }
   }
+  /* ---------- left menu (collapsed icon rail / expanded with labels; drawer on phones) ---------- */
+  :root { --rail-w: 60px; --nav-w: 244px; --nav-bg: #12263f; --nav-line: rgba(255,255,255,.08); --nav-acc: #3b82f6; }
+  body.mode-rej { --nav-acc: #ef4444; }
+  body { padding-left: var(--rail-w); transition: padding-left .2s ease; }
+  body.nav-open { padding-left: var(--nav-w); }
+  .snav { position: fixed; top: 0; bottom: 0; left: 0; width: var(--rail-w); background: var(--nav-bg); color: #dbe5f1; display: flex; flex-direction: column; z-index: 30; transition: width .2s ease, transform .2s ease; overflow: hidden; }
+  body.nav-open .snav { width: var(--nav-w); }
+  .snav .ic { width: 19px; height: 19px; flex: none; fill: none; stroke: currentColor; stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round; display: grid; place-items: center; }
+  .snav .ic svg { width: 18px; height: 18px; }
+  .snav-top { display: flex; align-items: center; gap: 10px; height: 60px; padding: 0 12px; border-bottom: 1px solid var(--nav-line); flex: none; }
+  .snav-burger { width: 36px; height: 36px; min-height: 0; padding: 0; border: 0; border-radius: 8px; background: transparent; color: #fff; display: grid; place-items: center; flex: none; box-shadow: none; }
+  .snav-burger:hover { background: rgba(255,255,255,.1); } .snav-burger .ic { width: 22px; height: 22px; stroke-width: 2; fill: none; stroke: currentColor; stroke-linecap: round; }
+  .snav-brand { display: flex; align-items: center; gap: 9px; white-space: nowrap; font-weight: 650; font-size: 15px; color: #fff; line-height: 1.15; transition: opacity .15s; }
+  .snav-brand small { display: block; font-size: 10px; letter-spacing: 2.4px; color: #8fb3d9; font-weight: 700; }
+  .snav .envtag { margin: 8px 12px 0; text-align: center; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .snav-body { flex: 1; overflow-y: auto; overflow-x: hidden; padding: 4px 0 8px; scrollbar-width: thin; scrollbar-color: #2c4565 transparent; }
+  .snav-h { font-size: 10.5px; font-weight: 700; letter-spacing: 1px; text-transform: uppercase; color: #8ea3bd; padding: 16px 20px 6px; white-space: nowrap; border-top: 1px solid var(--nav-line); margin-top: 6px; }
+  .snav-body > .snav-h:first-child { border-top: 0; margin-top: 0; }
+  .snav .ni { display: flex; align-items: center; gap: 14px; width: 100%; height: 40px; min-height: 0; padding: 0 20px; margin: 0; border: 0; border-radius: 0; background: transparent; color: #dbe5f1; font: 500 13.5px/1.2 inherit; text-align: left; cursor: pointer; white-space: nowrap; position: relative; box-shadow: none; justify-content: flex-start; }
+  .snav .ni:hover { background: rgba(255,255,255,.07); color: #fff; }
+  .snav .ni:focus-visible { outline: 2px solid #93c5fd; outline-offset: -2px; }
+  .snav .ni.on { background: rgba(255,255,255,.1); color: #fff; box-shadow: inset 3px 0 0 var(--nav-acc); font-weight: 650; }
+  .snav .ni[aria-pressed="true"] .ic { color: #86efac; }
+  .snav .ni .lb { overflow: hidden; text-overflow: ellipsis; transition: opacity .15s; }
+  .snav .ni .badge { margin-left: auto; }
+  .snav-foot { flex: none; border-top: 1px solid var(--nav-line); padding: 6px 0 10px; }
+  .nconn { display: flex; align-items: center; gap: 16px; height: 34px; padding: 0 0 0 26px; font-size: 12.5px; color: #b6c6da; white-space: nowrap; }
+  .nconn .dot { flex: none; }
+  .nprof { height: 52px !important; padding: 0 14px !important; gap: 10px !important; }
+  .avatar { flex: none; width: 32px; height: 32px; border-radius: 50%; background: #2563eb; color: #fff; display: grid; place-items: center; font-size: 12.5px; font-weight: 700; letter-spacing: .3px; }
+  body.mode-rej .avatar, body.mode-rej .snav-brand svg rect { background: #dc2626; fill: #dc2626; }
+  .nprof .lb { display: flex; flex-direction: column; min-width: 0; line-height: 1.25; }
+  .nprof .lb b { font-size: 13px; color: #fff; overflow: hidden; text-overflow: ellipsis; } .nprof .lb small { font-size: 11.5px; color: #9fb2c9; overflow: hidden; text-overflow: ellipsis; }
+  #logoutbtn { color: #fca5a5; } #logoutbtn:hover { color: #fecaca; background: rgba(239,68,68,.12); }
+  .ptop { background: var(--nav-bg); color: #e2e8f0; border-bottom: 1px solid var(--nav-line); }
+  .ptop-in { display: flex; align-items: center; gap: 10px; min-height: 48px; }
+  .ptools { display: flex; align-items: center; gap: 8px; margin-left: auto; flex-wrap: wrap; justify-content: flex-end; }
+  .ptop .ptb { height: 32px; min-height: 0; padding: 0 12px; display: inline-flex; align-items: center; gap: 7px; border-radius: 999px; border: 1px solid rgba(255,255,255,.22); background: rgba(255,255,255,.06); color: #e2e8f0; font-size: 12.5px; font-weight: 600; box-shadow: none; white-space: nowrap; }
+  .ptop .ptb:hover { background: rgba(255,255,255,.16); color: #fff; }
+  .ptop .ptb:focus-visible { outline: 2px solid #93c5fd; outline-offset: 2px; }
+  .ptop .ptb .ic { width: 16px; height: 16px; flex: none; fill: none; stroke: currentColor; stroke-width: 1.9; stroke-linecap: round; stroke-linejoin: round; display: grid; place-items: center; }
+  .ptop .ptb .ic svg { width: 15px; height: 15px; }
+  .ptop .ptb[aria-pressed="true"] { border-color: rgba(134,239,172,.5); } .ptop .ptb[aria-pressed="true"] .ic { color: #86efac; }
+  .mtop, .snav-back { display: none; }
+  .profgrid { display: grid; grid-template-columns: auto 1fr; gap: 6px 14px; font-size: 13.5px; margin: 4px 0 2px; } .profgrid span:nth-child(odd) { color: var(--muted); }
+  @media (min-width: 821px) {
+    body:not(.nav-open) .snav .lb, body:not(.nav-open) .snav-brand, body:not(.nav-open) .snav .envtag { opacity: 0; pointer-events: none; }
+    body:not(.nav-open) .snav-body { scrollbar-width: none; } body:not(.nav-open) .snav-body::-webkit-scrollbar { display: none; }
+    body:not(.nav-open) .snav-h { height: 0; padding: 0; margin: 8px 14px; overflow: hidden; color: transparent; }
+    body:not(.nav-open) .snav .ni .badge { position: absolute; top: 4px; left: 32px; margin: 0; min-width: 16px; height: 16px; font-size: 10px; padding: 0 4px; }
+  }
+  @media (max-width: 820px) {
+    body, body.nav-open { padding-left: 0; }
+    .mtop { display: flex; align-items: center; gap: 10px; height: 52px; padding: 0 10px; background: var(--nav-bg); color: #fff; }
+    .mtop-t { font-weight: 650; font-size: 15px; flex: 1; }
+    .mtop-c { padding: 0 8px; }
+    .snav, body.nav-open .snav { width: min(84vw, var(--nav-w)); transform: translateX(-102%); z-index: 36; }
+    body.nav-mopen .snav { transform: none; box-shadow: 0 0 40px rgba(0,0,0,.35); }
+    body.nav-mopen .snav-back { display: block; position: fixed; inset: 0; background: rgba(15,23,42,.45); z-index: 35; }
+    .ptop .ptb { padding: 0 10px; } .ptop .ptb .lb { display: none; } .ptop-in { min-height: 44px; }
+  }
+  @media print { .snav, .mtop, .ptop { display: none !important; } body { padding-left: 0 !important; } }
 </style>
 <script>try { var t = localStorage.getItem('auditTheme'); if (t === 'dark') document.documentElement.setAttribute('data-theme', 'dark'); } catch (e) {}</script>
 </head>
 <body>
-<header class="topbar">
-  <div class="wrap">
-    <div class="brand">
-      <svg width="34" height="34" viewBox="0 0 32 32" aria-hidden="true"><rect width="32" height="32" rx="8" fill="#2563eb"/><path d="M9 23V11l7-4 7 4v12" fill="none" stroke="#fff" stroke-width="2.2" stroke-linejoin="round"/><path d="M12.5 17.5l2.5 2.5 4.5-5" fill="none" stroke="#93c5fd" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/></svg>
-      <div>Hotel Mapping Audit<small>Internal audit workspace</small></div>
-      <span class="envtag hidden" id="envtag">PREVIEW - separate test data</span>
-    </div>
-    <div class="right">
-      <button type="button" class="themebtn" id="themebtn" aria-pressed="false"><span id="themeIcon" aria-hidden="true"></span><span id="themeLabel">Dark mode</span></button>
-      <span class="savei hidden" id="savei" role="status" aria-live="polite"></span>
-      <button type="button" class="themebtn" id="helpbtn">How it works</button>
-      <button type="button" class="themebtn" id="undobtn" title="Undo one of your last 10 actions">Undo</button>
-      <button type="button" class="themebtn hidden" id="setbtn">Settings</button>
-      <button type="button" class="themebtn" id="notifbtn" aria-pressed="false">Notify me</button>
-      <button type="button" class="themebtn" id="casesbtn" title="File folder: one folder per case with files, notes and linked pairs">File folder</button>
-      <button type="button" class="themebtn hidden" id="notifbtn" title="Sign-in notifications">🔔 Sign-ins<span class="badge hidden" id="notifbadge">0</span></button>
-      <button type="button" class="themebtn hidden" id="accessbtn">Users &amp; access<span class="badge hidden" id="accbadge">0</span></button>
-      <span class="userchip hidden" id="userchip"></span>
-      <button type="button" class="themebtn hidden" id="logoutbtn">Log out</button>
-      <div class="tag"><span class="dot" id="conndot"></span><span id="conn">Connecting…</span></div>
-    </div>
-  </div>
+<!-- Left menu (collapsible, like the Vervotech Mappings portal). Button ids are unchanged so existing code keeps working. -->
+<header class="mtop" id="mtop">
+  <button type="button" class="snav-burger" data-navtoggle aria-label="Open menu"><svg class="ic" viewBox="0 0 24 24"><path d="M4 6h16M4 12h16M4 18h16"/></svg></button>
+  <span class="mtop-t">Hotel Mapping Audit</span>
+  <span class="mtop-c" id="mconn" title="Connection"><span class="dot"></span></span>
 </header>
+<div class="snav-back" id="snavback"></div>
+<aside class="snav" id="snav" aria-label="Main menu">
+  <div class="snav-top">
+    <button type="button" class="snav-burger" data-navtoggle id="navtoggle" aria-label="Expand menu" aria-expanded="false" title="Expand / collapse menu"><svg class="ic" viewBox="0 0 24 24"><path d="M4 6h16M4 12h16M4 18h16"/></svg></button>
+    <div class="snav-brand"><svg width="28" height="28" viewBox="0 0 32 32" aria-hidden="true"><rect width="32" height="32" rx="8" fill="#2563eb"/><path d="M9 23V11l7-4 7 4v12" fill="none" stroke="#fff" stroke-width="2.2" stroke-linejoin="round"/><path d="M12.5 17.5l2.5 2.5 4.5-5" fill="none" stroke="#93c5fd" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/></svg><div>Hotel Mapping<small>AUDIT</small></div></div>
+  </div>
+  <span class="envtag hidden" id="envtag">PREVIEW - separate test data</span>
+  <nav class="snav-body">
+    <div class="snav-h">Audit</div>
+    <button type="button" class="ni" id="nav-dup" data-navmode="dup" title="Duplicate and Mapping"><svg class="ic" viewBox="0 0 24 24"><rect x="8" y="8" width="12" height="12" rx="2"/><path d="M16 8V6a2 2 0 0 0-2-2H6a2 2 0 0 0-2 2v8a2 2 0 0 0 2 2h2"/></svg><span class="lb">Duplicate and Mapping</span></button>
+    <button type="button" class="ni" id="nav-rej" data-navmode="rej" title="Rejected and Add New"><svg class="ic" viewBox="0 0 24 24"><path d="M14 3H7a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2V8z"/><path d="M14 3v5h5M12 11v6M9 14h6"/></svg><span class="lb">Rejected and Add New</span></button>
+    <div class="snav-h">Workspace</div>
+    <button type="button" class="ni" id="nav-upload" data-navgo="upload" title="Upload file"><svg class="ic" viewBox="0 0 24 24"><path d="M12 16V4M7 9l5-5 5 5M5 20h14"/></svg><span class="lb">Upload file</span></button>
+    <button type="button" class="ni" id="nav-files" data-navgo="files" title="Files &amp; audit status"><svg class="ic" viewBox="0 0 24 24"><path d="M9 6h11M9 12h11M9 18h11M4.5 6h.01M4.5 12h.01M4.5 18h.01"/></svg><span class="lb">Files &amp; audit status</span></button>
+    <button type="button" class="ni" id="nav-reports" data-navgo="reports" title="Reports &amp; audit log"><svg class="ic" viewBox="0 0 24 24"><path d="M5 20V11M11 20V5M17 20v-7M3 20h18"/></svg><span class="lb">Reports &amp; audit log</span></button>
+    <button type="button" class="ni" id="casesbtn" title="File folder: one folder per case with files, notes and linked pairs"><svg class="ic" viewBox="0 0 24 24"><path d="M3 7a2 2 0 0 1 2-2h4l2 2h8a2 2 0 0 1 2 2v8a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/></svg><span class="lb">File folder</span></button>
+    <div class="snav-h nadmin hidden" id="nav-adminh">Admin</div>
+    <button type="button" class="ni hidden" id="accessbtn" title="Users &amp; access"><svg class="ic" viewBox="0 0 24 24"><circle cx="9" cy="8" r="3.5"/><path d="M2.5 20a6.5 6.5 0 0 1 13 0M16 4.5a3.5 3.5 0 0 1 0 7M18 14a6 6 0 0 1 3.5 6"/></svg><span class="lb">Users &amp; access</span><span class="badge hidden" id="accbadge">0</span></button>
+    <button type="button" class="ni hidden" id="signinsbtn" title="Sign-in notifications"><svg class="ic" viewBox="0 0 24 24"><path d="M10 17l5-5-5-5M15 12H3"/><path d="M14 4h5a1 1 0 0 1 1 1v14a1 1 0 0 1-1 1h-5"/></svg><span class="lb">Sign-ins</span><span class="badge hidden" id="notifbadge">0</span></button>
+    <button type="button" class="ni hidden" id="setbtn" title="Settings"><svg class="ic" viewBox="0 0 24 24"><path d="M4 6h9M17 6h3M4 12h3M11 12h9M4 18h11M19 18h1"/><circle cx="15" cy="6" r="2"/><circle cx="9" cy="12" r="2"/><circle cx="17" cy="18" r="2"/></svg><span class="lb">Settings</span></button>
+  </nav>
+  <div class="snav-foot">
+    <div class="nconn" id="nconn" title="Connection to the audit database"><span class="dot" id="conndot"></span><span class="lb" id="conn">Connecting…</span></div>
+    <button type="button" class="ni nprof hidden" id="userchip" title="My profile"><span class="avatar" id="profav">?</span><span class="lb"><b id="profname"></b><small id="profsub"></small></span></button>
+    <button type="button" class="ni hidden" id="logoutbtn" title="Log out"><svg class="ic" viewBox="0 0 24 24"><path d="M15 17l5-5-5-5M20 12H9"/><path d="M12 4H6a2 2 0 0 0-2 2v12a2 2 0 0 0 2 2h6"/></svg><span class="lb">Log out</span></button>
+  </div>
+</aside>
+<div class="ptop"><div class="wrap ptop-in">
+  <span class="savei hidden" id="savei" role="status" aria-live="polite"></span>
+  <div class="ptools" role="toolbar" aria-label="Tools">
+    <button type="button" class="ptb" id="undobtn" title="Undo one of your last 10 actions"><svg class="ic" viewBox="0 0 24 24"><path d="M9 14L4 9l5-5"/><path d="M4 9h10a6 6 0 0 1 0 12h-3"/></svg><span class="lb">Undo</span></button>
+    <button type="button" class="ptb" id="notifbtn" aria-pressed="false"><svg class="ic" viewBox="0 0 24 24"><path d="M6 16v-5a6 6 0 0 1 12 0v5l2 2H4z"/><path d="M10 20a2 2 0 0 0 4 0"/></svg><span class="lb">Notify me</span></button>
+    <button type="button" class="ptb" id="helpbtn" title="How it works"><svg class="ic" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M9.5 9.5a2.5 2.5 0 1 1 3.5 2.3c-.6.3-1 .9-1 1.6V14M12 17.5v.01"/></svg><span class="lb">How it works</span></button>
+    <button type="button" class="ptb" id="themebtn" aria-pressed="false"><span class="ic" id="themeIcon" aria-hidden="true"></span><span class="lb" id="themeLabel">Dark mode</span></button>
+  </div>
+</div></div>
 
 <section class="hero">
   <div class="wrap">
@@ -477,6 +586,14 @@
           <b id="dropTitle">Drop your files here, or click to browse</b>
           <span id="dropSub">Excel (.xlsx) or CSV (.csv) - you can choose several files at once</span>
         </label>
+        <div class="spbox" id="spbox">
+          <div class="sp-h"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="#0f6cbd" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M7 18a4.5 4.5 0 0 1-.6-8.96A6 6 0 0 1 18 9.5h.5a4.25 4.25 0 0 1 0 8.5z"/><path d="M12 12v6M9.5 15.5 12 18l2.5-2.5"/></svg><b>Get the day's files</b><span class="sub" id="spfolder"></span></div>
+          <div class="sp-row">
+            <label class="f">File date <span class="sub" style="font-weight:400">(date in the file name)</span><input type="date" id="spdate"></label>
+            <button type="button" class="sm" id="spfind">Find files for this date</button>
+          </div>
+          <div id="splist"></div>
+        </div>
         <div class="checks" id="checks"></div>
         <div class="actions">
           <button id="upload"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 16V4M7 9l5-5 5 5"/></svg>Upload</button>
@@ -688,6 +805,8 @@ function setMode(m, opts = {}) {
   MODE = m; const M = MODES[m];
   document.body.classList.toggle('mode-rej', m === 'rej');
   document.querySelectorAll('.modes button').forEach(b => { const on = b.dataset.mode === m; b.classList.toggle('on', on); b.setAttribute('aria-pressed', on ? 'true' : 'false'); });
+  document.querySelectorAll('[data-navmode]').forEach(b => b.classList.toggle('on', b.dataset.navmode === m));
+  spReset();
   $('heroTitle').textContent = M.title; $('heroText').textContent = M.text; $('legendSub').textContent = M.sub;
   if (DUP_LEGEND === null) DUP_LEGEND = $('legendBox').innerHTML;
   $('legendBox').innerHTML = m === 'rej' ? M.legend : DUP_LEGEND;
@@ -738,21 +857,33 @@ async function inspectFile(f) {
     let mi = H.indexOf('ExtMasterId'); if (mi < 0) mi = H.indexOf('UnicaId');
     if (mi >= 0) {
       const data = aoa.slice(1).filter(r => r && r.slice(off).some(v => v != null && v !== ''));   // header and blank rows are not counted
-      const ids = data.map(r => r[mi + off]);
+      const ids = data.map(pairIdOf(H, off));
       rows = ids.length; const keys = new Map(); let reviews = 0;
       for (let k = 0; k + 1 < ids.length; k += 2) { reviews++; const key = [String(ids[k]), String(ids[k + 1])].sort().join('|'); keys.set(key, (keys.get(key) || 0) + 1); }
       pairs = keys.size;
       const dupKeys = [...keys.values()].filter(n => n > 1);
-      return { hash, pairs, rows, cols, reviews, odd: rows % 2 === 1, dupPairs: dupKeys.length, dupExtra: dupKeys.reduce((a, n) => a + n - 1, 0), sigs: fileSigs(H, data, off, mi) };
+      return { hash, pairs, rows, cols, reviews, odd: rows % 2 === 1, dupPairs: dupKeys.length, dupExtra: dupKeys.reduce((a, n) => a + n - 1, 0), sigs: fileSigs(H, data, off, mi, ids) };
     }
   } catch (e) { /* unreadable here - the audit will report the format problem */ }
   return { hash, pairs, rows, cols };
 }
-function fileSigs(H, data, off, mi) {   // master pair -> signature of its supplier data (same idea as the auditor's dataSig)
+// ID of a row for pairing: the Vervotech ID (ExtMasterId), or UnicaId when it is 0 or empty -
+// newly added hotels (Add New files) have no Vervotech ID yet, and treating them all as "0" merged every pair into one.
+function pairIdOf(H, off) {
+  const ei = H.indexOf('ExtMasterId'), ui = H.indexOf('UnicaId');
+  const ok = v => v != null && String(v).trim() !== '' && String(v).trim() !== '0';
+  return r => {
+    const e = ei < 0 ? null : r[ei + off];
+    if (ok(e) || ui < 0) return String(e ?? '');
+    const u = r[ui + off];
+    return ok(u) ? 'u' + String(u).trim() : String(e ?? '');
+  };
+}
+function fileSigs(H, data, off, mi, ids) {   // master pair -> signature of its supplier data (same idea as the auditor's dataSig)
   const K = ['ExtMasterId', 'SupplierName', 'HotelName', 'Line1', 'Line2', 'CityName', 'StateName', 'ZipCode', 'CountryName', 'Lat', 'Long'].map(k => k === 'ExtMasterId' ? mi : H.indexOf(k));
   const m = new Map();
   for (let k = 0; k + 1 < data.length; k += 2) {
-    const a = data[k], b = data[k + 1], key = [String(a[mi + off]), String(b[mi + off])].sort().join('|');
+    const a = data[k], b = data[k + 1], key = [ids[k], ids[k + 1]].sort().join('|');
     const set = m.get(key) || new Set(); [a, b].forEach(r => set.add(K.map(i => i < 0 || r[i + off] == null ? '' : String(r[i + off])).join('|'))); m.set(key, set);
   }
   return new Map([...m].map(([k, v]) => [k, [...v].sort().join('||')]));
@@ -828,6 +959,72 @@ $('fdate').addEventListener('change', renderChecks);
 ['dragenter', 'dragover'].forEach(e => drop.addEventListener(e, ev => { ev.preventDefault(); drop.classList.add('over'); }));
 ['dragleave', 'drop'].forEach(e => drop.addEventListener(e, () => drop.classList.remove('over')));
 drop.addEventListener('drop', ev => { ev.preventDefault(); if (ev.dataTransfer.files.length) { $('ffile').files = ev.dataTransfer.files; setMsg(''); showChosen(); } });
+
+// ---------- Get the day's files from the Audit Files app database (read-only), through a small server helper ----------
+// Locally the helper is the dev server (/afapi); on the live site it is the Supabase function 'audit-files-source'. Its key stays on the server.
+// Chosen files go into the normal upload box, so every usual check runs (type, date in name, repeat upload, pair count). Nothing uploads until Upload is clicked.
+const SP_LOCAL = /^(localhost|127\.0\.0\.1|\[::1\])$/.test(location.hostname);
+const SP_LABEL = 'Audit Files app', SP_API = cfg.afApi || (SP_LOCAL ? location.origin + '/afapi' : cfg.supabaseUrl + '/functions/v1/audit-files-source');
+var SPFOUND = [], SPDATE = '', SPLIST = null;
+const ddmmyyyy = d => d ? `${d.slice(8, 10)}-${d.slice(5, 7)}-${d.slice(0, 4)}` : '';
+const spWanted = (name, d) => /\.(xlsx|xls|csv)$/i.test(name) && !name.startsWith('~$') && dateInName(name) === d;
+const spHeaders = () => ({ apikey: cfg.supabaseAnonKey, 'x-portal-token': TOKEN() || '' });
+async function spFetch(what) {
+  const r = await fetch(`${SP_API}/${what}`, { headers: spHeaders(), cache: 'no-store' });
+  if (r.status === 404 && !SP_LOCAL) throw new Error(`The ${SP_LABEL} helper is not set up on this site yet.`);
+  if (!r.ok) { let m = ''; try { m = (await r.json()).error; } catch (e) {} throw new Error(m || `${SP_LABEL} helper answered ${r.status}`); }
+  return r;
+}
+async function spFind() {
+  const d = $('spdate').value; if (!d) { toast('Pick the file date first.'); return; }
+  $('spfind').disabled = true; $('splist').innerHTML = `<div class="sub sp-wait">Looking in the ${SP_LABEL}…</div>`;
+  try {
+    SPLIST = await (await spFetch('list')).json();
+    spShow(SPLIST.files.filter(x => spWanted(x.name, d)), d);
+  } catch (e) { $('splist').innerHTML = `<div class="msg bad sp-msg">Could not read the ${SP_LABEL}: ${esc(e.message)}</div>`; }
+  finally { $('spfind').disabled = false; }
+}
+function spReset() { SPFOUND = []; const el = document.getElementById('splist'); if (el) el.innerHTML = ''; }
+function spShow(found, d) {
+  SPDATE = d; const mine = new Set(MODES[MODE].types), other = MODE === 'dup' ? 'Rejected and Add New' : 'Duplicate and Mapping';
+  SPFOUND = found.map(x => { const det = detectType(x.name); return { ...x, det, here: det ? mine.has(det.type) : true, prev: (jobsData || []).find(j => j.file_name === x.name && !j.removed_at) }; })
+    .sort((a, b) => (b.here - a.here) || (!!b.det - !!a.det) || a.name.localeCompare(b.name));
+  if (!SPFOUND.length) {
+    const dates = [...new Set((SPLIST ? SPLIST.files : []).map(x => /\.(xlsx|xls|csv)$/i.test(x.name) ? dateInName(x.name) : null).filter(Boolean))].sort().reverse().slice(0, 5);
+    $('splist').innerHTML = `<div class="msg warn sp-msg">No file dated <b>${ddmmyyyy(d)}</b> in the ${SP_LABEL} yet. Names must contain the date, e.g. DuplicateReviewReport_${ddmmyyyy(d)}.xlsx.</div>`
+      + (dates.length ? `<div class="sp-dates"><span class="sub">Latest dates available:</span>${dates.map(x => `<button type="button" class="sm ghost" data-spd="${x}">${ddmmyyyy(x)}</button>`).join('')}</div>` : '');
+    $('splist').querySelectorAll('[data-spd]').forEach(b => b.onclick = () => { $('spdate').value = b.dataset.spd; spShow(SPLIST.files.filter(x => spWanted(x.name, b.dataset.spd)), b.dataset.spd); });
+    return;
+  }
+  const n = SPFOUND.filter(x => x.here).length;
+  $('splist').innerHTML = `<div class="sub sp-count">${SPFOUND.length} file${SPFOUND.length > 1 ? 's' : ''} dated ${ddmmyyyy(d)}${n < SPFOUND.length ? ` · ${SPFOUND.length - n} for the ${other} tab` : ''}</div>`
+    + SPFOUND.map((x, i) => `<label class="spitem${x.here ? '' : ' off'}"><input type="checkbox" data-sp="${i}" ${x.here && x.det && !x.prev && !/audit/i.test(x.name) ? 'checked' : ''} ${x.here ? '' : 'disabled'}><span><b>${esc(x.name)}</b> ${x.det ? typeBadge(x.det.type) : '<span class="sptag">not an audit file type</span>'}${x.det && /audit/i.test(x.name) ? ' <span class="sptag">looks like an audit report - tick only if it should be audited</span>' : ''}${x.prev ? ` <span class="sptag">already uploaded ${fmtDT(x.prev.created_at)} IST</span>` : ''}
+      <div class="sub">${x.where ? esc(x.where) + ' · ' : ''}${x.rows != null ? x.rows + ' rows · ' : ''}${Math.max(1, Math.round(x.size / 1024))} KB · ready ${fmtDT(x.modified)} IST${x.here ? '' : ` · belongs to the <b>${other}</b> tab: switch tab to add it`}</div></span></label>`).join('')
+    + `<div class="sp-act"><button type="button" class="sm" id="spadd">Add selected to upload</button><span class="sub" id="spstat">They go into the upload box above with the usual checks; nothing is uploaded until you click Upload.</span></div>`;
+  $('spadd').onclick = spAdd;
+}
+async function spAdd() {
+  const pick = SPFOUND.filter((x, i) => { const c = document.querySelector(`[data-sp="${i}"]`); return c && c.checked; });
+  if (!pick.length) { toast('Tick at least one file.'); return; }
+  $('spadd').disabled = true;
+  try {
+    const files = [];
+    for (const [k, x] of pick.entries()) {
+      $('spstat').textContent = `Getting ${x.name} from the ${SP_LABEL} (${k + 1} of ${pick.length})…`;
+      const blob = await (await spFetch('file?path=' + encodeURIComponent(x.path))).blob();
+      files.push(new File([blob], x.name, { lastModified: Date.parse(x.modified) || Date.now() }));
+    }
+    const dt = new DataTransfer(); files.forEach(f => dt.items.add(f));
+    $('ffile').files = dt.files; $('fdate').value = SPDATE; setMsg(''); showChosen();
+    $('spstat').textContent = `${files.length} file${files.length > 1 ? 's' : ''} added to the upload box.`;
+    drop.scrollIntoView({ behavior: 'smooth', block: 'center' });
+    toast(`${files.length} file${files.length > 1 ? 's' : ''} from the ${SP_LABEL} added. Check the details, then click Upload.`);
+  } catch (e) { $('spstat').innerHTML = `<span style="color:var(--err)">Could not get the file: ${esc(e.message)}</span>`; }
+  finally { const b = document.getElementById('spadd'); if (b) b.disabled = false; }
+}
+$('spfind').onclick = spFind;
+$('spfolder').innerHTML = `· from the <b>${SP_LABEL}</b>`;
+$('spdate').value = ymd(new Date()); $('spdate').addEventListener('change', spReset);
 
 async function signedUrl(path) { const { data, error } = await sb.storage.from(BUCKET).createSignedUrl(path, 3600); if (error) throw error; return data.signedUrl; }
 
@@ -1026,7 +1223,7 @@ async function loadSettings() { try { const { data } = await sb.from(T('portal_s
 const isArchived = j => !['queued', 'uploaded', 'processing'].includes(j.status) && Date.now() - +ts(j.created_at) > (Number(SETTINGS.archive_days) || 30) * 864e5;
 let showArch = false;
 const oldRules = j => !!j.summary && (modeOf(j) === 'rej' ? (j.summary.version || 0) < 3 : !j.summary.version);
-function setConn(ok, text) { $('conn').textContent = text; $('conndot').classList.toggle('off', !ok); }
+function setConn(ok, text) { $('conn').textContent = text; $('conndot').classList.toggle('off', !ok); const md = document.querySelector('#mconn .dot'); if (md) { md.classList.toggle('off', !ok); $('mconn').title = text; } }
 function explainError(e, status) {
   const m = String((e && e.message) || e || '');
   if (navigator.onLine === false) return ['No internet connection', 'This computer is offline. Check the Wi-Fi or network cable, then press Retry.'];
@@ -1053,7 +1250,7 @@ function notifyDone(data) {   // browser notification when an audit finishes whi
   });
 }
 const notifyOn = () => { try { return 'Notification' in window && Notification.permission === 'granted' && localStorage.getItem('auditNotify') === '1'; } catch (e) { return false; } };
-function paintNotify() { const on = notifyOn(); $('notifbtn').textContent = on ? 'Notifications on' : 'Notify me'; $('notifbtn').setAttribute('aria-pressed', on ? 'true' : 'false'); $('notifbtn').title = 'Browser notification when an audit finishes (keep this page open)'; }
+function paintNotify() { const on = notifyOn(); $('notifbtn').querySelector('.lb').textContent = on ? 'Notifications on' : 'Notify me'; $('notifbtn').setAttribute('aria-pressed', on ? 'true' : 'false'); $('notifbtn').title = 'Browser notification when an audit finishes (keep this page open)'; }
 $('notifbtn').onclick = async () => {
   if (!('Notification' in window)) { toast('This browser does not support notifications.'); return; }
   if (notifyOn()) { localStorage.setItem('auditNotify', '0'); paintNotify(); return; }
@@ -1790,7 +1987,7 @@ async function showMap(p) {
 const UNDO_KEY = 'auditUndo' + (cfg.suffix || '');
 const undoList = () => { try { return JSON.parse(localStorage.getItem(UNDO_KEY) || '[]'); } catch (e) { return []; } };
 function pushUndo(label, ops) { try { localStorage.setItem(UNDO_KEY, JSON.stringify([{ label, at: Date.now(), ops, job: currentJob && currentJob.id }, ...undoList()].slice(0, 10))); } catch (e) {} paintUndo(); }
-function paintUndo() { const n = undoList().length; $('undobtn').textContent = n ? `Undo (${n})` : 'Undo'; }
+function paintUndo() { const n = undoList().length; $('undobtn').querySelector('.lb').textContent = n ? `Undo (${n})` : 'Undo'; }
 async function runUndo(i) {
   const l = undoList(), e = l[i]; if (!e) return;
   const name = await needName('Undo', `Undo "${esc(e.label)}"?`); if (!name) return;
@@ -2140,6 +2337,35 @@ document.addEventListener('input', e => { if (e.target.type === 'date') paintDat
 setInterval(paintDates, 1000); paintDates();
 
 document.querySelectorAll('.modes button').forEach(b => b.onclick = () => { if (b.dataset.mode !== MODE) setMode(b.dataset.mode); });
+// ---------- left menu ----------
+const isPhone = () => window.matchMedia('(max-width: 820px)').matches;
+function setNav(open) {
+  document.body.classList.toggle('nav-open', open); $('navtoggle').setAttribute('aria-expanded', open ? 'true' : 'false'); $('navtoggle').setAttribute('aria-label', open ? 'Collapse menu' : 'Expand menu');
+  try { localStorage.setItem('auditNav', open ? '1' : '0'); } catch (e) {}
+}
+const closeMobileNav = () => document.body.classList.remove('nav-mopen');
+document.querySelectorAll('[data-navtoggle]').forEach(b => b.onclick = () => isPhone() ? document.body.classList.toggle('nav-mopen') : setNav(!document.body.classList.contains('nav-open')));
+$('snavback').onclick = closeMobileNav;
+(() => { let v = null; try { v = localStorage.getItem('auditNav'); } catch (e) {} setNav(v === null ? window.innerWidth >= 1280 : v === '1'); })();
+document.querySelectorAll('[data-navmode]').forEach(b => b.onclick = () => { if (b.dataset.navmode !== MODE) setMode(b.dataset.navmode); if (document.body.classList.contains('cases-open')) closeCases(); window.scrollTo({ top: 0, behavior: 'smooth' }); });
+const NAV_TARGET = { upload: () => document.querySelector('.grid-2 > section.card:first-child'), files: () => $('jobs').closest('section'), reports: () => $('reports') };
+document.querySelectorAll('[data-navgo]').forEach(b => b.onclick = () => {
+  if (document.body.classList.contains('cases-open')) closeCases();
+  const el = NAV_TARGET[b.dataset.navgo](); if (el) el.scrollIntoView({ behavior: 'smooth', block: 'start' });
+});
+$('snav').addEventListener('click', e => { if (isPhone() && e.target.closest('.ni') ) setTimeout(closeMobileNav, 0); });
+document.addEventListener('keydown', e => { if (e.key === 'Escape' && document.body.classList.contains('nav-mopen')) closeMobileNav(); });
+function initialsOf(n) { return (String(n).trim().split(/[\s._-]+/).filter(Boolean).slice(0, 2).map(w => w[0]).join('') || '?').toUpperCase(); }
+async function showProfile() {
+  if (!ME) return showLogin('');
+  const role = (MYPERM && MYPERM.role) || (ME.admin ? 'admin' : 'reviewer');
+  const secs = MYEFF ? [['sec_dup', 'Duplicate and Mapping'], ['sec_rej', 'Rejected and Add New']].filter(([k]) => MYEFF[k]).map(x => x[1]) : [];
+  const can = MYEFF ? Object.entries(PERM_SHORT).filter(([k]) => MYEFF[k]).map(x => x[1]) : [];
+  const r = await modal({ title: 'My profile', body: `<div style="display:flex;gap:14px;align-items:center;margin-bottom:12px"><span class="avatar" style="width:46px;height:46px;font-size:16px">${esc(initialsOf(ME.name || ME.email))}</span><div><b style="font-size:16px">${esc(ME.name || ME.email.split('@')[0])}</b><div class="sub">${esc(ME.email)}</div></div></div>
+    <div class="profgrid"><span>Role</span><b>${esc(roleName(role))}</b><span>Sections</span><span>${esc(secs.join(', ') || '-')}</span><span>You can</span><span>${esc(can.join(', ') || 'view only')}${role === 'admin' ? ', manage users' : ''}</span><span>Connection</span><span>${esc($('conn').textContent)}</span></div>`,
+    buttons: [{ label: 'Close', cls: 'ghost', value: null }, { label: 'My history', value: 'hist' }] });
+  if (r === 'hist') openHistory(ME.email);
+}
 window.addEventListener('hashchange', () => { const m = location.hash === '#rejected' ? 'rej' : location.hash === '#duplicate' ? 'dup' : null; if (m && m !== MODE) setMode(m, { init: true }); });
 setMode(MODE, { init: true });
 applyTheme(document.documentElement.getAttribute('data-theme') === 'dark' ? 'dark' : 'light');
@@ -2252,10 +2478,10 @@ const openEntry = () => !cfg.requireLogin && SETTINGS.open_entry !== false && SE
 let started = false, meTimer = null, pendingEmail = '', firstPw = false;
 function paintUser() {
   const chip = $('userchip'); chip.classList.remove('hidden');
-  if (ME) { chip.textContent = (ME.admin ? 'Admin · ' : '') + (ME.name ? ME.name + ' · ' : '') + ME.email; chip.title = 'Signed in'; chip.classList.remove('btnlike'); chip.onclick = null; }
-  else { chip.textContent = 'Not signed in · Sign in'; chip.title = 'Sign in with your work email'; chip.classList.add('btnlike'); chip.onclick = () => showLogin(''); }
+  if (ME) { const nm = ME.name || ME.email.split('@')[0]; $('profav').textContent = initialsOf(nm); $('profname').textContent = nm; $('profsub').textContent = (ME.admin ? 'Admin · ' : '') + ME.email; chip.title = (ME.admin ? 'Admin · ' : '') + (ME.name ? ME.name + ' · ' : '') + ME.email + ' - open my profile'; chip.onclick = showProfile; }
+  else { $('profav').textContent = '?'; $('profname').textContent = 'Not signed in'; $('profsub').textContent = 'Click to sign in'; chip.title = 'Sign in with your work email'; chip.onclick = () => showLogin(''); }
   $('logoutbtn').classList.toggle('hidden', !ME);
-  $('accessbtn').classList.toggle('hidden', !isAdmin()); $('notifbtn').classList.toggle('hidden', !isAdmin()); if (isAdmin()) startNotif(); else stopNotif();
+  $('accessbtn').classList.toggle('hidden', !isAdmin()); $('signinsbtn').classList.toggle('hidden', !isAdmin()); $('nav-adminh').classList.toggle('hidden', !isAdmin()); if (isAdmin()) startNotif(); else stopNotif();
   const n = ME && ME.admin ? +ME.pending || 0 : 0; $('accbadge').textContent = n; $('accbadge').classList.toggle('hidden', !n);
   $('setbtn').classList.toggle('hidden', !isAdmin());
   document.body.classList.toggle('notadmin', !isAdmin());
@@ -2482,6 +2708,37 @@ $('logoutbtn').onclick = async () => {
 
 function loadScript(src) { return new Promise((res, rej) => { const s = document.createElement('script'); s.src = src; s.onload = res; s.onerror = () => rej(new Error('could not load ' + src)); document.head.appendChild(s); }); }
 const ACC_NOTE = `<div class="note-box"><b>What this login protects:</b> it controls who sees and uses the portal screens, who can do admin actions (remove/purge files, settings, approvals, deleting learned corrections) and it records every sign-in in the audit log. Every person has their own password (stored only as a salted hash, never visible to admins); admins also use two-step sign-in (MFA); 5 wrong tries lock an account for 15 minutes.<br><b>What it does not protect:</b> the database itself still accepts the portal's public key, so a technical person who has the site link could read or change audit data directly, bypassing the screens. For full protection the next step is Microsoft sign-in (company accounts) plus tighter database rules; this design is ready for it (users are keyed by email).</div>`;
+let USER_Q = '';
+const ICO_UACT = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M10 6h10M10 12h10M10 18h10"/><path d="M3.5 6l1.5 1.5L7.5 4.5M3.5 12l1.5 1.5 2.5-3M3.5 18l1.5 1.5 2.5-3"/></svg>';
+const ICO_USET = '<svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.7 1.7 0 0 0 .3 1.8l.1.1a2 2 0 1 1-2.8 2.8l-.1-.1a1.7 1.7 0 0 0-1.8-.3 1.7 1.7 0 0 0-1 1.5V21a2 2 0 1 1-4 0v-.1a1.7 1.7 0 0 0-1.1-1.5 1.7 1.7 0 0 0-1.8.3l-.1.1a2 2 0 1 1-2.8-2.8l.1-.1a1.7 1.7 0 0 0 .3-1.8 1.7 1.7 0 0 0-1.5-1H3a2 2 0 1 1 0-4h.1a1.7 1.7 0 0 0 1.5-1.1 1.7 1.7 0 0 0-.3-1.8l-.1-.1a2 2 0 1 1 2.8-2.8l.1.1a1.7 1.7 0 0 0 1.8.3H9a1.7 1.7 0 0 0 1-1.5V3a2 2 0 1 1 4 0v.1a1.7 1.7 0 0 0 1 1.5 1.7 1.7 0 0 0 1.8-.3l.1-.1a2 2 0 1 1 2.8 2.8l-.1.1a1.7 1.7 0 0 0-.3 1.8V9a1.7 1.7 0 0 0 1.5 1H21a2 2 0 1 1 0 4h-.1a1.7 1.7 0 0 0-1.5 1z"/></svg>';
+// Account settings for one user: picks one of the existing admin actions (same handlers and confirmations as before)
+function userSettings(u, LS) {
+  const x = LS.get(u.email) || {}, self = u.email === ME.email, act = u.status === 'active';
+  const items = [
+    ['Password & sign-in', [
+      act && !self && ['reset_link', 'Send password reset link', 'One-time link for them to set a new password. Verify the person first.'],
+      act && !x.has_password && ['reinvite', 'New invitation link', 'They have no password yet. Makes a fresh one-time link (3 days).'],
+    ]],
+    ['Account', [
+      act && ['set_role', u.role === 'admin' ? 'Remove admin rights' : 'Make admin', 'Asks for your own admin password. At least 2 admins are always kept.'],
+      act && ['set_expiry', 'Access end date', u.expires_at ? `Access now ends ${fmtDT(u.expires_at)} IST.` : 'No end date set.'],
+      ['set_names', 'Older reviewer names', (u.reviewer_names || []).length ? 'Linked: ' + u.reviewer_names.join(', ') : 'Link names used in older files to this account.'],
+      ['history', 'History', 'Files and activity saved under this account.'],
+    ]],
+    ['Access', [
+      u.status === 'blocked' ? ['unblock', 'Unblock', 'They can sign in again.'] : u.status !== 'removed' && ['block', 'Block', 'Signs them out. They cannot sign in until unblocked.', 1],
+      !self && u.status !== 'removed' && ['remove', 'Remove account', 'Signs them out and removes them from the list. Their past work stays.', 1],
+    ]],
+  ].map(([h, l]) => [h, l.filter(Boolean)]).filter(([, l]) => l.length);
+  const pw = x.has_password ? 'Password set' + (x.pw_set_at ? ' ' + fmtDay(ymd(x.pw_set_at)) : '') : x.invite_open ? 'Invitation sent, not used yet' : 'No password yet';
+  return new Promise(res => {
+    modal({ title: 'Account settings', body: `<div class="shead"><span class="avatar">${esc(initialsOf(u.name || u.email))}</span><div><b>${esc(u.name || u.email.split('@')[0])}</b><div class="sub">${esc(u.email)}</div><div class="sub">${esc(roleName(u.role))} · ${esc(u.status)} · ${esc(pw)}${u.role === 'admin' ? (x.mfa ? ' · MFA on' : ' · MFA not set up') : ''}${x.locked ? ' · locked' : ''}</div></div></div>
+      ${items.map(([h, l]) => `<div class="sgrp">${esc(h)}</div><div class="slist">${l.map(([k, t, d, danger]) => `<button type="button" class="sitem${danger ? ' sdanger' : ''}" data-us="${k}"><b>${esc(t)}</b><span>${esc(d)}</span></button>`).join('')}</div>`).join('')}`,
+      buttons: [{ label: 'Back', cls: 'ghost', value: null }] }).then(() => res(null));
+    const root = $('modalRoot');
+    root.querySelectorAll('[data-us]').forEach(b => b.onclick = () => { root.innerHTML = ''; res(b.dataset.us); });
+  });
+}
 $('accessbtn').onclick = async () => {
   if (!isAdmin()) return;
   for (;;) {
@@ -2495,14 +2752,14 @@ $('accessbtn').onclick = async () => {
     const pl = await sb.rpc('portal_permissions_list', { p_token: TOKEN() }); PERMS_OF = new Map(((pl.data && pl.data.users) || []).map(x => [x.email, x.permissions || {}]));
     const lsTxt = u => { const x = LS.get(u.email) || {}; return `<div class="sub">${x.has_password ? 'Password set' + (x.pw_set_at ? ' ' + fmtDay(ymd(x.pw_set_at)) : '') : x.invite_open ? 'Invitation sent, not used yet' : '<b style="color:var(--warn)">No password yet</b>'}${u.role === 'admin' ? (x.mfa ? ' · MFA on' : ' · <b style="color:var(--warn)">MFA not set up</b>') : ''}${x.locked ? ' · <b style="color:var(--err)">locked</b>' : ''}</div>`; };
     const lg = await sb.from(T('audit_log')).select('created_at,actor_email,action,details').in('action', ['login', 'logout', 'login_failed', 'login_locked', 'access_request', 'admin_password_set', 'admin_rights_given', 'admin_rights_removed', 'admin_rights_password_wrong', 'user_invited', 'reset_link_created', 'reset_requested', 'password_set_from_invite', 'password_reset_from_link', 'mfa_enabled', 'mfa_code_wrong']).order('created_at', { ascending: false }).limit(40);
-    const row = (u, i) => `<tr><td>${esc(u.name || '')}<div class="sub">${esc(u.email)}</div>${u.reviewer_names && u.reviewer_names.length ? `<div class="sub">also: ${esc(u.reviewer_names.join(', '))}</div>` : ''}</td><td>${u.role === 'admin' ? '<b>Admin</b>' : u.role === 'user' ? 'User' : 'Reviewer'}${lsTxt(u)}</td><td>${esc(u.status)}${u.expires_at ? `<div class="sub">until ${fmtDT(u.expires_at)}</div>` : ''}${u.reject_reason ? `<div class="sub">${esc(u.reject_reason)}</div>` : ''}</td><td class="nowrap">${u.last_login ? fmtDT(u.last_login) : '—'}</td>
-      <td><div class="uact">${u.status === 'pending' ? `<button class="sm" data-ua="approve" data-ui="${i}">Approve</button><button class="sm ghost" data-ua="reject" data-ui="${i}">Reject</button>` : ''}${u.status === 'blocked' ? `<button class="sm ghost" data-ua="unblock" data-ui="${i}">Unblock</button>` : u.status !== 'removed' ? `<button class="sm ghost" data-ua="block" data-ui="${i}">Block</button>` : ''}
-      ${u.status === 'active' ? `<button class="sm ghost" data-ua="set_role" data-ui="${i}">${u.role === 'admin' ? 'Remove admin rights' : 'Make admin'}</button><button class="sm ghost" data-ua="set_expiry" data-ui="${i}">Expiry</button>` : ''}<button class="sm ghost" data-ua="set_names" data-ui="${i}">Names</button>${u.status === 'active' ? `<button class="sm ghost" data-ua="perms" data-ui="${i}" title="Sections and actions this person may use">Sections &amp; permissions${PERMS_OF.has(u.email) && Object.keys(PERMS_OF.get(u.email)).length ? ' *' : ''}</button>` : ''}<button class="sm ghost" data-ua="history" data-ui="${i}" title="Files and activity saved under this account">History</button>
-      ${u.status === 'active' && u.email !== ME.email ? `<button class="sm ghost" data-ua="reset_link" data-ui="${i}">Send password reset link</button>` : ''}${u.status === 'active' && !(LS.get(u.email) || {}).has_password ? `<button class="sm ghost" data-ua="reinvite" data-ui="${i}">New invitation link</button>` : ''}${u.email !== ME.email && u.status !== 'removed' ? `<button class="sm danger" data-ua="remove" data-ui="${i}">Remove</button>` : ''}</div></td></tr>`;
+    const row = (u, i) => `<tr data-uq="${esc([u.name, u.email, ...(u.reviewer_names || []), roleName(u.role), u.status].join(' ').toLowerCase())}"><td>${esc(u.name || '')}<div class="sub">${esc(u.email)}</div>${u.reviewer_names && u.reviewer_names.length ? `<div class="sub">also: ${esc(u.reviewer_names.join(', '))}</div>` : ''}</td><td>${u.role === 'admin' ? '<b>Admin</b>' : u.role === 'user' ? 'User' : 'Reviewer'}${lsTxt(u)}</td><td>${esc(u.status)}${u.expires_at ? `<div class="sub">until ${fmtDT(u.expires_at)}</div>` : ''}${u.reject_reason ? `<div class="sub">${esc(u.reject_reason)}</div>` : ''}</td><td class="nowrap">${u.last_login ? fmtDT(u.last_login) : '—'}</td>
+      <td><div class="uact">${u.status === 'pending' ? `<button class="sm" data-ua="approve" data-ui="${i}">Approve</button><button class="sm ghost" data-ua="reject" data-ui="${i}">Reject</button>` : ''}${u.status === 'active' ? `<button class="uico" data-ua="perms" data-ui="${i}" title="Actions: choose what ${esc(u.name || u.email)} can do on the portal" aria-label="Actions for ${esc(u.email)}">${ICO_UACT}${PERMS_OF.has(u.email) && Object.keys(PERMS_OF.get(u.email)).length ? '<i class="udot" title="Changed from the role default"></i>' : ''}</button>` : ''}<button class="uico" data-ua="settings" data-ui="${i}" title="Account settings: password reset link, admin rights, access end date, block, remove…" aria-label="Account settings for ${esc(u.email)}">${ICO_USET}</button></div></td></tr>`;
     const admins = us.filter(u => u.role === 'admin' && u.status === 'active'), ord = [...admins, ...pend, ...us.filter(u => u.status !== 'pending' && !(u.role === 'admin' && u.status === 'active'))];
     const act = await new Promise(res => {
       modal({ title: `Users & access${pend.length ? ` · ${pend.length} waiting` : ''}${REQ.length ? ` · ${REQ.length} reset request${REQ.length > 1 ? 's' : ''}` : ''}`, body: `${ACC_NOTE}
         <div style="display:flex;gap:8px;flex-wrap:wrap;margin:10px 0"><button class="sm" data-ua="invite" data-ui="-1">+ Invite a user</button><button class="sm ghost" data-ua="bulk" data-ui="-1">+ Bulk invite</button>${nOther ? `<button class="sm ghost" data-ua="toggle_dom" data-ui="-1" title="Accounts whose email is not @${esc(WORK_DOMAIN)}">${SHOW_OTHER_DOMAINS ? `Hide other domains (${nOther})` : `Show other domains (${nOther} hidden)`}</button>` : ''}<span class="sub" style="align-self:center">Every person gets their own one-time link and sets their own password. Admins never see passwords.</span></div>
+        <div class="usearch"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="M20 20l-3.5-3.5"/></svg><input type="search" id="uq" placeholder="Search users by name, email, role or status…" value="${esc(USER_Q)}" aria-label="Search users"><span class="sub" id="uqn"></span></div>
+        <div class="sub ulegend"><span class="uico mini">${ICO_UACT}</span> Actions: what the person can do on the portal · <span class="uico mini">${ICO_USET}</span> Settings: password reset link, admin rights, access end date, block, remove</div>
         ${REQ.length ? `<h3 style="margin:8px 0 4px;color:var(--err)">Password reset requests (${REQ.length})</h3><div class="sub">Verify each person (for example a Teams call) before you create a reset link.</div><div class="tbl-wrap"><table class="utbl"><tbody>${REQ.map((q, k) => `<tr><td>${esc(q.email)}</td><td class="nowrap">${fmtDT(q.created_at)} IST</td><td><div class="uact"><button class="sm" data-ua="req_link" data-ri="${k}" data-ui="-1">Verify and create reset link</button><button class="sm ghost" data-ua="req_dismiss" data-ri="${k}" data-ui="-1">Dismiss</button></div></td></tr>`).join('')}</tbody></table></div>` : ''}
         <h3 style="margin:8px 0 4px">Admins (${admins.length})</h3><div class="sub">Giving or removing admin rights asks for your own admin password. At least 2 admins are always kept. Admins must use two-step sign-in (MFA); it is set up at their next sign-in.</div>
         <div class="tbl-wrap"><table class="utbl"><thead><tr><th>Name / email</th><th>Role</th><th>Status</th><th>Last sign-in (IST)</th><th>Actions</th></tr></thead><tbody>${admins.map(u => row(u, ord.indexOf(u))).join('')}</tbody></table></div>
@@ -2512,10 +2769,17 @@ $('accessbtn').onclick = async () => {
         <details><summary><b>Sign-in and admin-rights history</b> (latest 40)</summary><div class="tbl-wrap"><table><tbody>${(lg.data || []).map(x => `<tr><td class="nowrap">${fmtDT(x.created_at)}</td><td>${esc(x.actor_email || '')}</td><td>${esc(x.action.replace(/_/g, ' '))}${x.details && x.details.user ? ' → ' + esc(x.details.user) : ''}</td></tr>`).join('') || '<tr><td class="empty">No sign-ins yet.</td></tr>'}</tbody></table></div></details>`,
         buttons: [{ label: 'Close', cls: 'ghost', value: null }] }).then(() => res(null));
       const root = $('modalRoot'); root.querySelector('.modal').classList.add('wide');
+      const filterUsers = () => { USER_Q = $('uq').value; const qq = USER_Q.trim().toLowerCase(); let n = 0, tot = 0;
+        root.querySelectorAll('tr[data-uq]').forEach(tr => { const show = !qq || qq.split(/\s+/).every(w => tr.dataset.uq.includes(w)); tr.style.display = show ? '' : 'none'; tot++; if (show) n++; });
+        root.querySelectorAll('tbody').forEach(tb => { const has = [...tb.querySelectorAll('tr[data-uq]')]; if (!has.length) return; const any = has.some(tr => tr.style.display !== 'none'); let e = tb.querySelector('.unone');
+          if (!any && !e) { e = document.createElement('tr'); e.className = 'unone'; e.innerHTML = '<td colspan="5" class="empty">No users match the search.</td>'; tb.appendChild(e); } if (e) e.style.display = any ? 'none' : ''; });
+        $('uqn').textContent = qq ? `${n} of ${tot} shown` : `${tot} users`; };
+      $('uq').oninput = filterUsers; filterUsers(); if (USER_Q) { $('uq').focus(); $('uq').setSelectionRange(USER_Q.length, USER_Q.length); }
       root.querySelectorAll('[data-ua]').forEach(b => b.onclick = () => { const v = { a: b.dataset.ua, u: ord[+b.dataset.ui], q: REQ[+b.dataset.ri] }; root.innerHTML = ''; setTimeout(() => res(v), 0); });
     });
     if (!act) return;
-    const { a, u, q } = act; let args = {};
+    let { a, u, q } = act, args = {};
+    if (a === 'settings') { a = await userSettings(u, LS); if (!a) continue; }
     const known = us.map(x => ({ ...x, has_password: !!(LS.get(x.email) || {}).has_password }));
     if (a === 'invite') { await inviteUser(known); continue; }
     if (a === 'bulk') { await bulkInvite(known); continue; }
@@ -2902,7 +3166,7 @@ async function pollNotif() {
 }
 function startNotif() { if (notifTimer) return; pollNotif(); notifTimer = setInterval(pollNotif, 60000); }
 function stopNotif() { clearInterval(notifTimer); notifTimer = null; notifMax = null; $('notifbadge').classList.add('hidden'); }
-$('notifbtn').onclick = async () => {
+$('signinsbtn').onclick = async () => {
   await pollNotif(); const seenBefore = +$('notifbadge').textContent || 0;
   const kindTxt = n => n.kind === 'new_user' ? '<b>New account</b> created with work account' : 'Signed in' + (n.details && n.details.method && n.details.method !== 'typed' && n.details.method !== 'password' ? ' (' + esc(n.details.method) + ')' : '');
   const p = modal({ title: 'Sign-in notifications', body: `<div class="sub">Every sign-in by an @${esc(WORK_DOMAIN)} account, latest first (India time). New since you last looked: <b>${seenBefore}</b>.</div>
@@ -2940,8 +3204,8 @@ function paintMyAccess() {
 }
 async function editPerms(u) {
   const own = PERMS_OF.get(u.email) || {}, eff = permsFor(u.role, own), def = PERM_DEFAULT[u.role] || PERM_DEFAULT.reviewer;
-  if (u.role === 'admin') { await modal({ title: `Sections & permissions - ${u.name || u.email}`, body: '<div>Admins always have every section and permission. To limit this person, first remove their admin rights.</div>', buttons: [{ label: 'OK', value: null }] }); return; }
-  const r = await modal({ title: `Sections & permissions - ${u.name || u.email}`, body: `<div class="sub">${esc(u.email)} · role <b>${roleName(u.role)}</b>. Ticked = allowed. Grey text shows the role's default.</div><div class="simlist">${PERM_KEYS.map(([k, l]) => `<label><input type="checkbox" data-pk="${k}" ${eff[k] ? 'checked' : ''}> ${esc(l)} <span class="sub">(default: ${def[k] ? 'allowed' : 'not allowed'})</span></label>`).join('')}</div><div class="sub">At least one section must stay ticked. Changes apply at this person's next page load and are logged. The screens hide what is not allowed.</div><div class="msg bad merr"></div>`,
+  if (u.role === 'admin') { await modal({ title: `Actions (sections & permissions) - ${u.name || u.email}`, body: '<div>Admins always have every section and permission. To limit this person, first remove their admin rights.</div>', buttons: [{ label: 'OK', value: null }] }); return; }
+  const r = await modal({ title: `Actions (sections & permissions) - ${u.name || u.email}`, body: `<div class="sub">${esc(u.email)} · role <b>${roleName(u.role)}</b>. Ticked = allowed. Grey text shows the role's default.</div><div class="simlist">${PERM_KEYS.map(([k, l]) => `<label><input type="checkbox" data-pk="${k}" ${eff[k] ? 'checked' : ''}> ${esc(l)} <span class="sub">(default: ${def[k] ? 'allowed' : 'not allowed'})</span></label>`).join('')}</div><div class="sub">At least one section must stay ticked. Changes apply at this person's next page load and are logged. The screens hide what is not allowed.</div><div class="msg bad merr"></div>`,
     buttons: [{ label: 'Cancel', cls: 'ghost', value: null }, { label: 'Reset to role default', cls: 'ghost', value: 'reset' }, { label: 'Save', validate: m => m.querySelector('[data-pk="sec_dup"]').checked || m.querySelector('[data-pk="sec_rej"]').checked ? '' : 'Tick at least one section.', value: m => Object.fromEntries(PERM_KEYS.map(([k]) => [k, m.querySelector(`[data-pk="${k}"]`).checked]).filter(([k, v]) => v !== def[k])) }] });
   if (!r) return;
   const val = r === 'reset' ? {} : r, { data, error } = await sb.rpc('portal_set_permissions', { p_token: TOKEN(), p_email: u.email, p_permissions: val });
