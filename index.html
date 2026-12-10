@@ -292,6 +292,11 @@
   .sugg .b { display: flex; gap: 6px; margin-top: 7px; flex-wrap: wrap; }
   .sugg .sw { margin-top: 2px; } .sugg .sfull { margin-top: 4px; color: var(--ink-2, #344054); } .sugg button.link { font-size: 12px; padding: 0; }
   .pacts .sm { white-space: normal; text-align: left; max-width: 150px; }
+  .hchk { display: inline-flex; vertical-align: middle; margin-right: 5px; } .hchk input { width: 15px; height: 15px; margin: 0; }
+  .hdec { margin-top: 5px; padding: 5px 7px; border-radius: 7px; background: var(--bg-2, #f8fafc); border: 1px solid var(--line); font-size: 12px; line-height: 1.35; }
+  .hdec .pill { font-size: 11px; padding: 1px 7px; } .hdec button.link { font-size: 12px; } .hdec .hedit { margin-left: 4px; }
+  .hpick { display: grid; gap: 4px; padding: 8px 10px; border: 1px solid var(--line); border-radius: 9px; margin-bottom: 10px; max-height: 210px; overflow: auto; } .hpick label { display: flex; gap: 7px; align-items: flex-start; font-size: 13px; }
+  .hsum { display: inline-block; padding: 2px 8px; border-radius: 999px; background: #eef2ff; color: #3730a3; font-size: 12px; font-weight: 700; }
   .rlinks { display: grid; gap: 6px; margin-top: 6px; } .rlink { display: flex; gap: 6px; align-items: center; } .rlink input { flex: 1; min-width: 0; height: 32px; padding: 0 8px; border: 1px solid var(--line); border-radius: 7px; font: inherit; font-size: 13px; }
   .rlink .rx { width: 30px; height: 30px; min-height: 0; padding: 0; border: 1px solid var(--line); border-radius: 7px; background: var(--card); color: #b42318; cursor: pointer; font-size: 15px; line-height: 1; }
   .declinks { margin-top: 3px; display: grid; gap: 1px; } .declinks a { color: #1d4ed8; font-size: 12px; word-break: break-all; }
@@ -1539,7 +1544,17 @@ async function refreshResults() {
 $('search').oninput = () => render();
 $('reaudit1').onclick = () => { if (currentJob) reauditJobs([currentJob]); };
 const corrOf = p => corrections.filter(c => c.unit_id === p.unitId || unitNum(c.unit_id) === unitNum(p.unitId)).slice(-1)[0];
-const decOf = p => decisions.filter(d => d.unit_id === p.unitId).slice(-1)[0];
+const decOf = p => decisions.filter(d => d.unit_id === p.unitId && !d.hotel_key).slice(-1)[0];   // whole-pair decision
+// ---------- hotel-wise decisions: pairs with 3 or more hotels (hotel = one name under one master ID) ----------
+function pairHotels(p) { const m = new Map(); (p.props || []).forEach(x => { const k = x.masterId + '|' + x.hotelName; if (!m.has(k)) m.set(k, { key: k, master: String(x.masterId), name: x.hotelName, supplier: x.supplier || '', address: x.street || x.address || '', city: x.city || null }); }); return [...m.values()]; }
+const isMulti = p => pairHotels(p).length >= 3;
+const hotelDecOf = (p, key) => decisions.filter(d => d.unit_id === p.unitId && d.hotel_key === key).slice(-1)[0];
+const hotelWise = p => isMulti(p) && decisions.some(d => d.unit_id === p.unitId && d.hotel_key);
+const hotelVerdict = (p, h) => { const d = hotelDecOf(p, h.key); return d ? d.verdict : finalVerdict(p); };
+const verdictsOf = p => hotelWise(p) ? pairHotels(p).map(h => hotelVerdict(p, h)) : [finalVerdict(p)];   // counted hotel-wise
+const hasVerdict = (p, v) => verdictsOf(p).includes(v);
+const hwSummary = p => { const c = {}; verdictsOf(p).forEach(v => c[v] = (c[v] || 0) + 1); return Object.entries(c).map(([v, n]) => `${n} ${L(v)}`).join(' · '); };
+const HSEL = new Map(), openHd = new Set();
 const finalVerdict = p => { const c = corrOf(p), d = decOf(p); if (c && d) return ts(c.created_at) > ts(d.created_at) ? c.corrected_verdict : d.verdict; return c ? c.corrected_verdict : d ? d.verdict : p.verdict; };
 async function loadDecisions(job) { const { data, error } = await sb.from(T('pair_decisions')).select('*').eq('job_id', job.id).is('removed_at', null).order('created_at'); if (error) throw error; return data || []; }
 const AKA_RX = /\b(formerly|former name|also known as|previously known|aka|a\.k\.a|rebrand(ed)?|renamed|ex[- ][A-Z])/i;
@@ -1599,7 +1614,7 @@ async function finalFixes(jobIds) {   // latest human decision per pair: correct
   const m = new Map(), put = (k, t, v) => { const o = m.get(k); if (!o || o.t < t) m.set(k, { t, v }); };
   const q = (t, col) => fetchAll(() => { let x = sb.from(T(t)).select('job_id,unit_id,created_at,' + col).is('removed_at', null); if (jobIds) x = x.in('job_id', jobIds); return x.order('created_at').order('id'); });
   (await q('corrections', 'corrected_verdict')).forEach(c => put(c.job_id + '|' + unitNum(c.unit_id), +ts(c.created_at), c.corrected_verdict));
-  (await q('pair_decisions', 'verdict')).forEach(c => put(c.job_id + '|' + unitNum(c.unit_id), +ts(c.created_at), c.verdict));
+  (await q('pair_decisions', 'verdict,hotel_key')).filter(c => !c.hotel_key).forEach(c => put(c.job_id + '|' + unitNum(c.unit_id), +ts(c.created_at), c.verdict));
   return new Map([...m].map(([k, o]) => [k, o.v]));
 }
 function seenNote(p) { const h = history_.get(keyOf(p)); return h ? `<div class="seen"><b>Already audited on ${fmtDate(h.audited_at)}</b><br>Earlier decision: <b>${esc(h.verdict)}</b><br>${esc(h.file_name)}</div>` : ''; }
@@ -1741,10 +1756,12 @@ function hotelCell(p) {
   const [A, B] = twoHotels(p), other = x => !A || !B ? null : String(x.masterId) === String(A.masterId) ? B : A;
   const rej = modeOf(currentJob) === 'rej', bA = A && bnoOf(A.street || A.address), bB = B && bnoOf(B.street || B.address);
   const bdiff = bnoDiffer(bA, bB), showB = rej && (bdiff || finalVerdict(p) === 'Needs Manual Check');
-  const cells = [...byMaster.values()].map(x => {
+  const multi = isMulti(p) && !p.provisional, sel = HSEL.get(p.unitId) || new Set();
+  const cells = [...byMaster.values()].map(x => { const hk = x.masterId + '|' + x.hotelName, hd = multi ? hotelDecOf(p, hk) : null;
+    const hx = !multi ? '' : `<div class="hdec">${hd ? `<span class="pill ${VCLS[hd.verdict] || 'p-neutral'}">${esc(L(hd.verdict))}</span> <span class="sub">${esc(hd.decided_by || '')} · ${fmtDT(hd.created_at)}</span><div>${esc(shortWhy(hd.no_reason ? 'No reason (monthly error / not an error)' : hd.reason))}${shortWhy(hd.reason) !== String(hd.reason || '').trim() ? ` <button type="button" class="link" data-hdm="${esc(hd.id)}">${openHd.has(hd.id) ? 'Read less' : 'Read more'}</button>${openHd.has(hd.id) ? `<div>${esc(hd.reason)}</div>` : ''}` : ''}</div>${decLinks(hd)}` : `<span class="sub">This hotel: ${esc(L(finalVerdict(p)))} (pair decision)</span>`}<button type="button" class="link hedit" data-hedit="${esc(p.unitId)}" data-hk="${esc(hk)}">${hd ? 'Edit' : 'Decide this hotel'}</button></div>`;
     const o = other(x), q = [x.hotelName, x.address].filter(Boolean).join(', '), b = bnoOf(x.street || x.address);
     const imgq = [x.hotelName, x.city || x.address].filter(Boolean).join(' ');
-    return `<div class="hotel"><b>${o ? hl(x.hotelName, o.hotelName) : esc(x.hotelName)}</b><span class="ico"><a href="https://www.google.com/search?q=${gq(q)}" target="_blank" rel="noopener" title="Google search: name + address">${ICON_G}</a><a href="https://www.google.com/maps/search/?api=1&query=${gq(q)}" target="_blank" rel="noopener" title="Google Maps: name + address">${ICON_M}</a><a href="https://www.google.com/search?q=${gq(imgq)}" target="_blank" rel="noopener" title="Google search: name + city">${ICON_P}</a></span><div class="sub">${o ? hl(x.address || '—', o.address) : esc(x.address || '—')}</div>${showB && b ? `<div class="bno">Building no.: <b class="${bdiff ? 'dif' : ''}">${esc(b)}</b></div>` : ''}<div class="sub">M${esc(x.masterId)} · ${esc(x.supplier || '')}</div></div>`;
+    return `<div class="hotel"><b>${o ? hl(x.hotelName, o.hotelName) : esc(x.hotelName)}</b><span class="ico"><a href="https://www.google.com/search?q=${gq(q)}" target="_blank" rel="noopener" title="Google search: name + address">${ICON_G}</a><a href="https://www.google.com/maps/search/?api=1&query=${gq(q)}" target="_blank" rel="noopener" title="Google Maps: name + address">${ICON_M}</a><a href="https://www.google.com/search?q=${gq(imgq)}" target="_blank" rel="noopener" title="Google search: name + city">${ICON_P}</a></span><div class="sub">${o ? hl(x.address || '—', o.address) : esc(x.address || '—')}</div>${showB && b ? `<div class="bno">Building no.: <b class="${bdiff ? 'dif' : ''}">${esc(b)}</b></div>` : ''}<div class="sub">M${esc(x.masterId)} · ${esc(x.supplier || '')}</div>${hx}</div>`.replace('<div class="hotel"><b>', multi ? `<div class="hotel"><label class="hchk" title="Select this hotel for the next decision"><input type="checkbox" data-hsel="${esc(p.unitId)}" value="${esc(hk)}" ${sel.has(hk) ? 'checked' : ''}></label><b>` : '<div class="hotel"><b>');
   }).join('');
   const d = A && B ? havM(A, B) : null;
   return cells + (d != null ? `<div class="dist">Distance between the two hotels: <b>${fmtDist(d)}</b> · <button class="link" data-map="${esc(p.unitId)}">Map</button></div>` : '');
@@ -1815,7 +1832,7 @@ async function loadExtras(job) {
   flags = f.data || []; notes = new Map(); (n.data || []).forEach(x => notes.set(x.unit_id, x));
   try {   // every human decision with master IDs, all files: used for conflicts and "Apply to similar"
     const c = await fetchAll(() => sb.from(T('corrections')).select('id,job_id,unit_id,file_name,masters,corrected_verdict,corrected_by,created_at').is('removed_at', null).order('created_at').order('id'));
-    const d = await fetchAll(() => sb.from(T('pair_decisions')).select('id,job_id,unit_id,file_name,masters,verdict,decided_by,created_at').is('removed_at', null).order('created_at').order('id'));
+    const d = await fetchAll(() => sb.from(T('pair_decisions')).select('id,job_id,unit_id,file_name,masters,verdict,decided_by,created_at').is('removed_at', null).is('hotel_key', null).order('created_at').order('id'));
     const keyU = new Map((current || []).map(p => [p.unitId, keyOf(p)]));
     allHuman = [...c.map(x => ({ ...x, v: x.corrected_verdict, who: x.corrected_by })), ...d.map(x => ({ ...x, v: x.verdict, who: x.decided_by }))]
       .map(x => ({ ...x, key: x.masters && x.masters.length > 1 ? x.masters.map(String).sort().join('|') : x.job_id === job.id ? keyU.get(x.unit_id) : null })).filter(x => x.key);
@@ -1869,7 +1886,7 @@ function render() {
   const pairs = current;
   const V = MODES[modeOf(currentJob)].verdicts;
   const counts = {}; V.forEach(v => counts[v] = 0);
-  pairs.forEach(p => counts[finalVerdict(p)] = (counts[finalVerdict(p)] || 0) + 1);
+  pairs.forEach(p => verdictsOf(p).forEach(v => counts[v] = (counts[v] || 0) + 1));   // hotel-wise for pairs decided per hotel
   for (const u of [...selRows]) if (!pairs.some(p => p.unitId === u)) selRows.delete(u);
   const ncorr = pairs.filter(p => corrOf(p)).length, nsim = pairs.filter(p => (p.similar || []).length).length;
   const nconf = pairs.filter(conflictOf).length, nflag = pairs.filter(flagOf).length, nver = pairs.filter(verifOf).length;
@@ -1877,10 +1894,10 @@ function render() {
   $('stats').innerHTML = cards.map(([k, v, f, c]) => `<button class="stat ${filter === f ? 'active' : ''}" style="--c:${c}" data-f="${f ?? ''}"><div class="v">${v}</div><div class="l">${k}</div></button>`).join('');
   document.querySelectorAll('.stat').forEach(el => el.onclick = () => { filter = el.dataset.f || null; saveResume(); render(); });
   const q = $('search').value.trim().toLowerCase();
-  const ok = p => !filter || (filter === 'corrected' ? !!corrOf(p) : filter === 'similar' ? (p.similar || []).length : filter === 'conflict' ? !!conflictOf(p) : filter === 'flagged' ? !!flagOf(p) : filter === 'verified' ? !!verifOf(p) : filter === 'unverified' ? !verifOf(p) : finalVerdict(p) === filter);
+  const ok = p => !filter || (filter === 'corrected' ? !!corrOf(p) : filter === 'similar' ? (p.similar || []).length : filter === 'conflict' ? !!conflictOf(p) : filter === 'flagged' ? !!flagOf(p) : filter === 'verified' ? !!verifOf(p) : filter === 'unverified' ? !verifOf(p) : hasVerdict(p, filter));
   const rv = $('rrev').value;
   paintErrType(pairs);
-  const rows = pairs.filter(p => ok(p) && errMatch(p) && !VIEW.hideV.includes(finalVerdict(p)) && (!rv || (p.reviewers || []).includes(rv)) && (!q || JSON.stringify(p).toLowerCase().includes(q)));
+  const rows = pairs.filter(p => ok(p) && errMatch(p) && !verdictsOf(p).every(v => VIEW.hideV.includes(v)) && (!rv || (p.reviewers || []).includes(rv)) && (!q || JSON.stringify(p).toLowerCase().includes(q)));
   shown = rows;
   const hid = pairs.filter(p => VIEW.hideV.includes(finalVerdict(p))).length;
   const tbl = $('rtable'); tbl.querySelectorAll('tbody').forEach(t => t.remove());
@@ -1895,6 +1912,9 @@ function render() {
   document.querySelectorAll('[data-flag]').forEach(b => b.onclick = () => toggleFlag(pairs.find(p => p.unitId === b.dataset.flag)));
   document.querySelectorAll('[data-note]').forEach(b => b.onclick = () => addNote(pairs.find(p => p.unitId === b.dataset.note)));
   document.querySelectorAll('[data-verify]').forEach(b => b.onchange = () => toggleVerify(pairs.find(p => p.unitId === b.dataset.verify), b.checked));
+  document.querySelectorAll('[data-hsel]').forEach(b => b.onchange = () => { const u = b.dataset.hsel, st = HSEL.get(u) || new Set(); b.checked ? st.add(b.value) : st.delete(b.value); HSEL.set(u, st); });
+  document.querySelectorAll('[data-hedit]').forEach(b => b.onclick = () => editHotel(pairs.find(p => p.unitId === b.dataset.hedit), b.dataset.hk));
+  document.querySelectorAll('[data-hdm]').forEach(b => b.onclick = e => { e.preventDefault(); const k = b.dataset.hdm; openHd.has(k) ? openHd.delete(k) : openHd.add(k); const y = window.scrollY; render(); window.scrollTo(0, y); });
   document.querySelectorAll('[data-sgm]').forEach(b => b.onclick = e => { e.preventDefault(); const u = b.dataset.sgm; openSugg.has(u) ? openSugg.delete(u) : openSugg.add(u); const y = window.scrollY; render(); window.scrollTo(0, y); });
   document.querySelectorAll('[data-map]').forEach(b => b.onclick = () => showMap(pairs.find(p => p.unitId === b.dataset.map)));
   document.querySelectorAll('[data-case]').forEach(b => b.onclick = () => linkPairToCase(pairs.find(p => p.unitId === b.dataset.case)));
@@ -1907,7 +1927,7 @@ function render() {
   if (focusU && rows.some(p => p.unitId === focusU)) setFocus(focusU, false, true);
 }
 function pairBlock(p, i) {
-  const c = corrOf(p), d = decOf(p), v = finalVerdict(p), s = c || d ? null : suggOf(p), V2 = MODES[modeOf(currentJob)].verdicts;
+  const c = corrOf(p), d = decOf(p), v = finalVerdict(p), s = c || d || (hotelWise(p) && pairHotels(p).every(h => hotelDecOf(p, h.key))) ? null : suggOf(p), V2 = MODES[modeOf(currentJob)].verdicts;
   const other = s ? V2.slice(0, 2).find(x => x !== s.v) : '';
   const cf = conflictOf(p), fl = flagOf(p), nt = notes.get(p.unitId), who = c ? c.corrected_by : d ? d.decided_by : '';
   const mine = who && String(who).toLowerCase() === String(myName() || '').toLowerCase();
@@ -1920,7 +1940,7 @@ function pairBlock(p, i) {
     <td><input type="checkbox" class="rowchk" data-rsel="${esc(p.unitId)}" ${selRows.has(p.unitId) ? 'checked' : ''} ${p.provisional ? 'disabled' : ''} aria-label="Select ${esc(p.unitId)}"></td>
     <td><div class="pair">Pair ${p.pairNo || i + 1}</div><div class="sub">${esc(p.unitId)}</div><div class="sub">Masters ${esc((p.masters || []).join(' / '))}</div><div class="sub">Excel rows ${esc((p.excelRows || []).join(', '))}</div><div class="sub">${esc((p.reviewers || []).join(', '))}</div>${pairFolders(p).length ? `<div class="sub">📁 ${esc(pairFolders(p).map(folderPath).join(', '))}</div>` : ''}</td>
     <td class="names">${hotelCell(p)}</td>
-    <td><span class="pill ${VCLS[v] || 'p-neutral'}">${esc(L(v))}</span>${vf ? `<span class="mvbadge" title="Manually verified by ${esc(vf.verified_by || '')} on ${fmtDT(vf.created_at)} IST">✓ Manually verified</span><div class="sub">${esc(vf.verified_by || '')} · ${fmtDT(vf.created_at)}</div>` : ''}<br>${p.provisional ? '<div class="sub" style="margin-top:6px">Provisional - online check running</div>' : c || d ? `<div class="sub" style="margin-top:6px">Audit said ${esc(L(p.verdict))}</div><span class="conf High">Confidence: <i>High</i> (checked by a person)</span>` : `<span class="conf ${confOf(p)}">Confidence: <i>${confOf(p)}</i></span>`}${bothProofs(p) ? '<div class="both">Both proofs found, please review</div>' : ''}${tags ? `<div>${tags}</div>` : ''}${d && !c ? `<div class="corr"><b>Decided: ${esc(L(d.verdict))}</b> by ${esc(d.decided_by)} (${fmtDT(d.created_at)})${d.no_reason ? '<br>No reason (monthly error / not an error)' : d.reason ? '<br>' + esc(d.reason) : ''}${decLinks(d)}</div>` : ''}${s ? `<div class="sugg">Suggested: <b>${esc(L(s.v))}</b>${shortWhy(s.why) ? ` – ${esc(shortWhy(s.why))}` : ''}${shortWhy(s.why) !== s.why ? `${openSugg.has(p.unitId) ? `<div class="sfull">${esc(s.why)}</div>` : ''} <button type="button" class="link" data-sgm="${esc(p.unitId)}">${openSugg.has(p.unitId) ? 'Read less' : 'Read more'}</button>` : ''}<div class="b"><button class="sm" data-acc="${esc(p.unitId)}" data-v="${esc(s.v)}">Accept</button><button class="sm ghost" data-acc="${esc(p.unitId)}" data-v="${esc(other)}">Change to ${esc(L(other))}</button></div></div>` : ''}${seenNote(p)}${nt ? `<div class="pnote"><b>Note</b> (${esc(nt.actor_email || nt.actor || '')}, ${esc(fmtDT(nt.created_at))}): ${esc(nt.reason)}</div>` : ''}</td>
+    <td>${hotelWise(p) ? `<span class="hsum" title="Decided per hotel - see each hotel">Per hotel: ${esc(hwSummary(p))}</span>` : `<span class="pill ${VCLS[v] || 'p-neutral'}">${esc(L(v))}</span>`}${vf ? `<span class="mvbadge" title="Manually verified by ${esc(vf.verified_by || '')} on ${fmtDT(vf.created_at)} IST">✓ Manually verified</span><div class="sub">${esc(vf.verified_by || '')} · ${fmtDT(vf.created_at)}</div>` : ''}<br>${p.provisional ? '<div class="sub" style="margin-top:6px">Provisional - online check running</div>' : c || d ? `<div class="sub" style="margin-top:6px">Audit said ${esc(L(p.verdict))}</div><span class="conf High">Confidence: <i>High</i> (checked by a person)</span>` : `<span class="conf ${confOf(p)}">Confidence: <i>${confOf(p)}</i></span>`}${bothProofs(p) ? '<div class="both">Both proofs found, please review</div>' : ''}${tags ? `<div>${tags}</div>` : ''}${d && !c ? `<div class="corr"><b>Decided: ${esc(L(d.verdict))}</b> by ${esc(d.decided_by)} (${fmtDT(d.created_at)})${d.no_reason ? '<br>No reason (monthly error / not an error)' : d.reason ? '<br>' + esc(d.reason) : ''}${decLinks(d)}</div>` : ''}${s ? `<div class="sugg">Suggested: <b>${esc(L(s.v))}</b>${shortWhy(s.why) ? ` – ${esc(shortWhy(s.why))}` : ''}${shortWhy(s.why) !== s.why ? `${openSugg.has(p.unitId) ? `<div class="sfull">${esc(s.why)}</div>` : ''} <button type="button" class="link" data-sgm="${esc(p.unitId)}">${openSugg.has(p.unitId) ? 'Read less' : 'Read more'}</button>` : ''}<div class="b"><button class="sm" data-acc="${esc(p.unitId)}" data-v="${esc(s.v)}">Accept</button><button class="sm ghost" data-acc="${esc(p.unitId)}" data-v="${esc(other)}">Change to ${esc(L(other))}</button></div></div>` : ''}${seenNote(p)}${nt ? `<div class="pnote"><b>Note</b> (${esc(nt.actor_email || nt.actor || '')}, ${esc(fmtDT(nt.created_at))}): ${esc(nt.reason)}</div>` : ''}</td>
     <td class="c-rs">${reasonCell(p)}</td>
     <td class="c-dw">${dwCell(p)}</td>
     <td class="c-lk">${linksCell(p)}</td>
@@ -2014,20 +2034,23 @@ function siteOfUrl(u) {
   const K = [['booking.', 'Booking.com'], ['expedia.', 'Expedia'], ['hotels.com', 'Hotels.com'], ['skyscanner.', 'Skyscanner'], ['trip.com', 'Trip.com'], ['agoda.', 'Agoda'], ['tripadvisor.', 'Tripadvisor'], ['google.', 'Google'], ['airbnb.', 'Airbnb'], ['kayak.', 'Kayak'], ['brek.', 'Brek'], ['decolar.', 'Decolar']];
   const k = K.find(([x]) => h.includes(x)); return k ? k[1] : h;
 }
-async function reasonDialog(title, intro) {
+async function reasonDialog(title, intro, opts = {}) {
+  const hotels = opts.hotels || null, pre = opts.pre || new Set();
   const presets = (await loadPresets()).filter(x => x.active !== false), pr0 = presets;
-  const pr = modal({ title, body: `<div>${intro}</div><div class="rsel">
+  const hpick = hotels ? `<div class="hpick"><b>Which hotel(s) is this decision for?</b><label><input type="checkbox" id="hall" ${hotels.every(h => pre.has(h.key)) ? 'checked' : ''}> <b>Select all</b></label>${hotels.map(h => `<label><input type="checkbox" class="hk" value="${esc(h.key)}" ${pre.has(h.key) ? 'checked' : ''}><span>${esc(h.name)}<br><span class="sub">M${esc(h.master)} · ${esc(h.supplier)}${h.address ? ' · ' + esc(h.address) : ''}</span></span></label>`).join('')}</div>` : '';
+  const pr = modal({ title, body: `${hpick}<div>${intro}</div><div class="rsel">
       <label class="opt"><input type="radio" name="rmode" value="preset" checked><span style="flex:1">Preset reason<select id="rpre" style="width:100%;margin-top:4px">${pr0.map(x => `<option>${esc(x.label)}</option>`).join('')}</select></span></label>
       <label class="opt"><input type="radio" name="rmode" value="custom"><span style="flex:1">Custom / manual reason<textarea id="rcus" style="width:100%;margin-top:4px;height:64px" placeholder="Write the reason"></textarea></span></label>
       <label class="opt"><input type="radio" name="rmode" value="none"><span>No reason (monthly error / not an error)<br><span class="sub">Similar pairs will go to Manual Check next time ("Similar to past correction"). After 2 matching answers the portal decides them itself.</span></span></label></div>
       <div class="rlbox"><div style="display:flex;justify-content:space-between;align-items:center;gap:8px"><b style="font-size:13px">Proof links <span class="sub">(optional)</span></b><button type="button" class="sm ghost" id="raddl">+ Add link</button></div><div class="rlinks" id="rlinks"></div><div class="sub">Booking.com, Expedia, Hotels.com, Skyscanner, Trip.com, official website… one link per row.</div></div>
       ${ME ? '' : `<label class="f">Your name <input type="text" id="mname" value="${esc(myName())}"></label>`}<div class="msg bad merr"></div>`,
     buttons: [{ label: 'Cancel', cls: 'ghost', value: null }, { label: 'Save',
-      validate: r => { const m = r.querySelector('input[name=rmode]:checked').value; if (m === 'custom' && !r.querySelector('#rcus').value.trim()) return 'Please write the reason, or choose another option.'; const bad = [...r.querySelectorAll('#rlinks input')].map(i => i.value.trim()).filter(u => u && !/^https?:\/\/\S+\.\S+/i.test(u)); if (bad.length) return 'Please check this link (it must start with http:// or https://): ' + bad[0]; if (m === 'preset' && !r.querySelector('#rpre').value) return 'Please choose a reason.'; if (!ME && !r.querySelector('#mname').value.trim()) return 'Please enter your name.'; return ''; },
-      value: r => { const m = r.querySelector('input[name=rmode]:checked').value; return { code: m, reason: m === 'preset' ? r.querySelector('#rpre').value : m === 'custom' ? r.querySelector('#rcus').value.trim() : 'No reason (monthly error / not an error)', noReason: m === 'none', name: ME ? myName() : r.querySelector('#mname').value.trim(), links: [...new Set([...r.querySelectorAll('#rlinks input')].map(i => i.value.trim()).filter(Boolean))].slice(0, 30).map(url => ({ url, site: siteOfUrl(url) })) }; } }] });
+      validate: r => { if (hotels && !r.querySelectorAll('.hk:checked').length) return 'Tick at least one hotel.'; const m = r.querySelector('input[name=rmode]:checked').value; if (m === 'custom' && !r.querySelector('#rcus').value.trim()) return 'Please write the reason, or choose another option.'; const bad = [...r.querySelectorAll('#rlinks input')].map(i => i.value.trim()).filter(u => u && !/^https?:\/\/\S+\.\S+/i.test(u)); if (bad.length) return 'Please check this link (it must start with http:// or https://): ' + bad[0]; if (m === 'preset' && !r.querySelector('#rpre').value) return 'Please choose a reason.'; if (!ME && !r.querySelector('#mname').value.trim()) return 'Please enter your name.'; return ''; },
+      value: r => { const m = r.querySelector('input[name=rmode]:checked').value; return { code: m, reason: m === 'preset' ? r.querySelector('#rpre').value : m === 'custom' ? r.querySelector('#rcus').value.trim() : 'No reason (monthly error / not an error)', noReason: m === 'none', name: ME ? myName() : r.querySelector('#mname').value.trim(), links: [...new Set([...r.querySelectorAll('#rlinks input')].map(i => i.value.trim()).filter(Boolean))].slice(0, 30).map(url => ({ url, site: siteOfUrl(url) })), hotels: hotels ? [...r.querySelectorAll('.hk:checked')].map(i => i.value) : null }; } }] });
   const root = $('modalRoot'), box = root.querySelector('#rlinks');
   const addRow = (val = '') => { const d = document.createElement('div'); d.className = 'rlink'; d.innerHTML = `<input type="url" placeholder="https://www.booking.com/hotel/..." value="${esc(val)}"><button type="button" class="rx" title="Remove this link" aria-label="Remove this link">×</button>`; d.querySelector('.rx').onclick = () => d.remove(); box.appendChild(d); d.querySelector('input').focus(); };
   root.querySelector('#raddl').onclick = () => addRow();
+  const hall = root.querySelector('#hall'); if (hall) { hall.onchange = () => root.querySelectorAll('.hk').forEach(i => i.checked = hall.checked); root.querySelectorAll('.hk').forEach(i => i.onchange = () => { hall.checked = [...root.querySelectorAll('.hk')].every(x => x.checked); }); }
   root.querySelector('#rcus').addEventListener('focus', () => { const c = root.querySelector('input[name=rmode][value=custom]'); if (c) c.checked = true; });
   return pr.then(v => { if (v) saveName(v.name); return v; });
 }
@@ -2038,12 +2061,13 @@ function pairFacts(p) {
 async function saveDecisions(list, v, r, suggested, action) {
   const job = currentJob;
   const links = r.links || [];
-  const rows = list.map(p => { const sg = suggOf(p); return { job_id: job.id, unit_id: p.unitId, file_name: job.file_name, verdict: v, suggested_verdict: suggested ? suggested(p) : null, reason: r.reason, reason_code: r.code, no_reason: !!r.noReason, decided_by: r.name,
+  const hrow = (p, h) => ({ hotel_key: h.key, hotel_name: h.name, hotel_master: h.master, hotel_supplier: h.supplier || null, hotel_address: h.address || null, masters: [h.master], hotel_names: [h.name], addresses: h.address ? [h.address] : [], city: h.city });
+  const rows = list.flatMap(p => { const sg = suggOf(p), hs = r.hotels && isMulti(p) ? pairHotels(p).filter(h => r.hotels.includes(h.key)) : [null]; return hs.map(h => ({ job_id: job.id, unit_id: p.unitId, file_name: job.file_name, verdict: v, suggested_verdict: suggested ? suggested(p) : null, reason: r.reason, reason_code: r.code, no_reason: !!r.noReason, decided_by: r.name,
     decided_by_email: ME ? ME.email : null, links, audit_verdict: p.verdict, audit_reason: shortReason(p.reasonShort || p.reasonDetail) || null, suggestion_why: sg ? sg.why : null,
-    suppliers: [...new Set((p.props || []).map(x => x.supplier).filter(Boolean))], ...pairFacts(p) }; });
+    suppliers: [...new Set((p.props || []).map(x => x.supplier).filter(Boolean))], ...pairFacts(p), ...(h ? hrow(p, h) : {}) })); });
   const { data, error } = await sb.from(T('pair_decisions')).insert(rows).select('id');
   if (error) { alert('Could not save the decision: ' + error.message); return null; }
-  await logAct(action, list.map(p => ({ job_id: job.id, file_name: job.file_name, unit_id: p.unitId, reason: r.reason, details: { to: v, suggested: suggested ? suggested(p) : null, audit_said: p.verdict, no_reason: !!r.noReason, links: links.map(l => l.url), hotels: hotelsOf(p) } })));
+  await logAct(action, list.map(p => ({ job_id: job.id, file_name: job.file_name, unit_id: p.unitId, reason: r.reason, details: { to: v, hotels_chosen: r.hotels && isMulti(p) ? pairHotels(p).filter(h => r.hotels.includes(h.key)).map(h => `${h.name} (M${h.master})`) : undefined, suggested: suggested ? suggested(p) : null, audit_said: p.verdict, no_reason: !!r.noReason, links: links.map(l => l.url), hotels: hotelsOf(p) } })));
   const undo = [{ t: 'softdel', table: 'pair_decisions', ids: data.map(d => d.id) }];
   if (r.code === 'custom' || r.code === 'preset') {   // a reason written / chosen by the reviewer = the pair is manually verified
     const todo = list.filter(p => !verifOf(p));
@@ -2056,19 +2080,40 @@ async function saveDecisions(list, v, r, suggested, action) {
   pushUndo(`${action}: ${list.length === 1 ? list[0].unitId : list.length + ' pairs'} → ${L(v)}`, undo);
   return data;
 }
+function hwOpts(p) {   // 3+ hotels: the popup asks which hotel(s); ticked hotels in the row are pre-selected (none ticked = all)
+  if (!isMulti(p)) return {};
+  const hs = pairHotels(p), t = HSEL.get(p.unitId); return { hotels: hs, pre: t && t.size ? new Set(t) : new Set(hs.map(h => h.key)) };
+}
+async function offerRemaining(p, v) {
+  const V2 = MODES[modeOf(currentJob)].verdicts, opp = V2.slice(0, 2).find(x => x !== v); if (!opp || !V2.slice(0, 2).includes(v)) return;
+  const rest = pairHotels(p).filter(h => !hotelDecOf(p, h.key)); if (!rest.length) { toast(`${p.unitId}: saved per hotel.`); return; }
+  if (!await confirmBox(`Mark the remaining hotels as ${L(opp)}?`, `${rest.map(h => `<b>${esc(h.name)}</b> <span class="sub">(M${esc(h.master)} · ${esc(h.supplier)})</span>`).join('<br>')}<br><br>These hotels have no decision yet. Save them as <b>${esc(L(opp))}</b>?`, `Mark ${rest.length} as ${L(opp)}`, 'Not now')) return;
+  const r = { code: 'remaining', reason: `Remaining hotels of this pair: the ${L(v)} applies only to the other hotel(s)`, noReason: false, name: ME ? myName() : (myName() || 'reviewer'), links: [], hotels: rest.map(h => h.key) };
+  if (await saveDecisions([p], opp, r, () => (suggOf(p) || {}).v || p.verdict, 'Marked remaining hotels')) { await reloadHuman(); toast(`${rest.length} hotel${rest.length > 1 ? 's' : ''} saved as ${L(opp)}.`); }
+}
+async function editHotel(p, key) {   // changes only this hotel; the other hotels of the pair stay as they are
+  const h = p && pairHotels(p).find(x => x.key === key); if (!h) return;
+  const V = MODES[modeOf(currentJob)].verdicts, cur = hotelVerdict(p, h);
+  const v = await modal({ title: `Decision for one hotel - ${p.unitId}`, body: `<div><b>${esc(h.name)}</b><br><span class="sub">M${esc(h.master)} · ${esc(h.supplier)}${h.address ? ' · ' + esc(h.address) : ''}</span></div><div class="sub" style="margin-top:6px">Only this hotel changes. The other hotels of the pair keep their decisions.</div><label class="f">Decision <select id="hv">${V.map(x => `<option value="${esc(x)}" ${x === cur ? 'selected' : ''}>${esc(L(x))}</option>`).join('')}</select></label><div class="msg bad merr"></div>`,
+    buttons: [{ label: 'Cancel', cls: 'ghost', value: null }, { label: 'Next', value: m => m.querySelector('#hv').value }] });
+  if (!v) return;
+  const r = await reasonDialog(`${L(v)} - ${h.name}`, `Why is <b>${esc(h.name)}</b> ${esc(L(v))}?`); if (!r) return;
+  r.hotels = [key];
+  if (await saveDecisions([p], v, r, () => cur, hotelDecOf(p, key) ? 'Edited hotel decision' : 'Hotel decision')) { await reloadHuman(); toast(`${h.name}: ${L(v)} saved.`); }
+}
 async function acceptSuggestion(p, v) {
   const s = suggOf(p); if (!s) return;
-  const r = await reasonDialog(`${s.v === v ? 'Accept' : 'Change to'} ${L(v)} - ${p.unitId}`, `Suggested decision: <b>${esc(L(s.v))}</b> - ${esc(s.why)}<br>You are saving: <b>${esc(L(v))}</b>. Why?`);
+  const r = await reasonDialog(`${s.v === v ? 'Accept' : 'Change to'} ${L(v)} - ${p.unitId}`, `Suggested decision: <b>${esc(L(s.v))}</b> - ${esc(s.why)}<br>You are saving: <b>${esc(L(v))}</b>. Why?`, hwOpts(p));
   if (!r) return;
   const data = await saveDecisions([p], v, r, () => s.v, s.v === v ? 'Accepted suggestion' : 'Changed suggestion'); if (!data) return;
-  await reloadHuman(); toast(`${p.unitId}: ${L(v)} saved.`, 'Apply to similar pairs', () => applySimilar(p));
+  await reloadHuman(); if (r.hotels) { HSEL.delete(p.unitId); await offerRemaining(p, v); } toast(`${p.unitId}: ${L(v)} saved.`, 'Apply to similar pairs', () => applySimilar(p));
 }
 async function disagree(p) {
   const V = MODES[modeOf(currentJob)].verdicts, cur = finalVerdict(p);
   const r0 = await modal({ title: `I disagree - ${p.unitId}`, body: `<div>Current decision: <b>${esc(L(cur))}</b>. Your decision is saved next to it and the pair is shown as a <b>Conflict</b> for the admin.</div><label class="f">Your decision <select id="dv">${V.filter(x => x !== cur).map(x => `<option value="${esc(x)}">${esc(L(x))}</option>`).join('')}</select></label><div class="msg bad merr"></div>`, buttons: [{ label: 'Cancel', cls: 'ghost', value: null }, { label: 'Next', value: m => m.querySelector('#dv').value }] });
   if (!r0) return;
-  const r = await reasonDialog(`Reason for ${L(r0)}`, `Why is <b>${esc(p.unitId)}</b> ${esc(L(r0))}?`); if (!r) return;
-  if (await saveDecisions([p], r0, r, () => cur, 'Disagreed')) { await reloadHuman(); toast('Saved. The pair is marked as a Conflict.'); }
+  const r = await reasonDialog(`Reason for ${L(r0)}`, `Why is <b>${esc(p.unitId)}</b> ${esc(L(r0))}?`, hwOpts(p)); if (!r) return;
+  if (await saveDecisions([p], r0, r, () => cur, 'Disagreed')) { await reloadHuman(); if (r.hotels) { HSEL.delete(p.unitId); await offerRemaining(p, r0); } else toast('Saved. The pair is marked as a Conflict.'); }
 }
 async function applySimilar(p) {
   const v = finalVerdict(p), c = corrOf(p), d = decOf(p); if (!c && !d) return;
@@ -2261,7 +2306,7 @@ async function downloadExcel(kind, btn) {
   if (!current || !currentJob) return;
   const job = currentJob, pairs = current, V = MODES[modeOf(job)].verdicts, label = btn.innerHTML, step = async t => { btn.innerHTML = t; await new Promise(r => setTimeout(r, 20)); };
   const fin = pairs.filter(p => !p.provisional), want = kind === 'err' ? V.find(v => v === 'Error' || v === 'Different') : kind === 'man' ? 'Needs Manual Check' : null;
-  const take = fin.filter(p => !want || finalVerdict(p) === want);
+  const take = fin.filter(p => !want || hasVerdict(p, want));
   if (!take.length) { toast(want ? `No ${want} rows in this file${job.status !== 'done' ? ' so far' : ''}.` : 'Nothing has been audited yet.'); return; }
   btn.dataset.busy = '1'; btn.disabled = true;
   try {
@@ -2289,7 +2334,7 @@ async function downloadExcel(kind, btn) {
       const c = corrOf(p), d = decOf(p), s = suggOf(p), h = history_.get(keyOf(p));
       const sim = (p.similar || []).map(x => `${x.fileName} ${x.unitId}: corrected to ${L(x.correctedVerdict)} - ${x.reason} (why similar: ${(x.why || []).join('; ')})`).join('\n');
       first.push([((p.listings || []).find(real) || (p.links || [])[0] || {}).url, p.doubleWeb && (p.doubleWeb.listings.find(real) || {}).url]);
-      out.push([L(finalVerdict(p)), linkText(p), dwText(p), shortReason(p.reasonShort || p.reasonDetail), cut(((d && !c && Array.isArray(d.links)) ? d.links : []).map(l => l.url).join('\n')), yn(dwFound(p)), yn(akaFound(p)), phm(p)].concat(pad(aoa[i]), [c || d ? 'High (checked by a person)' : confOf(p), s ? L(s.v) : '', s ? s.why : '', bothProofs(p) ? 'Yes, please review' : '', h ? `${fmtDate(h.audited_at)}: ${h.verdict} (${h.file_name})` : '', ssText(p), c || d ? p.verdict : '', c ? c.reason : d ? (d.no_reason ? 'No reason (monthly error / not an error)' : d.reason || '') : '', c ? c.corrected_by : d ? d.decided_by : '', (p.reviewers || []).join(', '), p.unitId, cut(sim), cut(p.reasonDetail || '')]));
+      out.push([hotelWise(p) ? 'Per hotel: ' + hwSummary(p) : L(finalVerdict(p)), linkText(p), dwText(p), shortReason(p.reasonShort || p.reasonDetail), cut(((d && !c && Array.isArray(d.links)) ? d.links : []).map(l => l.url).join('\n')), yn(dwFound(p)), yn(akaFound(p)), phm(p)].concat(pad(aoa[i]), [c || d ? 'High (checked by a person)' : confOf(p), s ? L(s.v) : '', s ? s.why : '', bothProofs(p) ? 'Yes, please review' : '', h ? `${fmtDate(h.audited_at)}: ${h.verdict} (${h.file_name})` : '', ssText(p), c || d ? p.verdict : '', c ? c.reason : d ? (d.no_reason ? 'No reason (monthly error / not an error)' : d.reason || '') : '', c ? c.corrected_by : d ? d.decided_by : '', (p.reviewers || []).join(', '), p.unitId, cut(sim), cut(p.reasonDetail || '')]));
     }
     const nws = XLSX.utils.aoa_to_sheet(out, { cellDates: true });
     first.forEach((u, i) => [['B', u[0]], ['C', u[1]]].forEach(([col, url]) => { const cell = nws[col + (i + 2)]; if (cell && cell.v && url) cell.l = { Target: url }; }));
@@ -2299,6 +2344,14 @@ async function downloadExcel(kind, btn) {
     const owb = XLSX.utils.book_new();
     XLSX.utils.book_append_sheet(owb, nws, (wb.SheetNames[0] || 'Audit').slice(0, 31) === 'Audit Summary' ? 'Audit' : (wb.SheetNames[0] || 'Audit').slice(0, 31));
     XLSX.utils.book_append_sheet(owb, XLSX.utils.aoa_to_sheet(summ), 'Audit Summary');
+    const hrows = [['Pair no.', 'Audit pair', 'Hotel name', 'Master ID', 'Supplier', 'Address', 'Decision', 'Decided for', 'Reason', 'Reviewer links', 'Reviewer', 'Time (IST)']];
+    take.forEach(p => pairHotels(p).forEach(h => {
+      const hd = hotelDecOf(p, h.key), v = hotelVerdict(p, h); if (want && hotelWise(p) && v !== want) return;
+      const c = corrOf(p), d = hd || decOf(p);
+      hrows.push([p.pairNo ?? '', p.unitId, h.name, h.master, h.supplier, h.address, L(v), hd ? 'This hotel' : c || d ? 'Whole pair' : 'Audit', hd ? (hd.no_reason ? 'No reason (monthly error / not an error)' : hd.reason) : c ? c.reason : d ? d.reason : shortReason(p.reasonShort || p.reasonDetail), ((d && Array.isArray(d.links)) ? d.links : []).map(l => l.url).join('\n'), c && !hd ? c.corrected_by : d ? d.decided_by : '', (c && !hd) ? fmtDT(c.created_at) : d ? fmtDT(d.created_at) : '']);
+    }));
+    const hws = XLSX.utils.aoa_to_sheet(hrows); hws['!cols'] = [{ wch: 8 }, { wch: 9 }, { wch: 40 }, { wch: 12 }, { wch: 14 }, { wch: 45 }, { wch: 16 }, { wch: 12 }, { wch: 50 }, { wch: 45 }, { wch: 22 }, { wch: 17 }];
+    XLSX.utils.book_append_sheet(owb, hws, 'Hotel-wise decisions');
     XLSX.writeFile(owb, job.file_name.replace(/\.[^.]+$/, '') + (kind === 'err' ? ' - ERROR ROWS' : kind === 'man' ? ' - MANUAL CHECK ROWS' : ' - AUDITED') + (inproc ? ` - PARTIAL ${fin.length} of ${total}` : '') + '.xlsx', { compression: true });
   } catch (e) { alert('Could not build the Excel file: ' + (e.message || e)); }
   delete btn.dataset.busy; btn.innerHTML = label; btn.disabled = false;
@@ -2411,14 +2464,14 @@ async function drawLearn() {
   const d = await fetchAll(() => sb.from(T('pair_decisions')).select('*').is('removed_at', null).order('created_at', { ascending: false }).order('id'));
   const live = x => { const j = jobsById.get(x.job_id); return !j || ENV !== 'live' || j.env === 'live'; };
   learnData = [...c.filter(live).map(x => ({ table: 'corrections', id: x.id, at: x.created_at, who: x.corrected_by, file: x.file_name, unit: x.unit_id, hotels: (x.hotel_names || []).join(' / '), from: x.original_verdict, to: x.corrected_verdict, reason: x.reason, edited: x.edited_at && `${x.edited_by} ${fmtDT(x.edited_at)}`, mode: modeOf(jobsById.get(x.job_id)), t: (jobsById.get(x.job_id) || {}).file_type })),
-    ...d.filter(live).filter(x => x.no_reason || x.reason_code === 'custom' || (x.links || []).length || (x.suggested_verdict && x.verdict !== x.suggested_verdict)).map(x => ({ table: 'pair_decisions', id: x.id, at: x.created_at, who: x.decided_by, file: x.file_name || (jobsById.get(x.job_id) || {}).file_name, unit: x.unit_id, hotels: (x.hotel_names || []).join(' / '), from: x.suggested_verdict, to: x.verdict, reason: x.no_reason ? 'No reason (monthly error / not an error)' : x.reason, links: x.links || [], audit: x.audit_verdict, wrong: x.suggested_verdict && x.verdict !== x.suggested_verdict, edited: x.edited_at && `${x.edited_by} ${fmtDT(x.edited_at)}`, mode: modeOf(jobsById.get(x.job_id)), t: (jobsById.get(x.job_id) || {}).file_type, noMasters: !x.masters }))]
+    ...d.filter(live).filter(x => x.no_reason || x.reason_code === 'custom' || (x.links || []).length || (x.suggested_verdict && x.verdict !== x.suggested_verdict)).map(x => ({ table: 'pair_decisions', id: x.id, at: x.created_at, who: x.decided_by, file: x.file_name || (jobsById.get(x.job_id) || {}).file_name, unit: x.unit_id, hotels: (x.hotel_names || []).join(' / '), from: x.suggested_verdict, to: x.verdict, reason: x.no_reason ? 'No reason (monthly error / not an error)' : x.reason, links: x.links || [], hotelWise: !!x.hotel_key, audit: x.audit_verdict, wrong: x.suggested_verdict && x.verdict !== x.suggested_verdict, edited: x.edited_at && `${x.edited_by} ${fmtDT(x.edited_at)}`, mode: modeOf(jobsById.get(x.job_id)), t: (jobsById.get(x.job_id) || {}).file_type, noMasters: !x.masters }))]
     .sort((a, b) => +ts(b.at) - +ts(a.at));
   paintLearn();
 }
 const learnRowsNow = () => learnData.filter(x => inTaskJob(x.t));
 function paintLearn() {
   const q = $('learnq').value.trim().toLowerCase(), l = learnRowsNow().filter(x => !q || JSON.stringify(x).toLowerCase().includes(q));
-  $('learnRows').innerHTML = l.map((x, i) => `<tr><td class="nowrap">${fmtDT(x.at)}</td><td>${esc(x.who || '')}</td><td>${esc(x.file || '')} · <b>${esc(x.unit || '')}</b></td><td>${esc(x.hotels)}${x.noMasters ? '<div class="sub">older decision: used for this file only</div>' : ''}</td><td>${esc(L(x.from) || '?')} → <b>${esc(L(x.to))}</b>${x.wrong ? '<div class="sub" style="color:#b42318">Portal suggestion was wrong</div>' : x.table === 'pair_decisions' && x.from ? '<div class="sub">Reviewer agreed with the suggestion</div>' : ''}${x.audit && x.audit !== x.from ? `<div class="sub">Audit said ${esc(L(x.audit))}</div>` : ''}</td><td>${esc(x.reason || '')}${decLinks(x)}${x.edited ? `<div class="sub">edited by ${esc(x.edited)}</div>` : ''}</td><td class="nowrap"><button class="sm ghost" data-le="${learnData.indexOf(x)}">Edit</button> <button class="sm danger" data-ld="${learnData.indexOf(x)}">Delete</button></td></tr>`).join('') || '<tr><td colspan="7" class="empty">Nothing learned yet.</td></tr>';
+  $('learnRows').innerHTML = l.map((x, i) => `<tr><td class="nowrap">${fmtDT(x.at)}</td><td>${esc(x.who || '')}</td><td>${esc(x.file || '')} · <b>${esc(x.unit || '')}</b></td><td>${esc(x.hotels)}${x.hotelWise ? '<div class="sub">Hotel-wise decision (this hotel only)</div>' : ''}${x.noMasters ? '<div class="sub">older decision: used for this file only</div>' : ''}</td><td>${esc(L(x.from) || '?')} → <b>${esc(L(x.to))}</b>${x.wrong ? '<div class="sub" style="color:#b42318">Portal suggestion was wrong</div>' : x.table === 'pair_decisions' && x.from ? '<div class="sub">Reviewer agreed with the suggestion</div>' : ''}${x.audit && x.audit !== x.from ? `<div class="sub">Audit said ${esc(L(x.audit))}</div>` : ''}</td><td>${esc(x.reason || '')}${decLinks(x)}${x.edited ? `<div class="sub">edited by ${esc(x.edited)}</div>` : ''}</td><td class="nowrap"><button class="sm ghost" data-le="${learnData.indexOf(x)}">Edit</button> <button class="sm danger" data-ld="${learnData.indexOf(x)}">Delete</button></td></tr>`).join('') || '<tr><td colspan="7" class="empty">Nothing learned yet.</td></tr>';
   $('learnRows').querySelectorAll('[data-le]').forEach(b => b.onclick = () => editLearn(learnData[+b.dataset.le]));
   $('learnRows').querySelectorAll('[data-ld]').forEach(b => b.onclick = () => deleteLearn(learnData[+b.dataset.ld]));
 }
