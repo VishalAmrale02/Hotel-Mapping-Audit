@@ -292,6 +292,10 @@
   .sugg .b { display: flex; gap: 6px; margin-top: 7px; flex-wrap: wrap; }
   .sugg .sw { margin-top: 2px; } .sugg .sfull { margin-top: 4px; color: var(--ink-2, #344054); } .sugg button.link { font-size: 12px; padding: 0; }
   .pacts .sm { white-space: normal; text-align: left; max-width: 150px; }
+  .hno { display: inline-grid; place-items: center; min-width: 18px; height: 18px; padding: 0 4px; margin-right: 5px; border-radius: 999px; background: #e0e7ff; color: #3730a3; font-size: 11px; font-weight: 700; vertical-align: 1px; }
+  .hbtns { display: flex; gap: 5px; flex-wrap: wrap; margin-top: 5px; } .hbtns .sm { min-height: 0; padding: 3px 8px; font-size: 12px; }
+  .hbtns .sm.on.err { background: #d92d20; border-color: #d92d20; color: #fff; } .hbtns .sm.on.ok { background: #12b76a; border-color: #12b76a; color: #fff; }
+  .hsub { display: flex; gap: 6px; flex-wrap: wrap; margin-top: 6px; }
   .hchk { display: inline-flex; vertical-align: middle; margin-right: 5px; } .hchk input { width: 15px; height: 15px; margin: 0; }
   .hdec { margin-top: 5px; padding: 5px 7px; border-radius: 7px; background: var(--bg-2, #f8fafc); border: 1px solid var(--line); font-size: 12px; line-height: 1.35; }
   .hdec .pill { font-size: 11px; padding: 1px 7px; } .hdec button.link { font-size: 12px; } .hdec .hedit { margin-left: 4px; }
@@ -1554,7 +1558,7 @@ const hotelVerdict = (p, h) => { const d = hotelDecOf(p, h.key); return d ? d.ve
 const verdictsOf = p => hotelWise(p) ? pairHotels(p).map(h => hotelVerdict(p, h)) : [finalVerdict(p)];   // counted hotel-wise
 const hasVerdict = (p, v) => verdictsOf(p).includes(v);
 const hwSummary = p => { const c = {}; verdictsOf(p).forEach(v => c[v] = (c[v] || 0) + 1); return Object.entries(c).map(([v, n]) => `${n} ${L(v)}`).join(' · '); };
-const HSEL = new Map(), openHd = new Set();
+const HSEL = new Map(), openHd = new Set(), HCHOICE = new Map(), HEDIT = new Set();   // HCHOICE: unitId -> Map(hotel key -> chosen decision, not saved yet)
 const finalVerdict = p => { const c = corrOf(p), d = decOf(p); if (c && d) return ts(c.created_at) > ts(d.created_at) ? c.corrected_verdict : d.verdict; return c ? c.corrected_verdict : d ? d.verdict : p.verdict; };
 async function loadDecisions(job) { const { data, error } = await sb.from(T('pair_decisions')).select('*').eq('job_id', job.id).is('removed_at', null).order('created_at'); if (error) throw error; return data || []; }
 const AKA_RX = /\b(formerly|former name|also known as|previously known|aka|a\.k\.a|rebrand(ed)?|renamed|ex[- ][A-Z])/i;
@@ -1757,14 +1761,25 @@ function hotelCell(p) {
   const rej = modeOf(currentJob) === 'rej', bA = A && bnoOf(A.street || A.address), bB = B && bnoOf(B.street || B.address);
   const bdiff = bnoDiffer(bA, bB), showB = rej && (bdiff || finalVerdict(p) === 'Needs Manual Check');
   const multi = isMulti(p) && !p.provisional, sel = HSEL.get(p.unitId) || new Set();
-  const cells = [...byMaster.values()].map(x => { const hk = x.masterId + '|' + x.hotelName, hd = multi ? hotelDecOf(p, hk) : null;
-    const hx = !multi ? '' : `<div class="hdec">${hd ? `<span class="pill ${VCLS[hd.verdict] || 'p-neutral'}">${esc(L(hd.verdict))}</span> <span class="sub">${esc(hd.decided_by || '')} · ${fmtDT(hd.created_at)}</span><div>${esc(shortWhy(hd.no_reason ? 'No reason (monthly error / not an error)' : hd.reason))}${shortWhy(hd.reason) !== String(hd.reason || '').trim() ? ` <button type="button" class="link" data-hdm="${esc(hd.id)}">${openHd.has(hd.id) ? 'Read less' : 'Read more'}</button>${openHd.has(hd.id) ? `<div>${esc(hd.reason)}</div>` : ''}` : ''}</div>${decLinks(hd)}` : `<span class="sub">This hotel: ${esc(L(finalVerdict(p)))} (pair decision)</span>`}<button type="button" class="link hedit" data-hedit="${esc(p.unitId)}" data-hk="${esc(hk)}">${hd ? 'Edit' : 'Decide this hotel'}</button></div>`;
+  const V2h = MODES[modeOf(currentJob)].verdicts.slice(0, 2), editing = HEDIT.has(p.unitId), ch = HCHOICE.get(p.unitId) || new Map();
+  const cells = [...byMaster.values()].map((x, hi) => { const hk = x.masterId + '|' + x.hotelName, hd = multi ? hotelDecOf(p, hk) : null;
+    const pick = ch.get(hk) || (editing && hd ? hd.verdict : null);
+    const hx = !multi ? '' : hd && !editing ? `<div class="hdec"><span class="pill ${VCLS[hd.verdict] || 'p-neutral'}">${esc(L(hd.verdict))}</span> <span class="sub">${esc(hd.decided_by || '')} · ${fmtDT(hd.created_at)}</span> <button type="button" class="link" data-hdm="${esc(hd.id)}">${openHd.has(hd.id) ? 'Read less' : 'Read more'}</button>${openHd.has(hd.id) ? `<div>${esc(hd.no_reason ? 'No reason (monthly error / not an error)' : hd.reason || '')}</div>${decLinks(hd)}` : ''}</div>`
+      : p.provisional ? '' : `<div class="hbtns">${V2h.map((v, k) => `<button type="button" class="sm ghost ${k === 0 ? 'err' : 'ok'} ${pick === v ? 'on' : ''}" data-hpick="${esc(p.unitId)}" data-hk="${esc(hk)}" data-v="${esc(v)}">${esc(L(v))}</button>`).join('')}</div>`;
     const o = other(x), q = [x.hotelName, x.address].filter(Boolean).join(', '), b = bnoOf(x.street || x.address);
     const imgq = [x.hotelName, x.city || x.address].filter(Boolean).join(' ');
-    return `<div class="hotel"><b>${o ? hl(x.hotelName, o.hotelName) : esc(x.hotelName)}</b><span class="ico"><a href="https://www.google.com/search?q=${gq(q)}" target="_blank" rel="noopener" title="Google search: name + address">${ICON_G}</a><a href="https://www.google.com/maps/search/?api=1&query=${gq(q)}" target="_blank" rel="noopener" title="Google Maps: name + address">${ICON_M}</a><a href="https://www.google.com/search?q=${gq(imgq)}" target="_blank" rel="noopener" title="Google search: name + city">${ICON_P}</a></span><div class="sub">${o ? hl(x.address || '—', o.address) : esc(x.address || '—')}</div>${showB && b ? `<div class="bno">Building no.: <b class="${bdiff ? 'dif' : ''}">${esc(b)}</b></div>` : ''}<div class="sub">M${esc(x.masterId)} · ${esc(x.supplier || '')}</div>${hx}</div>`.replace('<div class="hotel"><b>', multi ? `<div class="hotel"><label class="hchk" title="Select this hotel for the next decision"><input type="checkbox" data-hsel="${esc(p.unitId)}" value="${esc(hk)}" ${sel.has(hk) ? 'checked' : ''}></label><b>` : '<div class="hotel"><b>');
+    return `<div class="hotel"><b>${o ? hl(x.hotelName, o.hotelName) : esc(x.hotelName)}</b><span class="ico"><a href="https://www.google.com/search?q=${gq(q)}" target="_blank" rel="noopener" title="Google search: name + address">${ICON_G}</a><a href="https://www.google.com/maps/search/?api=1&query=${gq(q)}" target="_blank" rel="noopener" title="Google Maps: name + address">${ICON_M}</a><a href="https://www.google.com/search?q=${gq(imgq)}" target="_blank" rel="noopener" title="Google search: name + city">${ICON_P}</a></span><div class="sub">${o ? hl(x.address || '—', o.address) : esc(x.address || '—')}</div>${showB && b ? `<div class="bno">Building no.: <b class="${bdiff ? 'dif' : ''}">${esc(b)}</b></div>` : ''}<div class="sub">M${esc(x.masterId)} · ${esc(x.supplier || '')}</div>${hx}</div>`.replace('<div class="hotel"><b>', `<div class="hotel"><span class="hno">${hi + 1}</span><b>`);
   }).join('');
   const d = A && B ? havM(A, B) : null;
-  return cells + (d != null ? `<div class="dist">Distance between the two hotels: <b>${fmtDist(d)}</b> · <button class="link" data-map="${esc(p.unitId)}">Map</button></div>` : '');
+  let foot = '';
+  if (multi && !p.provisional) {
+    const pend = [...ch.entries()].filter(([k, v]) => { const h0 = hotelDecOf(p, k); return !h0 || h0.verdict !== v; }).length;
+    const anyDec = pairHotels(p).some(h => hotelDecOf(p, h.key));
+    foot = pend ? `<div class="hsub"><button type="button" class="sm" data-hsub="${esc(p.unitId)}">Submit decisions (${pend})</button><button type="button" class="sm ghost" data-hcancel="${esc(p.unitId)}">Cancel</button></div>`
+      : editing ? `<div class="hsub"><button type="button" class="sm ghost" data-hcancel="${esc(p.unitId)}">Cancel edit</button></div>`
+      : anyDec ? `<div class="hsub"><button type="button" class="sm ghost" data-hedits="${esc(p.unitId)}">Edit decisions</button></div>` : '';
+  }
+  return cells + foot + (d != null ? `<div class="dist">Distance between the two hotels: <b>${fmtDist(d)}</b> · <button class="link" data-map="${esc(p.unitId)}">Map</button></div>` : '');
 }
 const ICON_P = '<svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="#9333ea" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="5" width="18" height="14" rx="2"/><circle cx="9" cy="11" r="2"/><path d="M21 16l-5-5-8 8"/></svg>';
 function siteStatusOf(p) {
@@ -1912,8 +1927,11 @@ function render() {
   document.querySelectorAll('[data-flag]').forEach(b => b.onclick = () => toggleFlag(pairs.find(p => p.unitId === b.dataset.flag)));
   document.querySelectorAll('[data-note]').forEach(b => b.onclick = () => addNote(pairs.find(p => p.unitId === b.dataset.note)));
   document.querySelectorAll('[data-verify]').forEach(b => b.onchange = () => toggleVerify(pairs.find(p => p.unitId === b.dataset.verify), b.checked));
-  document.querySelectorAll('[data-hsel]').forEach(b => b.onchange = () => { const u = b.dataset.hsel, st = HSEL.get(u) || new Set(); b.checked ? st.add(b.value) : st.delete(b.value); HSEL.set(u, st); });
-  document.querySelectorAll('[data-hedit]').forEach(b => b.onclick = () => editHotel(pairs.find(p => p.unitId === b.dataset.hedit), b.dataset.hk));
+  const keepY = fn => { const y = window.scrollY; fn(); render(); window.scrollTo(0, y); };
+  document.querySelectorAll('[data-hpick]').forEach(b => b.onclick = () => keepY(() => { const u = b.dataset.hpick, m = HCHOICE.get(u) || new Map(); m.get(b.dataset.hk) === b.dataset.v ? m.delete(b.dataset.hk) : m.set(b.dataset.hk, b.dataset.v); HCHOICE.set(u, m); }));
+  document.querySelectorAll('[data-hcancel]').forEach(b => b.onclick = () => keepY(() => { HCHOICE.delete(b.dataset.hcancel); HEDIT.delete(b.dataset.hcancel); }));
+  document.querySelectorAll('[data-hedits]').forEach(b => b.onclick = () => keepY(() => { HEDIT.add(b.dataset.hedits); HCHOICE.delete(b.dataset.hedits); }));
+  document.querySelectorAll('[data-hsub]').forEach(b => b.onclick = () => submitHotels(pairs.find(p => p.unitId === b.dataset.hsub)));
   document.querySelectorAll('[data-hdm]').forEach(b => b.onclick = e => { e.preventDefault(); const k = b.dataset.hdm; openHd.has(k) ? openHd.delete(k) : openHd.add(k); const y = window.scrollY; render(); window.scrollTo(0, y); });
   document.querySelectorAll('[data-sgm]').forEach(b => b.onclick = e => { e.preventDefault(); const u = b.dataset.sgm; openSugg.has(u) ? openSugg.delete(u) : openSugg.add(u); const y = window.scrollY; render(); window.scrollTo(0, y); });
   document.querySelectorAll('[data-map]').forEach(b => b.onclick = () => showMap(pairs.find(p => p.unitId === b.dataset.map)));
@@ -1940,11 +1958,11 @@ function pairBlock(p, i) {
     <td><input type="checkbox" class="rowchk" data-rsel="${esc(p.unitId)}" ${selRows.has(p.unitId) ? 'checked' : ''} ${p.provisional ? 'disabled' : ''} aria-label="Select ${esc(p.unitId)}"></td>
     <td><div class="pair">Pair ${p.pairNo || i + 1}</div><div class="sub">${esc(p.unitId)}</div><div class="sub">Masters ${esc((p.masters || []).join(' / '))}</div><div class="sub">Excel rows ${esc((p.excelRows || []).join(', '))}</div><div class="sub">${esc((p.reviewers || []).join(', '))}</div>${pairFolders(p).length ? `<div class="sub">📁 ${esc(pairFolders(p).map(folderPath).join(', '))}</div>` : ''}</td>
     <td class="names">${hotelCell(p)}</td>
-    <td>${hotelWise(p) ? `<span class="hsum" title="Decided per hotel - see each hotel">Per hotel: ${esc(hwSummary(p))}</span>` : `<span class="pill ${VCLS[v] || 'p-neutral'}">${esc(L(v))}</span>`}${vf ? `<span class="mvbadge" title="Manually verified by ${esc(vf.verified_by || '')} on ${fmtDT(vf.created_at)} IST">✓ Manually verified</span><div class="sub">${esc(vf.verified_by || '')} · ${fmtDT(vf.created_at)}</div>` : ''}<br>${p.provisional ? '<div class="sub" style="margin-top:6px">Provisional - online check running</div>' : c || d ? `<div class="sub" style="margin-top:6px">Audit said ${esc(L(p.verdict))}</div><span class="conf High">Confidence: <i>High</i> (checked by a person)</span>` : `<span class="conf ${confOf(p)}">Confidence: <i>${confOf(p)}</i></span>`}${bothProofs(p) ? '<div class="both">Both proofs found, please review</div>' : ''}${tags ? `<div>${tags}</div>` : ''}${d && !c ? `<div class="corr"><b>Decided: ${esc(L(d.verdict))}</b> by ${esc(d.decided_by)} (${fmtDT(d.created_at)})${d.no_reason ? '<br>No reason (monthly error / not an error)' : d.reason ? '<br>' + esc(d.reason) : ''}${decLinks(d)}</div>` : ''}${s ? `<div class="sugg">Suggested: <b>${esc(L(s.v))}</b>${shortWhy(s.why) ? ` – ${esc(shortWhy(s.why))}` : ''}${shortWhy(s.why) !== s.why ? `${openSugg.has(p.unitId) ? `<div class="sfull">${esc(s.why)}</div>` : ''} <button type="button" class="link" data-sgm="${esc(p.unitId)}">${openSugg.has(p.unitId) ? 'Read less' : 'Read more'}</button>` : ''}<div class="b"><button class="sm" data-acc="${esc(p.unitId)}" data-v="${esc(s.v)}">Accept</button><button class="sm ghost" data-acc="${esc(p.unitId)}" data-v="${esc(other)}">Change to ${esc(L(other))}</button></div></div>` : ''}${seenNote(p)}${nt ? `<div class="pnote"><b>Note</b> (${esc(nt.actor_email || nt.actor || '')}, ${esc(fmtDT(nt.created_at))}): ${esc(nt.reason)}</div>` : ''}</td>
+    <td>${hotelWise(p) ? `<span class="hsum" title="Decided per hotel - see each hotel">Per hotel: ${esc(hwSummary(p))}</span>` : `<span class="pill ${VCLS[v] || 'p-neutral'}">${esc(L(v))}</span>`}${vf ? `<span class="mvbadge" title="Manually verified by ${esc(vf.verified_by || '')} on ${fmtDT(vf.created_at)} IST">✓ Manually verified</span><div class="sub">${esc(vf.verified_by || '')} · ${fmtDT(vf.created_at)}</div>` : ''}<br>${p.provisional ? '<div class="sub" style="margin-top:6px">Provisional - online check running</div>' : c || d ? `<div class="sub" style="margin-top:6px">Audit said ${esc(L(p.verdict))}</div><span class="conf High">Confidence: <i>High</i> (checked by a person)</span>` : `<span class="conf ${confOf(p)}">Confidence: <i>${confOf(p)}</i></span>`}${bothProofs(p) ? '<div class="both">Both proofs found, please review</div>' : ''}${tags ? `<div>${tags}</div>` : ''}${d && !c ? `<div class="corr"><b>Decided: ${esc(L(d.verdict))}</b> by ${esc(d.decided_by)} (${fmtDT(d.created_at)}) <button type="button" class="link" data-hdm="${esc(d.id)}">${openHd.has(d.id) ? 'Read less' : 'Read more'}</button>${openHd.has(d.id) ? `${d.no_reason ? '<br>No reason (monthly error / not an error)' : d.reason ? '<br>' + esc(d.reason) : ''}${decLinks(d)}` : ''}</div>` : ''}${s ? `<div class="sugg">Suggested: <b>${esc(L(s.v))}</b>${shortWhy(s.why) ? ` – ${esc(shortWhy(s.why))}` : ''}${shortWhy(s.why) !== s.why ? `${openSugg.has(p.unitId) ? `<div class="sfull">${esc(s.why)}</div>` : ''} <button type="button" class="link" data-sgm="${esc(p.unitId)}">${openSugg.has(p.unitId) ? 'Read less' : 'Read more'}</button>` : ''}<div class="b"><button class="sm" data-acc="${esc(p.unitId)}" data-v="${esc(s.v)}">Accept</button><button class="sm ghost" data-acc="${esc(p.unitId)}" data-v="${esc(other)}">Change to ${esc(L(other))}</button></div></div>` : ''}${seenNote(p)}${nt ? `<div class="pnote"><b>Note</b> (${esc(nt.actor_email || nt.actor || '')}, ${esc(fmtDT(nt.created_at))}): ${esc(nt.reason)}</div>` : ''}</td>
     <td class="c-rs">${reasonCell(p)}</td>
     <td class="c-dw">${dwCell(p)}</td>
     <td class="c-lk">${linksCell(p)}</td>
-    <td class="nowrap"><div class="pacts">${c ? `<button class="sm ghost" data-uncorr="${esc(c.id)}">Undo</button>` : d ? `<button class="sm ghost" data-undec="${esc(d.id)}">Undo</button>` : `<button class="sm ghost" data-corr="${esc(p.unitId)}" ${p.provisional ? 'disabled title="Wait for the online check"' : ''}>Mark wrong</button>`}${c || d ? `<button class="sm ghost" data-simapply="${esc(p.unitId)}" title="Give the same decision to similar pairs that are not decided yet">Apply to similar pairs</button>${mine ? '' : `<button class="sm ghost" data-disagree="${esc(p.unitId)}" title="Record a different decision (marked as a Conflict for the admin)">I disagree</button>`}` : ''}<button class="sm ghost" data-flag="${esc(p.unitId)}">${fl ? 'Remove flag' : 'Flag for senior'}</button><button class="sm ghost" data-note="${esc(p.unitId)}">${nt ? 'Edit note' : 'Add note'}</button><button class="sm ghost" data-case="${esc(p.unitId)}" title="Add this pair to a folder in the File folder">Add to folder</button></div></td>
+    <td class="nowrap"><div class="pacts">${c ? `<button class="sm ghost" data-uncorr="${esc(c.id)}">Undo</button>` : d ? `<button class="sm ghost" data-undec="${esc(d.id)}">Undo</button>` : `<button class="sm ghost" data-corr="${esc(p.unitId)}" ${p.provisional ? 'disabled title="Wait for the online check"' : ''}>Mark wrong</button>`}${c || d ? `${mine ? '' : `<button class="sm ghost" data-disagree="${esc(p.unitId)}" title="Record a different decision (marked as a Conflict for the admin)">I disagree</button>`}` : ''}<button class="sm ghost" data-flag="${esc(p.unitId)}">${fl ? 'Remove flag' : 'Flag for senior'}</button><button class="sm ghost" data-note="${esc(p.unitId)}">${nt ? 'Edit note' : 'Add note'}</button><button class="sm ghost" data-case="${esc(p.unitId)}" title="Add this pair to a folder in the File folder">Add to folder</button></div></td>
   </tr>${c || d ? '' : photoRow(p)}</tbody>`;
 }
 function setFocus(u, scroll = true, quiet) {
@@ -2015,7 +2033,7 @@ async function correctPairs(list) {
   pushUndo(`Marked wrong: ${todo.length === 1 ? todo[0].unitId : todo.length + ' pairs'} → ${res.v}`, [{ t: 'softdel', table: 'corrections', ids: data.map(d => d.id) }]);
   selRows.clear(); await reloadHuman();
   const sk = list.length - todo.length;
-  toast(`${todo.length} row${todo.length > 1 ? 's' : ''} marked wrong.${sk ? ` ${sk} skipped (already ${res.v}).` : ''}`, todo.length === 1 ? 'Apply to similar pairs' : 'Undo', () => todo.length === 1 ? applySimilar(current.find(p => p.unitId === todo[0].unitId)) : undoRows('corrections', data.map(d => d.id)));
+  toast(`${todo.length} row${todo.length > 1 ? 's' : ''} marked wrong.${sk ? ` ${sk} skipped (already ${res.v}).` : ''}`, 'Undo', () => undoRows('corrections', data.map(d => d.id)));
 }
 async function reloadHuman() { if (!currentJob) return; loadManualReviewers(true).then(() => renderJobs()).catch(() => {}); loadManualReviewers(true).then(() => { renderJobs(); paintRsub(); }).catch(() => {}); corrections = await loadCorrections(currentJob); decisions = await loadDecisions(currentJob); await loadExtras(currentJob); render(); repData = null; if (repTab) showRep(repTab); }
 async function undoRows(table, ids) {
@@ -2082,7 +2100,7 @@ async function saveDecisions(list, v, r, suggested, action) {
 }
 function hwOpts(p) {   // 3+ hotels: the popup asks which hotel(s); ticked hotels in the row are pre-selected (none ticked = all)
   if (!isMulti(p)) return {};
-  const hs = pairHotels(p), t = HSEL.get(p.unitId); return { hotels: hs, pre: t && t.size ? new Set(t) : new Set(hs.map(h => h.key)) };
+  const hs = pairHotels(p); return { hotels: hs, pre: new Set(hs.map(h => h.key)) };
 }
 async function offerRemaining(p, v) {
   const V2 = MODES[modeOf(currentJob)].verdicts, opp = V2.slice(0, 2).find(x => x !== v); if (!opp || !V2.slice(0, 2).includes(v)) return;
@@ -2090,6 +2108,16 @@ async function offerRemaining(p, v) {
   if (!await confirmBox(`Mark the remaining hotels as ${L(opp)}?`, `${rest.map(h => `<b>${esc(h.name)}</b> <span class="sub">(M${esc(h.master)} · ${esc(h.supplier)})</span>`).join('<br>')}<br><br>These hotels have no decision yet. Save them as <b>${esc(L(opp))}</b>?`, `Mark ${rest.length} as ${L(opp)}`, 'Not now')) return;
   const r = { code: 'remaining', reason: `Remaining hotels of this pair: the ${L(v)} applies only to the other hotel(s)`, noReason: false, name: ME ? myName() : (myName() || 'reviewer'), links: [], hotels: rest.map(h => h.key) };
   if (await saveDecisions([p], opp, r, () => (suggOf(p) || {}).v || p.verdict, 'Marked remaining hotels')) { await reloadHuman(); toast(`${rest.length} hotel${rest.length > 1 ? 's' : ''} saved as ${L(opp)}.`); }
+}
+async function submitHotels(p) {
+  if (!p) return; const m = HCHOICE.get(p.unitId) || new Map(), hs = pairHotels(p), editing = HEDIT.has(p.unitId);
+  const todo = [...m.entries()].map(([k, v]) => ({ h: hs.find(x => x.key === k), v, was: (hotelDecOf(p, k) || {}).verdict })).filter(x => x.h && x.v !== x.was);
+  if (!todo.length) { HCHOICE.delete(p.unitId); HEDIT.delete(p.unitId); render(); return; }
+  const list = todo.map((x, i) => `${hs.indexOf(x.h) + 1}. <b>${esc(x.h.name)}</b> <span class="sub">(M${esc(x.h.master)})</span> → <b>${esc(L(x.v))}</b>${x.was ? ` <span class="sub">(was ${esc(L(x.was))})</span>` : ''}`).join('<br>');
+  const r = await reasonDialog(`${editing ? 'Edit decisions' : 'Submit decisions'} - ${p.unitId}`, list + '<br><br>Why?'); if (!r) return;
+  const sv = (suggOf(p) || {}).v || p.verdict, groups = new Map(); todo.forEach(x => { if (!groups.has(x.v)) groups.set(x.v, []); groups.get(x.v).push(x.h.key); });
+  for (const [v, keys] of groups) { if (!await saveDecisions([p], v, { ...r, hotels: keys }, () => sv, editing ? 'Edited hotel decisions' : 'Hotel decisions')) return; }
+  HCHOICE.delete(p.unitId); HEDIT.delete(p.unitId); await reloadHuman(); toast(`${p.unitId}: ${todo.length} hotel decision${todo.length > 1 ? 's' : ''} saved.`);
 }
 async function editHotel(p, key) {   // changes only this hotel; the other hotels of the pair stay as they are
   const h = p && pairHotels(p).find(x => x.key === key); if (!h) return;
@@ -2106,7 +2134,7 @@ async function acceptSuggestion(p, v) {
   const r = await reasonDialog(`${s.v === v ? 'Accept' : 'Change to'} ${L(v)} - ${p.unitId}`, `Suggested decision: <b>${esc(L(s.v))}</b> - ${esc(s.why)}<br>You are saving: <b>${esc(L(v))}</b>. Why?`, hwOpts(p));
   if (!r) return;
   const data = await saveDecisions([p], v, r, () => s.v, s.v === v ? 'Accepted suggestion' : 'Changed suggestion'); if (!data) return;
-  await reloadHuman(); if (r.hotels) { HSEL.delete(p.unitId); await offerRemaining(p, v); } toast(`${p.unitId}: ${L(v)} saved.`, 'Apply to similar pairs', () => applySimilar(p));
+  await reloadHuman(); if (r.hotels) { HSEL.delete(p.unitId); await offerRemaining(p, v); } toast(`${p.unitId}: ${L(v)} saved.`);
 }
 async function disagree(p) {
   const V = MODES[modeOf(currentJob)].verdicts, cur = finalVerdict(p);
