@@ -318,7 +318,7 @@
   .myaccess { margin: 12px 0 16px; padding: 8px 12px; border-radius: 10px; background: rgba(255,255,255,.14); border: 1px solid rgba(255,255,255,.25); color: #fff; font-size: 13px; display: flex; gap: 6px 16px; flex-wrap: wrap; align-items: center; }
   .myaccess.hidden { display: none; } .myaccess b { font-weight: 700; } .myaccess button { margin-left: auto; }
   .htbl td, .htbl th { font-size: 13px; } .hpick { display: flex; gap: 8px; align-items: center; flex-wrap: wrap; margin-bottom: 8px; }
-  body.noperm-sec_dup #mode-dup, body.noperm-sec_rej #mode-rej, body.noperm-sec_dup #nav-dup, body.noperm-sec_rej #nav-rej, body.noperm-upload #nav-upload, body.noperm-reports #nav-reports { display: none !important; }
+  body.noperm-sec_dup #mode-dup, body.noperm-sec_rej #mode-rej, body.noperm-upload #nav-upload, body.noperm-reports #nav-reports { display: none !important; }
   body.noperm-upload .grid-2 > section.card:first-child, body.noperm-upload #actReplace, body.noperm-upload [data-fx="upload"], body.noperm-upload #cdrop, body.noperm-upload [data-fv] { display: none !important; }
   body.noperm-decide .sugg .b, body.noperm-decide [data-acc], body.noperm-decide [data-disagree], body.noperm-decide [data-simapply], body.noperm-decide [data-uncorr], body.noperm-decide [data-undec], body.noperm-decide [data-corr], body.noperm-decide [data-flag], body.noperm-decide [data-note], body.noperm-decide #rowWrong { display: none !important; }
   body.noperm-folder #casesbtn, body.noperm-folder [data-case] { display: none !important; }
@@ -428,6 +428,9 @@ body.mode-rej .uico:hover { border-color: #dc2626; color: #b91c1c; background: #
   body[data-page="reports"] main > [data-page]:not([data-page="reports"]) { display: none !important; }
   body:not([data-page="upload"]) .hero .steps, body:not([data-page="upload"]) #heroText { display: none; }
   body:not([data-page="upload"]) .hero { padding-bottom: 18px; }
+  body[data-page="reports"] .hero .modes { display: none; }
+  .rtask { margin-top: 10px; } .reph { margin: 18px 0 8px; font-size: 15px; }
+  .reppt th.grp { text-align: center; border-left: 1px solid var(--line); } .reppt td.gs, .reppt th.gs { border-left: 1px solid var(--line); }
   .jhead-t { display: flex; align-items: center; gap: 12px; flex-wrap: wrap; }
   .jtype { display: inline-flex; gap: 3px; padding: 3px; background: var(--neutral-bg); border: 1px solid var(--line); border-radius: 10px; flex-wrap: wrap; }
   .jtype button { height: 30px; min-height: 0; padding: 0 12px; border: 0; border-radius: 7px; background: transparent; color: var(--ink-2); font-size: 12.5px; font-weight: 600; box-shadow: none; white-space: nowrap; }
@@ -540,9 +543,6 @@ body.mode-rej .uico:hover { border-color: #dc2626; color: #b91c1c; background: #
   </div>
   <span class="envtag hidden" id="envtag">PREVIEW - separate test data</span>
   <nav class="snav-body">
-    <div class="snav-h">Audit</div>
-    <button type="button" class="ni" id="nav-dup" data-navmode="dup" title="Duplicate and Mapping"><svg class="ic" viewBox="0 0 24 24"><rect x="8" y="8" width="12" height="12" rx="2"/><path d="M16 8V6a2 2 0 0 0-2-2H6a2 2 0 0 0-2 2v8a2 2 0 0 0 2 2h2"/></svg><span class="lb">Duplicate and Mapping</span></button>
-    <button type="button" class="ni" id="nav-rej" data-navmode="rej" title="Rejected and Add New"><svg class="ic" viewBox="0 0 24 24"><path d="M14 3H7a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2V8z"/><path d="M14 3v5h5M12 11v6M9 14h6"/></svg><span class="lb">Rejected and Add New</span></button>
     <div class="snav-h">Workspace</div>
     <button type="button" class="ni" id="nav-upload" data-navgo="upload" title="Upload file"><svg class="ic" viewBox="0 0 24 24"><path d="M12 16V4M7 9l5-5 5 5M5 20h14"/></svg><span class="lb">Upload file</span></button>
     <button type="button" class="ni" id="nav-files" data-navgo="files" title="Files &amp; audit status"><svg class="ic" viewBox="0 0 24 24"><path d="M9 6h11M9 12h11M9 18h11M4.5 6h.01M4.5 12h.01M4.5 18h.01"/></svg><span class="lb">Files &amp; audit status</span></button>
@@ -704,15 +704,18 @@ body.mode-rej .uico:hover { border-color: #dc2626; color: #b91c1c; background: #
     </div>
   </section>
   <section class="card" id="reports" data-page="reports">
-    <div class="card-h"><div><h2>Reports &amp; audit log</h2><p id="repSub">For the selected tab. Dates are audit dates in India time.</p></div>
-      <div class="tabs"><button class="sm" data-rep="sum" aria-pressed="false">Summary by reviewer</button><button class="sm" data-rep="log" aria-pressed="false">Audit log</button><button class="sm" data-rep="learn" aria-pressed="false">Learned corrections</button><button class="sm" data-rep="man" aria-pressed="false">Manually audited</button><button class="sm" id="repXls" title="Download all reports of this tab as an Excel file">Export to Excel</button></div></div>
+    <div class="card-h"><div><h2>Reports &amp; audit log</h2><p id="repSub">Pick a task, or All. Dates are audit dates in India time.</p><div class="jtype rtask" id="rtask" role="group" aria-label="Task"></div></div>
+      <div class="tabs"><button class="sm" data-rep="sum" aria-pressed="false">Summary</button><button class="sm" data-rep="log" aria-pressed="false">Audit log</button><button class="sm" data-rep="learn" aria-pressed="false">Learned corrections</button><button class="sm" data-rep="man" aria-pressed="false">Manually audited</button><button class="sm" id="repXls" title="Download the reports of the selected task as an Excel file">Export to Excel</button></div></div>
     <div class="card-b hidden" id="repBody">
       <div id="repSum">
         <div class="per" id="repPer"></div>
         <div class="filters" style="margin-bottom:12px"><button class="sm ghost" data-range="today">Today</button><button class="sm ghost" data-range="week">This week</button><button class="sm ghost" data-range="month">This month</button><button class="sm ghost" data-range="all">All dates</button>
           <label class="sub">From <input type="date" id="rfrom"></label><label class="sub">To <input type="date" id="rto"></label>
           <label class="sub">Reviewer <select id="rwho" style="height:34px"><option value="">All reviewers</option></select></label></div>
-        <div class="tbl-wrap"><table><thead><tr><th>Reviewer</th><th class="num">Pairs</th><th class="num">Error</th><th class="num">Not an Error</th><th class="num">Manual Check</th><th class="num">Error %</th><th class="num">Quality Score</th></tr></thead><tbody id="repRows"></tbody></table></div>
+        <h3 class="reph">Task-wise</h3>
+        <div class="tbl-wrap"><table><thead><tr><th>Task</th><th class="num">Files</th><th class="num">Pairs</th><th class="num">Error</th><th class="num">Not an Error</th><th class="num">Manual Check</th><th class="num">Error %</th><th class="num">Quality Score</th></tr></thead><tbody id="repTask"></tbody></table></div>
+        <h3 class="reph">Person-wise</h3>
+        <div class="tbl-wrap"><table class="reppt"><thead id="repHead"></thead><tbody id="repRows"></tbody></table></div>
         <div class="sub" style="margin-top:10px" id="repNote"></div>
       </div>
       <div id="repLog" class="hidden"><div class="filters" style="margin-bottom:12px"><input type="text" id="lq" placeholder="Search name, file, reason…"><label class="sub"><input type="checkbox" id="lwrong" checked> Only "Marked wrong"</label></div>
@@ -835,11 +838,10 @@ function applyTheme(t) {
 let DUP_LEGEND = null;
 function setMode(m, opts = {}) {
   MODE = m; const M = MODES[m];
-  document.body.classList.toggle('mode-rej', m === 'rej');
+  paintHero();
   document.querySelectorAll('.modes button').forEach(b => { const on = b.dataset.mode === m; b.classList.toggle('on', on); b.setAttribute('aria-pressed', on ? 'true' : 'false'); });
-  document.querySelectorAll('[data-navmode]').forEach(b => b.classList.toggle('on', b.dataset.navmode === m));
   spReset();
-  $('heroTitle').textContent = M.title; $('heroText').textContent = M.text; $('legendSub').textContent = M.sub;
+  $('heroText').textContent = M.text; $('legendSub').textContent = M.sub;
   if (DUP_LEGEND === null) DUP_LEGEND = $('legendBox').innerHTML;
   $('legendBox').innerHTML = m === 'rej' ? M.legend : DUP_LEGEND;
   const sel = $('ftype'), keep = sel.value;
@@ -851,7 +853,12 @@ function setMode(m, opts = {}) {
   selected.clear(); setMsg('');
   if (currentJob && !inMode(currentJob)) { $('results').classList.add('hidden'); currentJob = null; current = null; }
   if (jobsData.length) renderJobs();
-  if (repTab === 'sum') { repData = null; $('rwho').value = ''; showRep('sum'); }
+}
+// The Reports page covers every task (it has its own task filter), so it hides the section switch and uses the blue look.
+function paintHero() {
+  const rp = document.body.dataset.page === 'reports';
+  document.body.classList.toggle('mode-rej', MODE === 'rej' && !rp);
+  $('heroTitle').textContent = rp ? 'Reports & audit log' : MODES[MODE].title;
 }
 function setMsg(text, kind) { $('msg').textContent = text; $('msg').className = 'msg' + (kind ? ' ' + kind : ''); }
 let ME = null;   // {email, allowed, admin} when signed in
@@ -2257,38 +2264,71 @@ async function downloadExcel(kind, btn) {
 document.querySelectorAll('[data-dlx]').forEach(b => b.onclick = () => downloadExcel(b.dataset.dlx, b));
 
 // ---------- reports ----------
-let repTab = null, repData = null, repMode = null;
+let repTab = null, repData = null;
+// Reports cover the four tasks; the filter picks one or All. Only tasks of the sections the person may see are offered.
+const RTASKS = [['duplicate_review', 'Duplicate Review'], ['rejected_duplicate', 'Rejected Duplicate'], ['manual_mapping', 'Manual Mapping'], ['add_new', 'Add New']];
+let RTASK = (() => { try { return localStorage.getItem('auditRepTask') || ''; } catch (e) { return ''; } })();
+const secOK = t => !MYEFF || !!MYEFF['sec_' + modeOfType(t)];
+const myTasks = () => RTASKS.filter(([t]) => secOK(t));
+const inTask = t => RTASK ? t === RTASK : secOK(t);
+const inTaskJob = t => RTASK ? t === RTASK : (!t || secOK(t));   // rows whose file is unknown show under All only
+const taskName = t => t ? (RTASKS.find(x => x[0] === t) || [, t])[1] : 'All tasks';
+function paintRTask() {
+  const mine = myTasks(); if (RTASK && !mine.some(x => x[0] === RTASK)) RTASK = '';
+  $('rtask').innerHTML = [...mine, ['', 'All']].map(([t, l]) => `<button type="button" data-rt="${t}" aria-pressed="${t === RTASK}">${esc(l)}</button>`).join('');
+  $('rtask').querySelectorAll('[data-rt]').forEach(b => b.onclick = () => {
+    if (b.dataset.rt === RTASK) return; RTASK = b.dataset.rt; try { localStorage.setItem('auditRepTask', RTASK); } catch (e) {}
+    paintRTask(); $('rwho').value = ''; if (repTab) showRep(repTab);
+  });
+}
 const isErr = v => v === 'Error' || v === 'Different', isMan = v => v === 'Needs Manual Check';
 function ranges() {   // calendar days in India time; weeks start on Monday
   const today = ymd(new Date()), d = new Date(today + 'T12:00:00Z'), wd = (d.getUTCDay() + 6) % 7;
   return { today: [today, today], week: [new Date(+d - wd * 864e5).toISOString().slice(0, 10), today], month: [today.slice(0, 8) + '01', today], all: ['', ''] };
 }
 async function loadRep() {
-  const types = MODES[MODE].types, rows = await fetchAll(() => ENVF(sb.from(T('pair_index')).select('job_id,unit_id,verdict,master_key,reviewers,audited_at,file_name').in('file_type', types).eq('provisional', false)).order('audited_at', { ascending: false }).order('job_id').order('unit_id'));
+  const types = myTasks().map(x => x[0]), rows = await fetchAll(() => ENVF(sb.from(T('pair_index')).select('job_id,unit_id,verdict,master_key,reviewers,audited_at,file_name,file_type').in('file_type', types).eq('provisional', false)).order('audited_at', { ascending: false }).order('job_id').order('unit_id'));
   const fix = await finalFixes(null), seen = new Set(), out = [];
   for (const r of rows) {   // the same file uploaded or audited twice counts once (latest audit)
     const k = r.file_name + '|' + (r.master_key || r.job_id + r.unit_id); if (seen.has(k)) continue; seen.add(k);
-    out.push({ file: r.file_name, day: ymd(r.audited_at), v: fix.get(r.job_id + '|' + unitNum(r.unit_id)) || r.verdict, who: r.reviewers && r.reviewers.length ? r.reviewers : ['(no name)'] });
+    out.push({ t: r.file_type, file: r.file_name, day: ymd(r.audited_at), v: fix.get(r.job_id + '|' + unitNum(r.unit_id)) || r.verdict, who: r.reviewers && r.reviewers.length ? r.reviewers : ['(no name)'] });
   }
-  repData = out; repMode = MODE;
+  repData = out;
 }
 function drawRep() {
   const R = ranges(), tally = l => ({ n: l.length, e: l.filter(x => isErr(x.v)).length, m: l.filter(x => isMan(x.v)).length }), inR = (x, a, b) => (!a || x.day >= a) && (!b || x.day <= b);
-  $('repPer').innerHTML = [['Today', 'today'], ['This week', 'week'], ['This month', 'month']].map(([l, k]) => { const t = tally(repData.filter(x => inR(x, ...R[k]))); return `<div><b>${l}</b> <span class="sub">${k === 'today' ? fmtDay(R[k][0]) : fmtDay(R[k][0]) + ' to ' + fmtDay(R[k][1])}</span><div class="n"><span><b style="color:var(--err)">${t.e}</b><span class="sub">Error</span></span><span><b style="color:var(--warn)">${t.m}</b><span class="sub">Manual Check</span></span><span><b>${t.n}</b><span class="sub">pairs</span></span><span><b style="color:var(--ok)">${t.n ? (100 - t.e / t.n * 100).toFixed(1) + '%' : '—'}</b><span class="sub">Quality Score</span></span></div></div>`; }).join('');
-  const a = $('rfrom').value, b = $('rto').value, list = repData.filter(x => inR(x, a, b)), by = new Map();
+  const data = repData.filter(x => inTask(x.t));
+  $('repPer').innerHTML = [['Today', 'today'], ['This week', 'week'], ['This month', 'month']].map(([l, k]) => { const t = tally(data.filter(x => inR(x, ...R[k]))); return `<div><b>${l}</b> <span class="sub">${k === 'today' ? fmtDay(R[k][0]) : fmtDay(R[k][0]) + ' to ' + fmtDay(R[k][1])}</span><div class="n"><span><b style="color:var(--err)">${t.e}</b><span class="sub">Error</span></span><span><b style="color:var(--warn)">${t.m}</b><span class="sub">Manual Check</span></span><span><b>${t.n}</b><span class="sub">pairs</span></span><span><b style="color:var(--ok)">${t.n ? (100 - t.e / t.n * 100).toFixed(1) + '%' : '—'}</b><span class="sub">Quality Score</span></span></div></div>`; }).join('');
+  const a = $('rfrom').value, b = $('rto').value, list = data.filter(x => inR(x, a, b)), by = new Map();
   list.forEach(x => x.who.forEach(w => { if (!by.has(w)) by.set(w, []); by.get(w).push(x); }));
-  const names = [...new Set(repData.flatMap(x => x.who))].sort(), sel = $('rwho'), keep = sel.value;
+  const names = [...new Set(data.flatMap(x => x.who))].sort(), sel = $('rwho'), keep = sel.value;
   sel.innerHTML = '<option value="">All reviewers</option>' + names.map(n => `<option ${n === keep ? 'selected' : ''}>${esc(n)}</option>`).join('');
-  const line = (w, l, bold) => { const t = tally(l), pc = t.n ? (t.e / t.n * 100).toFixed(1) : '0.0', qs = t.n ? (100 - t.e / t.n * 100).toFixed(1) + '%' : '—', B = s => bold ? `<b>${s}</b>` : s; return `<tr><td>${B(esc(w))}</td>${[t.n, t.e, t.n - t.e - t.m, t.m, pc + '%'].map(v => `<td class="num">${B(v)}</td>`).join('')}<td class="num"><b style="color:${!t.n ? 'inherit' : +qs.slice(0, -1) >= 95 ? 'var(--ok)' : +qs.slice(0, -1) >= 90 ? 'var(--warn)' : 'var(--err)'}">${qs}</b></td></tr>`; };
-  const shown = [...by.entries()].filter(([w]) => !sel.value || w === sel.value).sort((x, y) => y[1].length - x[1].length);
-  $('repRows').innerHTML = shown.length ? shown.map(([w, l]) => line(w, l)).join('') + (sel.value ? '' : line('All pairs', list, true)) : '<tr><td colspan="7" class="empty">No audited pairs in this period.</td></tr>';
-  $('repNote').textContent = `Error % = Error ÷ pairs. Quality Score = 100% − Error %. Corrections and accepted suggestions are included. A pair handled by two reviewers counts for both, and once in "All pairs".`;
+  const who = sel.value, mine = who ? list.filter(x => x.who.includes(who)) : list;
+  const qcol = t => { const q = t.n ? 100 - t.e / t.n * 100 : null; return q === null ? 'inherit' : q >= 95 ? 'var(--ok)' : q >= 90 ? 'var(--warn)' : 'var(--err)'; };
+  const qs = t => t.n ? (100 - t.e / t.n * 100).toFixed(1) + '%' : '—', pc = t => (t.n ? (t.e / t.n * 100).toFixed(1) : '0.0') + '%';
+  const B = (s, bold) => bold ? `<b>${s}</b>` : s, Z = (v, bold) => v ? B(v, bold) : `<span class="sub">0</span>`;
+  // task-wise
+  const tasks = RTASK ? myTasks().filter(x => x[0] === RTASK) : myTasks();
+  const tline = (l, rows, bold) => { const t = tally(rows); return `<tr><td>${B(esc(l), bold)}</td>${[new Set(rows.map(x => x.file)).size, t.n, t.e, t.n - t.e - t.m, t.m, pc(t)].map(v => `<td class="num">${B(v, bold)}</td>`).join('')}<td class="num"><b style="color:${qcol(t)}">${qs(t)}</b></td></tr>`; };
+  $('repTask').innerHTML = tasks.map(([t, l]) => tline(l, mine.filter(x => x.t === t))).join('') + (tasks.length > 1 ? tline('All tasks', mine, true) : '');
+  // person-wise: one task = full columns; All = pairs and errors of every task side by side, then the totals
+  const shown = [...by.entries()].filter(([w]) => !who || w === who).sort((x, y) => y[1].length - x[1].length);
+  if (tasks.length === 1) {
+    $('repHead').innerHTML = '<tr><th>Reviewer</th><th class="num">Pairs</th><th class="num">Error</th><th class="num">Not an Error</th><th class="num">Manual Check</th><th class="num">Error %</th><th class="num">Quality Score</th></tr>';
+    const line = (w, l, bold) => { const t = tally(l); return `<tr><td>${B(esc(w), bold)}</td>${[t.n, t.e, t.n - t.e - t.m, t.m, pc(t)].map(v => `<td class="num">${B(v, bold)}</td>`).join('')}<td class="num"><b style="color:${qcol(t)}">${qs(t)}</b></td></tr>`; };
+    $('repRows').innerHTML = shown.length ? shown.map(([w, l]) => line(w, l)).join('') + (who ? '' : line('All pairs', list, true)) : '<tr><td colspan="7" class="empty">No audited pairs in this period.</td></tr>';
+  } else {
+    $('repHead').innerHTML = `<tr><th rowspan="2">Reviewer</th>${tasks.map(([, l]) => `<th colspan="2" class="grp">${esc(l)}</th>`).join('')}<th colspan="4" class="grp">Total</th></tr><tr>${tasks.map(() => '<th class="num gs">Pairs</th><th class="num">Error</th>').join('')}<th class="num gs">Pairs</th><th class="num">Error</th><th class="num">Error %</th><th class="num">Quality Score</th></tr>`;
+    const line = (w, l, bold) => { const t = tally(l); return `<tr><td>${B(esc(w), bold)}</td>${tasks.map(([k]) => { const u = tally(l.filter(x => x.t === k)); return `<td class="num gs">${Z(u.n, bold)}</td><td class="num">${u.e ? `<b style="color:var(--err)">${u.e}</b>` : Z(0)}</td>`; }).join('')}<td class="num gs">${B(t.n, bold)}</td><td class="num">${B(t.e, bold)}</td><td class="num">${B(pc(t), bold)}</td><td class="num"><b style="color:${qcol(t)}">${qs(t)}</b></td></tr>`; };
+    $('repRows').innerHTML = shown.length ? shown.map(([w, l]) => line(w, l)).join('') + (who ? '' : line('All pairs', list, true)) : `<tr><td colspan="${tasks.length * 2 + 5}" class="empty">No audited pairs in this period.</td></tr>`;
+  }
+  $('repNote').textContent = `Error % = Error ÷ pairs. Quality Score = 100% − Error %. Corrections and accepted suggestions are included. A pair handled by two reviewers counts for both, and once in "All pairs" and in the task-wise table.`;
 }
 async function showRep(t) {
   repTab = t; $('repBody').classList.remove('hidden'); $('repSum').classList.toggle('hidden', t !== 'sum'); $('repLog').classList.toggle('hidden', t !== 'log'); $('repLearn').classList.toggle('hidden', t !== 'learn'); $('repMan').classList.toggle('hidden', t !== 'man');
   document.querySelectorAll('[data-rep]').forEach(b => b.setAttribute('aria-pressed', b.dataset.rep === t ? 'true' : 'false'));
   $('repMsg').textContent = 'Loading…'; $('repMsg').className = 'msg';
-  try { if (t === 'sum') { if (!repData || repMode !== MODE) await loadRep(); drawRep(); } else if (t === 'learn') await drawLearn(); else if (t === 'man') await drawMan(); else await drawLog(); $('repMsg').textContent = ''; }
+  try { if (t === 'sum') { if (!repData) await loadRep(); drawRep(); } else if (t === 'learn') await drawLearn(); else if (t === 'man') await drawMan(); else await drawLog(); $('repMsg').textContent = ''; }
   catch (e) { $('repMsg').textContent = explainError(e).join('. '); $('repMsg').className = 'msg bad'; }
 }
 // ---------- manually audited: who verified which pairs (this tab's files) ----------
@@ -2298,7 +2338,7 @@ async function drawMan() {
   const v = await fetchAll(() => sb.from(T('pair_verify')).select('*').is('removed_at', null).order('created_at', { ascending: false }).order('id'));
   const lg = await fetchAll(() => sb.from(T('audit_log')).select('job_id,unit_id,details,created_at').eq('action', 'Pair manually verified (Done)').order('created_at', { ascending: false }).order('id'));
   const det = new Map(); lg.forEach(x => { const k = x.job_id + '|' + x.unit_id; if (!det.has(k)) det.set(k, x.details || {}); });
-  manData = v.filter(x => { const j = jobsById.get(x.job_id); return j && !j.removed_at && modeOfType(j.file_type) === MODE; })
+  manData = v.filter(x => { const j = jobsById.get(x.job_id); return j && !j.removed_at && inTask(j.file_type); })
     .map(x => { const d = det.get(x.job_id + '|' + x.unit_id) || {}; return { id: x.id, job: x.job_id, unit: x.unit_id, file: x.file_name || (jobsById.get(x.job_id) || {}).file_name, who: x.verified_by || x.verified_by_email || 'unknown', at: x.created_at, day: ymd(x.created_at), hotels: d.hotels || '', decision: d.decision || '' }; });
   const people = [...new Set(manData.map(x => x.who))].sort((a, b) => a.localeCompare(b)), keep = $('manp').value;
   $('manp').innerHTML = '<option value="">Everyone</option>' + people.map(w => `<option value="${esc(w)}">${esc(w)}</option>`).join(''); $('manp').value = people.includes(keep) ? keep : '';
@@ -2311,7 +2351,7 @@ function manRowsNow() {
 function paintMan() {
   const sel = $('manp').value, by = new Map();
   manData.forEach(x => { const o = by.get(x.who) || { n: 0, files: new Set(), first: x.at, last: x.at }; o.n++; o.files.add(x.job); if (String(x.at) < String(o.first)) o.first = x.at; if (String(x.at) > String(o.last)) o.last = x.at; by.set(x.who, o); });
-  $('manWho').innerHTML = [...by].sort((a, b) => b[1].n - a[1].n).map(([w, o]) => `<tr class="${sel === w ? 'sel' : ''}" style="cursor:pointer" data-mw="${esc(w)}"><td><b>${esc(w)}</b></td><td class="num">${o.n}</td><td class="num">${o.files.size}</td><td class="nowrap">${fmtDT(o.first)}</td><td class="nowrap">${fmtDT(o.last)}</td></tr>`).join('') || '<tr><td colspan="5" class="empty">No pairs have been manually verified in this tab yet. Tick "Manually verified" on a pair in the results.</td></tr>';
+  $('manWho').innerHTML = [...by].sort((a, b) => b[1].n - a[1].n).map(([w, o]) => `<tr class="${sel === w ? 'sel' : ''}" style="cursor:pointer" data-mw="${esc(w)}"><td><b>${esc(w)}</b></td><td class="num">${o.n}</td><td class="num">${o.files.size}</td><td class="nowrap">${fmtDT(o.first)}</td><td class="nowrap">${fmtDT(o.last)}</td></tr>`).join('') || '<tr><td colspan="5" class="empty">No pairs have been manually verified for this task yet. Tick "Manually verified" on a pair in the results.</td></tr>';
   $('manWho').querySelectorAll('[data-mw]').forEach(r => r.onclick = () => { $('manp').value = $('manp').value === r.dataset.mw ? '' : r.dataset.mw; paintMan(); });
   const l = manRowsNow();
   $('manRows').innerHTML = l.map(x => `<tr><td class="nowrap">${fmtDT(x.at)}</td><td>${esc(x.who)}</td><td>${esc(x.file || '')}<div class="sub">${esc(x.unit)}</div></td><td>${esc(x.hotels)}</td><td>${x.decision ? esc(L(x.decision)) : '—'}</td><td><button class="sm ghost" data-mo="${esc(x.id)}">Open pair</button></td></tr>`).join('') || '<tr><td colspan="6" class="empty">No records match.</td></tr>';
@@ -2320,7 +2360,7 @@ function paintMan() {
 ['manq', 'manp', 'manf', 'mant'].forEach(id => $(id).addEventListener(id === 'manq' ? 'input' : 'change', () => paintMan()));
 $('manxls').onclick = () => { const l = manRowsNow(); const wb = XLSX.utils.book_new();
   XLSX.utils.book_append_sheet(wb, XLSX.utils.aoa_to_sheet([['Verified (IST)', 'Manually audited by', 'File', 'Pair', 'Hotels', 'Decision when verified'], ...l.map(x => [fmtDT(x.at), x.who, x.file || '', x.unit, x.hotels, x.decision ? L(x.decision) : ''])]), 'Manually audited');
-  XLSX.writeFile(wb, `Manually audited - ${MODE === 'dup' ? 'Duplicate and Mapping' : 'Rejected and Add New'} - ${ymd(new Date())}.xlsx`, { compression: true }); logAct('Manually audited list downloaded', { details: { rows: l.length } }); };
+  XLSX.writeFile(wb, `Manually audited - ${taskName(RTASK)} - ${ymd(new Date())}.xlsx`, { compression: true }); logAct('Manually audited list downloaded', { details: { rows: l.length } }); };
 // ---------- learned corrections: list, edit, delete ----------
 let learnData = [];
 async function drawLearn() {
@@ -2328,13 +2368,14 @@ async function drawLearn() {
   const c = await fetchAll(() => sb.from(T('corrections')).select('*').is('removed_at', null).order('created_at', { ascending: false }).order('id'));
   const d = await fetchAll(() => sb.from(T('pair_decisions')).select('*').is('removed_at', null).order('created_at', { ascending: false }).order('id'));
   const live = x => { const j = jobsById.get(x.job_id); return !j || ENV !== 'live' || j.env === 'live'; };
-  learnData = [...c.filter(live).map(x => ({ table: 'corrections', id: x.id, at: x.created_at, who: x.corrected_by, file: x.file_name, unit: x.unit_id, hotels: (x.hotel_names || []).join(' / '), from: x.original_verdict, to: x.corrected_verdict, reason: x.reason, edited: x.edited_at && `${x.edited_by} ${fmtDT(x.edited_at)}`, mode: modeOf(jobsById.get(x.job_id)) })),
-    ...d.filter(live).filter(x => x.no_reason || (x.suggested_verdict && x.verdict !== x.suggested_verdict)).map(x => ({ table: 'pair_decisions', id: x.id, at: x.created_at, who: x.decided_by, file: x.file_name || (jobsById.get(x.job_id) || {}).file_name, unit: x.unit_id, hotels: (x.hotel_names || []).join(' / '), from: x.suggested_verdict, to: x.verdict, reason: x.no_reason ? 'No reason (monthly error / not an error)' : x.reason, edited: x.edited_at && `${x.edited_by} ${fmtDT(x.edited_at)}`, mode: modeOf(jobsById.get(x.job_id)), noMasters: !x.masters }))]
+  learnData = [...c.filter(live).map(x => ({ table: 'corrections', id: x.id, at: x.created_at, who: x.corrected_by, file: x.file_name, unit: x.unit_id, hotels: (x.hotel_names || []).join(' / '), from: x.original_verdict, to: x.corrected_verdict, reason: x.reason, edited: x.edited_at && `${x.edited_by} ${fmtDT(x.edited_at)}`, mode: modeOf(jobsById.get(x.job_id)), t: (jobsById.get(x.job_id) || {}).file_type })),
+    ...d.filter(live).filter(x => x.no_reason || (x.suggested_verdict && x.verdict !== x.suggested_verdict)).map(x => ({ table: 'pair_decisions', id: x.id, at: x.created_at, who: x.decided_by, file: x.file_name || (jobsById.get(x.job_id) || {}).file_name, unit: x.unit_id, hotels: (x.hotel_names || []).join(' / '), from: x.suggested_verdict, to: x.verdict, reason: x.no_reason ? 'No reason (monthly error / not an error)' : x.reason, edited: x.edited_at && `${x.edited_by} ${fmtDT(x.edited_at)}`, mode: modeOf(jobsById.get(x.job_id)), t: (jobsById.get(x.job_id) || {}).file_type, noMasters: !x.masters }))]
     .sort((a, b) => +ts(b.at) - +ts(a.at));
   paintLearn();
 }
+const learnRowsNow = () => learnData.filter(x => inTaskJob(x.t));
 function paintLearn() {
-  const q = $('learnq').value.trim().toLowerCase(), l = learnData.filter(x => !q || JSON.stringify(x).toLowerCase().includes(q));
+  const q = $('learnq').value.trim().toLowerCase(), l = learnRowsNow().filter(x => !q || JSON.stringify(x).toLowerCase().includes(q));
   $('learnRows').innerHTML = l.map((x, i) => `<tr><td class="nowrap">${fmtDT(x.at)}</td><td>${esc(x.who || '')}</td><td>${esc(x.file || '')} · <b>${esc(x.unit || '')}</b></td><td>${esc(x.hotels)}${x.noMasters ? '<div class="sub">older decision: used for this file only</div>' : ''}</td><td>${esc(L(x.from) || '?')} → <b>${esc(L(x.to))}</b></td><td>${esc(x.reason || '')}${x.edited ? `<div class="sub">edited by ${esc(x.edited)}</div>` : ''}</td><td class="nowrap"><button class="sm ghost" data-le="${learnData.indexOf(x)}">Edit</button> <button class="sm danger" data-ld="${learnData.indexOf(x)}">Delete</button></td></tr>`).join('') || '<tr><td colspan="7" class="empty">Nothing learned yet.</td></tr>';
   $('learnRows').querySelectorAll('[data-le]').forEach(b => b.onclick = () => editLearn(learnData[+b.dataset.le]));
   $('learnRows').querySelectorAll('[data-ld]').forEach(b => b.onclick = () => deleteLearn(learnData[+b.dataset.ld]));
@@ -2366,20 +2407,24 @@ async function deleteLearn(x) {
 $('repXls').onclick = async () => {
   const b = $('repXls'), lab = b.textContent; b.disabled = true; b.textContent = 'Preparing Excel…';
   try {
-    if (!repData || repMode !== MODE) await loadRep();
+    if (!repData) await loadRep();
+    const data = repData.filter(x => inTask(x.t)), tasks = RTASK ? myTasks().filter(x => x[0] === RTASK) : myTasks();
     const R = ranges(), a = $('rfrom').value, z = $('rto').value, who = $('rwho').value, inR = (x, f, t) => (!f || x.day >= f) && (!t || x.day <= t);
     const E = ['Error', 'Not an Error'];
     const head = ['Pairs', E[0], E[1], 'Manual Check', 'Error %', 'Quality Score'];
     const row = l => { const n = l.length, e = l.filter(x => isErr(x.v)).length, m = l.filter(x => isMan(x.v)).length; return [n, e, n - e - m, m, n ? +(e / n * 100).toFixed(1) : 0, n ? +(100 - e / n * 100).toFixed(1) : null]; };
     const pct = ws => { const r = XLSX.utils.decode_range(ws['!ref']); for (let R0 = r.s.r; R0 <= r.e.r; R0++) for (let C = r.s.c; C <= r.e.c; C++) { const c = ws[XLSX.utils.encode_cell({ r: R0, c: C })]; if (c && c.t === 'n' && ws.__pct && ws.__pct.includes(C)) c.z = '0.0"%"'; } };
     const sheet = (aoa, widths, pcols) => { const ws = XLSX.utils.aoa_to_sheet(aoa); ws['!cols'] = widths.map(w => ({ wch: w })); ws.__pct = pcols || []; pct(ws); delete ws.__pct; return ws; };
-    const tabName = MODES[MODE].title, gen = `Generated ${fmtDT(new Date())} IST`, rangeTxt = `Dates: ${a ? fmtDay(a) : 'start'} to ${z ? fmtDay(z) : 'today'}${who ? ' · Reviewer: ' + who : ''}`;
-    const list = repData.filter(x => inR(x, a, z)), by = new Map();
+    const tabName = taskName(RTASK), gen = `Generated ${fmtDT(new Date())} IST`, rangeTxt = `Dates: ${a ? fmtDay(a) : 'start'} to ${z ? fmtDay(z) : 'today'}${who ? ' · Reviewer: ' + who : ''}`;
+    const list = data.filter(x => inR(x, a, z)), by = new Map();
     list.forEach(x => x.who.forEach(w => { if (!by.has(w)) by.set(w, []); by.get(w).push(x); }));
     const revs = [...by.entries()].filter(([w]) => !who || w === who).sort((x, y) => y[1].length - x[1].length);
     const wb = XLSX.utils.book_new();
     XLSX.utils.book_append_sheet(wb, sheet([[tabName + ' - Summary by reviewer'], [rangeTxt], [gen], [], ['Reviewer', ...head], ...revs.map(([w, l]) => [w, ...row(l)]), ...(who ? [] : [['All pairs', ...row(list)]]), [], ['Error % = Error ÷ pairs. Quality Score = 100% − Error %. A pair handled by two reviewers counts for both, and once in "All pairs".']], [28, 10, 12, 14, 14, 10, 14], [5, 6]), 'Summary by reviewer');
-    XLSX.utils.book_append_sheet(wb, sheet([[tabName + ' - Today / week / month'], [gen], [], ['Period', 'From', 'To', ...head], ...[['Today', 'today'], ['This week', 'week'], ['This month', 'month']].map(([l, k]) => [l, fmtDay(R[k][0]), fmtDay(R[k][1]), ...row(repData.filter(x => inR(x, ...R[k])))])], [14, 12, 12, 10, 12, 14, 14, 10, 14], [7, 8]), 'Periods');
+    const mineL = who ? list.filter(x => x.who.includes(who)) : list;
+    XLSX.utils.book_append_sheet(wb, sheet([[tabName + ' - Task-wise'], [rangeTxt], [gen], [], ['Task', 'Files', ...head], ...tasks.map(([t, l]) => { const r = mineL.filter(x => x.t === t); return [l, new Set(r.map(x => x.file)).size, ...row(r)]; }), ...(tasks.length > 1 ? [['All tasks', new Set(mineL.map(x => x.file)).size, ...row(mineL)]] : [])], [22, 8, 10, 12, 14, 14, 10, 14], [6, 7]), 'Task-wise');
+    if (tasks.length > 1) XLSX.utils.book_append_sheet(wb, sheet([[tabName + ' - Person-wise by task'], [rangeTxt], [gen], [], ['Reviewer', ...tasks.flatMap(([, l]) => [l + ' pairs', l + ' errors']), 'Total pairs', 'Total errors', 'Error %', 'Quality Score'], ...revs.map(([w, l]) => { const r = row(l); return [w, ...tasks.flatMap(([t]) => { const u = row(l.filter(x => x.t === t)); return [u[0], u[1]]; }), r[0], r[1], r[4], r[5]]; })], [28, ...tasks.flatMap(() => [12, 12]), 12, 12, 10, 14], [tasks.length * 2 + 3, tasks.length * 2 + 4]), 'Person-wise by task');
+    XLSX.utils.book_append_sheet(wb, sheet([[tabName + ' - Today / week / month'], [gen], [], ['Period', 'From', 'To', ...head], ...[['Today', 'today'], ['This week', 'week'], ['This month', 'month']].map(([l, k]) => [l, fmtDay(R[k][0]), fmtDay(R[k][1]), ...row(data.filter(x => inR(x, ...R[k])))])], [14, 12, 12, 10, 12, 14, 14, 10, 14], [7, 8]), 'Periods');
     const days = [...new Set(list.map(x => x.day))].sort().reverse();
     XLSX.utils.book_append_sheet(wb, sheet([[tabName + ' - Day-wise'], [rangeTxt], [], ['Date', ...head], ...days.map(d => [fmtDay(d), ...row(list.filter(x => x.day === d && (!who || x.who.includes(who))))])], [12, 10, 12, 14, 14, 10, 14], [5, 6]), 'Day-wise');
     const wk = d => { const t = new Date(d + 'T12:00:00Z'), w = (t.getUTCDay() + 6) % 7; return new Date(+t - w * 864e5).toISOString().slice(0, 10); };
@@ -2391,12 +2436,12 @@ $('repXls').onclick = async () => {
     const reviewerDays = []; revs.forEach(([w, l]) => [...new Set(l.map(x => x.day))].sort().reverse().forEach(d => reviewerDays.push([w, fmtDay(d), ...row(l.filter(x => x.day === d))])));
     XLSX.utils.book_append_sheet(wb, sheet([[tabName + ' - Reviewer by day'], [rangeTxt], [], ['Reviewer', 'Date', ...head], ...reviewerDays], [28, 12, 10, 12, 14, 14, 10, 14], [6, 7]), 'Reviewer by day');
     const lg = await fetchAll(() => sb.from(T('audit_log')).select('*').order('created_at', { ascending: false }).order('id'));
-    const inRT = x => { const d = ymd(x.created_at); return (!a || d >= a) && (!z || d <= z); };
+    const ty = logTypeOf(), inRT = x => { const d = ymd(x.created_at); return (!a || d >= a) && (!z || d <= z) && inTaskJob(ty(x)); };
     XLSX.utils.book_append_sheet(wb, sheet([['Audit log'], [rangeTxt], [], ['When (IST)', 'Who', 'Action', 'From', 'To', 'File', 'Pair', 'Hotels', 'Reason'], ...lg.filter(inRT).map(x => { const d = x.details || {}; return [fmtDT(x.created_at), x.actor_email || x.actor || '', x.action, L(d.from || d.suggested || ''), L(d.to || ''), x.file_name || '', x.unit_id || '', d.hotels || '', x.reason || '']; })], [17, 26, 24, 16, 16, 40, 8, 40, 50]), 'Audit log');
     await drawLearn();
-    XLSX.utils.book_append_sheet(wb, sheet([['Learned corrections'], [gen], [], ['When (IST)', 'Who', 'File', 'Pair', 'Hotels', 'From', 'To', 'Reason', 'Edited'], ...learnData.map(x => [fmtDT(x.at), x.who || '', x.file || '', x.unit || '', x.hotels || '', L(x.from) || '', L(x.to) || '', x.reason || '', x.edited || ''])], [17, 22, 40, 8, 44, 16, 16, 50, 26]), 'Learned corrections');
-    XLSX.writeFile(wb, `Hotel Mapping Audit - ${MODE === 'dup' ? 'Duplicate and Mapping' : 'Rejected and Add New'} - Reports ${fmtDay(ymd(new Date()))}.xlsx`, { compression: true });
-    await logAct('Reports exported', { details: { tab: MODE, from: a || null, to: z || null, reviewer: who || null } });
+    XLSX.utils.book_append_sheet(wb, sheet([['Learned corrections'], [gen], [], ['When (IST)', 'Who', 'File', 'Pair', 'Hotels', 'From', 'To', 'Reason', 'Edited'], ...learnRowsNow().map(x => [fmtDT(x.at), x.who || '', x.file || '', x.unit || '', x.hotels || '', L(x.from) || '', L(x.to) || '', x.reason || '', x.edited || ''])], [17, 22, 40, 8, 44, 16, 16, 50, 26]), 'Learned corrections');
+    XLSX.writeFile(wb, `Hotel Mapping Audit - ${tabName} - Reports ${fmtDay(ymd(new Date()))}.xlsx`, { compression: true });
+    await logAct('Reports exported', { details: { task: RTASK || 'all', from: a || null, to: z || null, reviewer: who || null } });
   } catch (e) { alert('Could not build the Excel file: ' + (e.message || e)); }
   b.disabled = false; b.textContent = lab;
 };
@@ -2405,9 +2450,10 @@ async function drawLog() {
   const { data, error } = await sb.from(T('audit_log')).select('*').order('created_at', { ascending: false }).limit(1000); if (error) throw error;
   logData = data; paintLog();
 }
+const logTypeOf = () => { const m = new Map(jobsData.map(j => [j.id, j.file_type])); return x => m.get(x.job_id); };
 function paintLog() {
-  const q = $('lq').value.trim().toLowerCase(), w = $('lwrong').checked;
-  const l = logData.filter(x => (!w || /marked wrong/i.test(x.action)) && (!q || JSON.stringify(x).toLowerCase().includes(q))).slice(0, 300);
+  const q = $('lq').value.trim().toLowerCase(), w = $('lwrong').checked, ty = logTypeOf();
+  const l = logData.filter(x => inTaskJob(ty(x)) && (!w || /marked wrong/i.test(x.action)) && (!q || JSON.stringify(x).toLowerCase().includes(q))).slice(0, 300);
   $('logRows').innerHTML = l.map(x => { const d = x.details || {}; return `<tr><td class="nowrap">${fmtDT(x.created_at)}</td><td>${esc(x.actor_email || x.actor)}</td><td>${esc(x.action)}${d.to ? `<div class="sub">${esc(L(d.from || d.suggested || ''))} → ${esc(L(d.to))}</div>` : ''}</td><td>${esc(x.file_name || '')}${x.unit_id ? ` · <b>${esc(x.unit_id)}</b>` : ''}${d.hotels ? `<div class="sub">${esc(d.hotels)}</div>` : ''}</td><td>${esc(x.reason || '')}</td></tr>`; }).join('') || '<tr><td colspan="5" class="empty">No entries yet. Entries are recorded from this version on.</td></tr>';
 }
 ['lq', 'lwrong'].forEach(i => $(i).addEventListener('input', paintLog));
@@ -2430,14 +2476,13 @@ const closeMobileNav = () => document.body.classList.remove('nav-mopen');
 document.querySelectorAll('[data-navtoggle]').forEach(b => b.onclick = () => isPhone() ? document.body.classList.toggle('nav-mopen') : setNav(!document.body.classList.contains('nav-open')));
 $('snavback').onclick = closeMobileNav;
 (() => { let v = null; try { v = localStorage.getItem('auditNav'); } catch (e) {} setNav(v === null ? window.innerWidth >= 1280 : v === '1'); })();
-document.querySelectorAll('[data-navmode]').forEach(b => b.onclick = () => { if (b.dataset.navmode !== MODE) setMode(b.dataset.navmode); if (document.body.classList.contains('cases-open')) closeCases(); window.scrollTo({ top: 0, behavior: 'smooth' }); });
 // Pages: 'upload' (first page), 'files', 'reports'. The page is kept in the address (?page=files) so Back/Forward and links work.
 const PAGES = ['upload', 'files', 'reports'];
 function showPage(pg, o = {}) {
   if (!PAGES.includes(pg)) pg = 'upload';
   if (document.body.classList.contains('cases-open')) closeCases();
   const same = document.body.dataset.page === pg;
-  document.body.dataset.page = pg;
+  document.body.dataset.page = pg; paintHero();
   document.querySelectorAll('[data-navgo]').forEach(b => { b.classList.toggle('on', b.dataset.navgo === pg); b.setAttribute('aria-current', b.dataset.navgo === pg ? 'page' : 'false'); });
   if (!o.fromHistory) {
     try { const u = new URL(location.href); if (pg === 'upload') u.searchParams.delete('page'); else u.searchParams.set('page', pg); if (u.href !== location.href) history[same || o.replace ? 'replaceState' : 'pushState']({ page: pg }, '', u.href); } catch (e) {}
@@ -3276,6 +3321,7 @@ const PERM_SHORT = { upload: 'upload files', decide: 'make decisions', folder: '
 const ALL_ON = Object.fromEntries(PERM_KEYS.map(([k]) => [k, true]));
 const PERM_DEFAULT = { admin: ALL_ON, reviewer: ALL_ON, user: { ...ALL_ON, upload: false, decide: false, folder: false, reaudit: false } };
 let PERMS_OF = new Map(), MYPERM = null, MYEFF = null;
+paintRTask();
 const permsFor = (role, own) => ({ ...(PERM_DEFAULT[role] || PERM_DEFAULT.reviewer), ...(role === 'admin' ? {} : own || {}) });
 const roleName = r => r === 'admin' ? 'Admin' : r === 'user' ? 'User' : 'Reviewer';
 async function applyPerms() {
@@ -3286,6 +3332,7 @@ async function applyPerms() {
   } else MYPERM = null;
   MYEFF = ME ? eff : null;
   PERM_KEYS.forEach(([k]) => document.body.classList.toggle('noperm-' + k, !eff[k]));
+  paintRTask(); repData = null; if (repTab) showRep(repTab);
   if (!eff['sec_' + MODE]) { const other = MODE === 'dup' ? 'rej' : 'dup'; if (eff['sec_' + other]) setMode(other); }
   paintMyAccess();
 }
