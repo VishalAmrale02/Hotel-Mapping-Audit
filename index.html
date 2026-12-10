@@ -118,6 +118,18 @@
   .filters { display: flex; gap: 10px; align-items: center; flex-wrap: wrap; }
   .filters input[type=text] { width: 220px; height: 34px; } .filters input[type=date] { height: 34px; }
   .moreline { padding: 12px 22px; border-top: 1px solid var(--line-2); display: flex; justify-content: center; }
+  .pager { padding: 12px 22px; border-top: 1px solid var(--line-2); display: grid; grid-template-columns: 1fr auto 1fr; align-items: center; gap: 10px; }
+  .pager.hidden { display: none; }
+  .pgsize select { height: 32px; min-height: 0; padding: 0 8px; margin-left: 6px; width: auto; }
+  .pgnav { display: flex; align-items: center; gap: 6px; flex-wrap: wrap; justify-content: center; }
+  .pgnums { display: inline-flex; gap: 4px; flex-wrap: wrap; }
+  .pgnums button { min-width: 34px; height: 32px; min-height: 0; padding: 0 8px; border-radius: 8px; border: 1px solid var(--line); background: var(--card); color: var(--ink-2); font-weight: 600; box-shadow: none; }
+  .pgnums button:hover { border-color: var(--blue-300, #93c5fd); color: var(--ink); }
+  .pgnums button[aria-current="page"] { background: var(--blue-700); border-color: var(--blue-700); color: #fff; }
+  body.mode-rej .pgnums button[aria-current="page"] { background: #b91c1c; border-color: #b91c1c; }
+  .pgnums .gap { align-self: center; padding: 0 2px; color: var(--muted); }
+  .pginfo { justify-self: end; }
+  @media (max-width: 720px) { .pager { grid-template-columns: 1fr; justify-items: center; } .pginfo { justify-self: center; } }
   .stats { display: grid; grid-template-columns: repeat(auto-fill, minmax(140px, 1fr)); gap: 12px; }
   .stat { text-align: left; border: 1px solid var(--line); border-radius: 12px; padding: 12px 14px; cursor: pointer; background: #fff; transition: .15s; border-top: 4px solid var(--c, #94a3b8); font: inherit; color: inherit; height: auto; display: block; }
   .stat:hover { box-shadow: var(--shadow); background: #fff; }
@@ -650,7 +662,11 @@ body.mode-rej .uico:hover { border-color: #dc2626; color: #b91c1c; background: #
         <tbody id="jobs"><tr><td colspan="8" class="empty">Loading…</td></tr></tbody>
       </table>
     </div>
-    <div class="moreline hidden" id="moreline"><button class="ghost sm" id="showall"></button></div>
+    <div class="pager hidden" id="pager">
+      <label class="sub pgsize">Files per page <select id="psize"><option>5</option><option selected>10</option><option>20</option><option>50</option><option>100</option></select></label>
+      <nav class="pgnav" aria-label="Pages"><button type="button" class="ghost sm" id="pprev">‹ Previous</button><span class="pgnums" id="pnums"></span><button type="button" class="ghost sm" id="pnext">Next ›</button></nav>
+      <span class="sub pginfo" id="pinfo"></span>
+    </div>
     <div class="archive hidden" id="archiveBox"><div class="moreline" style="border-top:0"><button class="ghost sm" id="archToggle"></button></div>
       <div class="card-b hidden" id="archBody"><div class="sub" id="archNote" style="margin-bottom:8px"></div><div class="tbl-wrap"><table><thead><tr><th style="width:34px"></th><th>File</th><th>Type</th><th>File upload date</th><th>Manually reviewed</th><th>Status</th><th>Result</th><th></th></tr></thead><tbody id="archRows"></tbody></table></div></div></div>
     <div class="card-b hidden" id="removedBox" style="border-top:1px solid var(--line-2)">
@@ -1138,7 +1154,10 @@ $('upload').onclick = async () => {
 };
 
 // ---------- jobs list ----------
-let jobsData = [], showAll = false, timer = null; const selected = new Set();
+let jobsData = [], timer = null; const selected = new Set();
+// Files list pages: JPAGE (1-based), JPSIZE files per page (remembered on this device). Going back to page 1 when the filters change.
+let JPAGE = 1, JPSIZE = 10, JPKEY = '';
+try { const v = +localStorage.getItem('auditPageSize'); if ([5, 10, 20, 50, 100].includes(v)) JPSIZE = v; } catch (e) {}
 function minutesLeft(j) {
   const total = j.pairs_total || 0, done = Math.min(j.progress_done || 0, total);
   if (j.status === 'processing' && j.started_at && done > 0) {
@@ -1329,11 +1348,13 @@ function renderJobs() {
   $('archNote').textContent = `Files older than ${Number(SETTINGS.archive_days) || 30} days move here automatically. Their results still count in Reports.`;
   $('archRows').innerHTML = showArch ? arch.map(jobRow).join('') : '';
   const filtering = q || from || to;
-  const list = showAll || filtering ? filtered : filtered.slice(0, 5);
-  $('jobsSub').textContent = filtering ? `${filtered.length} file(s) match` : (showAll ? `All ${live.length} ${typeName}files, most recent first` : `Latest ${Math.min(5, live.length)} of ${live.length} ${typeName}files`);
+  const key = [MODE, JTYPE[MODE], JREV, q, from, to].join('|'); if (key !== JPKEY) { JPKEY = key; JPAGE = 1; }
+  const pages = Math.max(1, Math.ceil(filtered.length / JPSIZE)); JPAGE = Math.min(Math.max(1, JPAGE), pages);
+  const first = (JPAGE - 1) * JPSIZE, list = filtered.slice(first, first + JPSIZE);
+  const range = filtered.length ? `${first + 1}-${first + list.length} of ${filtered.length}` : '0';
+  $('jobsSub').textContent = filtering ? `${filtered.length} file(s) match${pages > 1 ? ` · showing ${first + 1}-${first + list.length}` : ''}` : `${pages > 1 ? `Showing ${range}` : `${live.length}`} ${typeName}files, most recent first`;
   $('jobs').innerHTML = list.length ? list.map(jobRow).join('') : `<tr><td colspan="8" class="empty">${live.length ? 'No files match.' : liveAll.length ? `No ${typeName}files${JREV ? '' : ' yet'}. Pick another ${JREV ? 'filter' : 'type'} above to see the others.` : (MODE === 'rej' ? 'No Rejected Duplicate or Add New files uploaded yet.' : "No files uploaded yet. Upload today's report above to get started.")}</td></tr>`;
-  $('moreline').classList.toggle('hidden', filtering || live.length <= 5);
-  $('showall').textContent = showAll ? 'Hide older files' : `Show all (${live.length})`;
+  paintPager(pages, filtered.length, range);
   const cutoff = Date.now() - 24 * 3600 * 1000;
   const removed = jobsData.filter(j => j.removed_at && inMode(j) && inType(j) && ts(j.removed_at).getTime() > cutoff);
   $('removedBox').classList.toggle('hidden', !removed.length);
@@ -1348,7 +1369,22 @@ function renderJobs() {
   document.querySelectorAll('[data-restore]').forEach(b => b.onclick = () => restoreJob(jobsData.find(j => j.id === b.dataset.restore)));
   document.querySelectorAll('[data-retry]').forEach(b => b.onclick = () => retryJob(jobsData.find(j => j.id === b.dataset.retry)));
 }
-$('showall').onclick = () => { showAll = !showAll; renderJobs(); };
+function paintPager(pages, total, range) {
+  $('pager').classList.toggle('hidden', total <= 5);
+  $('psize').value = String(JPSIZE);
+  $('pprev').disabled = JPAGE <= 1; $('pnext').disabled = JPAGE >= pages;
+  const nums = pages <= 7 ? [...Array(pages).keys()].map(i => i + 1)
+    : [...new Set([1, 2, JPAGE - 1, JPAGE, JPAGE + 1, pages - 1, pages].filter(n => n >= 1 && n <= pages))].sort((a, b) => a - b);
+  let html = '', prev = 0;
+  for (const n of nums) { if (n - prev > 1) html += '<span class="gap">…</span>'; html += `<button type="button" data-pg="${n}"${n === JPAGE ? ' aria-current="page"' : ''} aria-label="Page ${n}">${n}</button>`; prev = n; }
+  $('pnums').innerHTML = html;
+  $('pinfo').textContent = `Page ${JPAGE} of ${pages} · ${range}`;
+}
+function goPage(n) { JPAGE = n; selected.clear(); renderJobs(); const c = $('filescard'); if (c.getBoundingClientRect().top < 0) c.scrollIntoView({ block: 'start', behavior: 'smooth' }); }
+$('pnums').addEventListener('click', e => { const b = e.target.closest('[data-pg]'); if (b) goPage(+b.dataset.pg); });
+$('pprev').onclick = () => goPage(JPAGE - 1);
+$('pnext').onclick = () => goPage(JPAGE + 1);
+$('psize').onchange = () => { const first = (JPAGE - 1) * JPSIZE; JPSIZE = +$('psize').value || 10; JPAGE = Math.floor(first / JPSIZE) + 1; try { localStorage.setItem('auditPageSize', JPSIZE); } catch (e) {} selected.clear(); renderJobs(); };
 $('archToggle').onclick = () => { showArch = !showArch; renderJobs(); };
 function renderOverall(live) {
   const recent = live.filter(j => ['queued', 'uploaded', 'processing'].includes(j.status) || (j.status === 'done' && j.processed_at && Date.now() - ts(j.processed_at).getTime() < 12 * 3600e3));
