@@ -159,6 +159,9 @@
   .reason { max-width: 380px; color: var(--ink-2); }
   .detail { margin-top: 8px; padding: 10px 12px; background: #f8fafc; border: 1px solid var(--line-2); border-radius: 9px; font-size: 12.5px; }
   .simflag { margin-top: 6px; padding: 8px 10px; border-radius: 9px; background: #fff7ed; border: 1px solid #fed7aa; font-size: 12px; color: #9a3412; }
+  .rlinks { display: grid; gap: 5px; margin-top: 6px; } .rlink { display: flex; gap: 6px; align-items: center; } .rlink input { flex: 1; min-width: 0; }
+  .rlink .rx { border: 1px solid var(--line); background: #fff; color: #b42318; border-radius: 7px; width: 30px; height: 30px; cursor: pointer; font-size: 16px; line-height: 1; }
+  .declinks { margin-top: 4px; display: flex; flex-wrap: wrap; gap: 4px 10px; } .declinks a { color: #1d4ed8; font-weight: 600; text-decoration: none; } .declinks a:hover { text-decoration: underline; }
   .corr { margin-top: 6px; font-size: 12px; padding: 8px 10px; border-radius: 9px; background: #eef4ff; border: 1px solid #c7d7fe; color: #1e3a8a; }
   .hidden { display: none !important; }
   footer { color: var(--muted); font-size: 12.5px; padding: 0 0 36px; }
@@ -1900,7 +1903,7 @@ function pairBlock(p, i) {
     <td><input type="checkbox" class="rowchk" data-rsel="${esc(p.unitId)}" ${selRows.has(p.unitId) ? 'checked' : ''} ${p.provisional ? 'disabled' : ''} aria-label="Select ${esc(p.unitId)}"></td>
     <td><div class="pair">Pair ${p.pairNo || i + 1}</div><div class="sub">${esc(p.unitId)}</div><div class="sub">Masters ${esc((p.masters || []).join(' / '))}</div><div class="sub">Excel rows ${esc((p.excelRows || []).join(', '))}</div><div class="sub">${esc((p.reviewers || []).join(', '))}</div>${pairFolders(p).length ? `<div class="sub">📁 ${esc(pairFolders(p).map(folderPath).join(', '))}</div>` : ''}</td>
     <td class="names">${hotelCell(p)}</td>
-    <td><span class="pill ${VCLS[v] || 'p-neutral'}">${esc(L(v))}</span>${vf ? `<br><span class="donetag" title="Manually verified">✓ Done <span class="sub">· ${esc(vf.verified_by || '')} ${fmtDT(vf.created_at)}</span></span>` : ''}<br>${p.provisional ? '<div class="sub" style="margin-top:6px">Provisional - online check running</div>' : c || d ? `<div class="sub" style="margin-top:6px">Audit said ${esc(L(p.verdict))}</div><span class="conf High">Confidence: <i>High</i> (checked by a person)</span>` : `<span class="conf ${confOf(p)}">Confidence: <i>${confOf(p)}</i></span>`}${bothProofs(p) ? '<div class="both">Both proofs found, please review</div>' : ''}${tags ? `<div>${tags}</div>` : ''}${d && !c ? `<div class="corr"><b>Decided: ${esc(L(d.verdict))}</b> by ${esc(d.decided_by)} (${fmtDT(d.created_at)})${d.no_reason ? '<br>No reason (monthly error / not an error)' : d.reason ? '<br>' + esc(d.reason) : ''}</div>` : ''}${s ? `<div class="sugg">Suggested decision: <b>${esc(L(s.v))}</b><div>${esc(s.why)}</div><div class="b"><button class="sm" data-acc="${esc(p.unitId)}" data-v="${esc(s.v)}">Accept</button><button class="sm ghost" data-acc="${esc(p.unitId)}" data-v="${esc(other)}">Change to ${esc(L(other))}</button></div></div>` : ''}${seenNote(p)}${nt ? `<div class="pnote"><b>Note</b> (${esc(nt.actor_email || nt.actor || '')}, ${esc(fmtDT(nt.created_at))}): ${esc(nt.reason)}</div>` : ''}</td>
+    <td><span class="pill ${VCLS[v] || 'p-neutral'}">${esc(L(v))}</span>${vf ? `<br><span class="donetag" title="Manually verified">✓ Done <span class="sub">· ${esc(vf.verified_by || '')} ${fmtDT(vf.created_at)}</span></span>` : ''}<br>${p.provisional ? '<div class="sub" style="margin-top:6px">Provisional - online check running</div>' : c || d ? `<div class="sub" style="margin-top:6px">Audit said ${esc(L(p.verdict))}</div><span class="conf High">Confidence: <i>High</i> (checked by a person)</span>` : `<span class="conf ${confOf(p)}">Confidence: <i>${confOf(p)}</i></span>`}${bothProofs(p) ? '<div class="both">Both proofs found, please review</div>' : ''}${tags ? `<div>${tags}</div>` : ''}${d && !c ? `<div class="corr"><b>Decided: ${esc(L(d.verdict))}</b> by ${esc(d.decided_by)} (${fmtDT(d.created_at)})${d.no_reason ? '<br>No reason (monthly error / not an error)' : d.reason ? '<br>' + esc(d.reason) : ''}${decLinks(d)}</div>` : ''}${s ? `<div class="sugg">Suggested decision: <b>${esc(L(s.v))}</b><div>${esc(s.why)}</div><div class="b"><button class="sm" data-acc="${esc(p.unitId)}" data-v="${esc(s.v)}">Accept</button><button class="sm ghost" data-acc="${esc(p.unitId)}" data-v="${esc(other)}">Change to ${esc(L(other))}</button></div></div>` : ''}${seenNote(p)}${nt ? `<div class="pnote"><b>Note</b> (${esc(nt.actor_email || nt.actor || '')}, ${esc(fmtDT(nt.created_at))}): ${esc(nt.reason)}</div>` : ''}</td>
     <td class="c-rs">${reasonCell(p)}</td>
     <td class="c-dw">${dwCell(p)}</td>
     <td class="c-lk">${linksCell(p)}</td>
@@ -1990,27 +1993,36 @@ async function undoRows(table, ids) {
 let PRESETS = null;
 async function loadPresets(force) { if (PRESETS && !force) return PRESETS; const { data } = await sb.from(T('reason_presets')).select('*').order('sort').order('label'); PRESETS = data || []; return PRESETS; }
 async function reasonDialog(title, intro) {
-  const pr = (await loadPresets()).filter(x => x.active !== false);
-  return modal({ title, body: `<div>${intro}</div><div class="rsel">
-      <label class="opt"><input type="radio" name="rmode" value="preset" checked><span style="flex:1">Preset reason<select id="rpre" style="width:100%;margin-top:4px">${pr.map(x => `<option>${esc(x.label)}</option>`).join('')}</select></span></label>
-      <label class="opt"><input type="radio" name="rmode" value="custom"><span style="flex:1">Custom / manual reason<textarea id="rcus" style="width:100%;margin-top:4px;height:64px" placeholder="Write the reason"></textarea></span></label>
+  const pr0 = (await loadPresets()).filter(x => x.active !== false);
+  const pr = modal({ title, body: `<div>${intro}</div><div class="rsel">
+      <label class="opt"><input type="radio" name="rmode" value="preset" checked><span style="flex:1">Preset reason<select id="rpre" style="width:100%;margin-top:4px">${pr0.map(x => `<option>${esc(x.label)}</option>`).join('')}</select></span></label>
+      <label class="opt"><input type="radio" name="rmode" value="custom"><span style="flex:1">Custom / manual reason<textarea id="rcus" style="width:100%;margin-top:4px;height:64px" placeholder="Write the reason"></textarea><span style="display:flex;justify-content:space-between;align-items:center;gap:8px;margin-top:6px"><span class="sub">Proof links (optional)</span><button type="button" class="sm ghost" id="raddl">+ Add link</button></span><span class="rlinks" id="rlinks"></span></span></label>
       <label class="opt"><input type="radio" name="rmode" value="none"><span>No reason (monthly error / not an error)<br><span class="sub">Similar pairs will go to Manual Check next time ("Similar to past correction"). After 2 matching answers the portal decides them itself.</span></span></label></div>
       ${ME ? '' : `<label class="f">Your name <input type="text" id="mname" value="${esc(myName())}"></label>`}<div class="msg bad merr"></div>`,
     buttons: [{ label: 'Cancel', cls: 'ghost', value: null }, { label: 'Save',
-      validate: r => { const m = r.querySelector('input[name=rmode]:checked').value; if (m === 'custom' && !r.querySelector('#rcus').value.trim()) return 'Please write the reason, or choose another option.'; if (m === 'preset' && !r.querySelector('#rpre').value) return 'Please choose a reason.'; if (!ME && !r.querySelector('#mname').value.trim()) return 'Please enter your name.'; return ''; },
-      value: r => { const m = r.querySelector('input[name=rmode]:checked').value; return { code: m, reason: m === 'preset' ? r.querySelector('#rpre').value : m === 'custom' ? r.querySelector('#rcus').value.trim() : 'No reason (monthly error / not an error)', noReason: m === 'none', name: ME ? myName() : r.querySelector('#mname').value.trim() }; } }] })
-    .then(v => { if (v) saveName(v.name); return v; });
+      validate: r => { const m = r.querySelector('input[name=rmode]:checked').value; if (m === 'custom' && !r.querySelector('#rcus').value.trim()) return 'Please write the reason, or choose another option.'; if (m === 'custom') { const bad = [...r.querySelectorAll('#rlinks input')].map(i => i.value.trim()).filter(u => u && !/^https?:\/\/\S+\.\S+/i.test(u)); if (bad.length) return 'Please check this link (it must start with http:// or https://): ' + bad[0]; } if (m === 'preset' && !r.querySelector('#rpre').value) return 'Please choose a reason.'; if (!ME && !r.querySelector('#mname').value.trim()) return 'Please enter your name.'; return ''; },
+      value: r => { const m = r.querySelector('input[name=rmode]:checked').value; return { code: m, reason: m === 'preset' ? r.querySelector('#rpre').value : m === 'custom' ? r.querySelector('#rcus').value.trim() : 'No reason (monthly error / not an error)', noReason: m === 'none', name: ME ? myName() : r.querySelector('#mname').value.trim(), links: m === 'custom' ? [...new Set([...r.querySelectorAll('#rlinks input')].map(i => i.value.trim()).filter(Boolean))].slice(0, 30).map(url => ({ url, site: siteOfUrl(url) })) : [] }; } }] });
+  const root = $('modalRoot'), box = root.querySelector('#rlinks');
+  root.querySelector('#raddl').onclick = e => { e.preventDefault(); root.querySelector('input[name=rmode][value=custom]').checked = true; const d = document.createElement('span'); d.className = 'rlink'; d.innerHTML = '<input type="url" placeholder="https://www.booking.com/hotel/..."><button type="button" class="rx" title="Remove this link" aria-label="Remove this link">×</button>'; d.querySelector('.rx').onclick = ev => { ev.preventDefault(); d.remove(); }; box.appendChild(d); d.querySelector('input').focus(); };
+  root.querySelector('#rcus').addEventListener('focus', () => { root.querySelector('input[name=rmode][value=custom]').checked = true; });
+  return pr.then(v => { if (v) saveName(v.name); return v; });
 }
+function siteOfUrl(u) {
+  let h = ''; try { h = new URL(u).hostname.toLowerCase().replace(/^www\./, ''); } catch (e) { return 'Link'; }
+  const K = [['booking.', 'Booking.com'], ['expedia.', 'Expedia'], ['hotels.com', 'Hotels.com'], ['skyscanner.', 'Skyscanner'], ['trip.com', 'Trip.com'], ['agoda.', 'Agoda'], ['tripadvisor.', 'Tripadvisor'], ['google.', 'Google'], ['airbnb.', 'Airbnb']];
+  const k = K.find(([x]) => h.includes(x)); return k ? k[1] : h;
+}
+const decLinks = d => { const ls = (d.links || []).filter(l => l && /^https?:\/\//i.test(l.url || '')); return ls.length ? `<div class="declinks">${ls.map(l => `<a href="${esc(l.url)}" target="_blank" rel="noopener">${esc(l.site || siteOfUrl(l.url))} ↗</a>`).join('')}</div>` : ''; };
 function pairFacts(p) {
   const props = p.props || [], uniq = a => [...new Set(a.filter(Boolean))], byM = []; const seen = new Set(); props.forEach(x => { if (!seen.has(x.masterId)) { seen.add(x.masterId); byM.push(x); } });
   return { masters: (p.masters || []).map(String), hotel_names: uniq(byM.map(x => x.hotelName).concat(props.map(x => x.hotelName))), addresses: uniq(props.map(x => x.street || x.address)), city: (props.find(x => x.city) || {}).city || null };
 }
 async function saveDecisions(list, v, r, suggested, action) {
   const job = currentJob;
-  const rows = list.map(p => ({ job_id: job.id, unit_id: p.unitId, file_name: job.file_name, verdict: v, suggested_verdict: suggested ? suggested(p) : null, reason: r.reason, reason_code: r.code, no_reason: !!r.noReason, decided_by: r.name, ...pairFacts(p) }));
+  const rows = list.map(p => ({ job_id: job.id, unit_id: p.unitId, file_name: job.file_name, verdict: v, suggested_verdict: suggested ? suggested(p) : null, reason: r.reason, reason_code: r.code, no_reason: !!r.noReason, decided_by: r.name, ...((r.links || []).length ? { links: r.links } : {}), ...pairFacts(p) }));
   const { data, error } = await sb.from(T('pair_decisions')).insert(rows).select('id');
   if (error) { alert('Could not save the decision: ' + error.message); return null; }
-  await logAct(action, list.map(p => ({ job_id: job.id, file_name: job.file_name, unit_id: p.unitId, reason: r.reason, details: { to: v, suggested: suggested ? suggested(p) : null, no_reason: !!r.noReason, hotels: hotelsOf(p) } })));
+  await logAct(action, list.map(p => ({ job_id: job.id, file_name: job.file_name, unit_id: p.unitId, reason: r.reason, details: { to: v, suggested: suggested ? suggested(p) : null, no_reason: !!r.noReason, links: (r.links || []).map(l => l.url), hotels: hotelsOf(p) } })));
   pushUndo(`${action}: ${list.length === 1 ? list[0].unitId : list.length + ' pairs'} → ${L(v)}`, [{ t: 'softdel', table: 'pair_decisions', ids: data.map(d => d.id) }]);
   return data;
 }
