@@ -961,14 +961,15 @@ $('fdate').addEventListener('change', renderChecks);
 drop.addEventListener('drop', ev => { ev.preventDefault(); if (ev.dataTransfer.files.length) { $('ffile').files = ev.dataTransfer.files; setMsg(''); showChosen(); } });
 
 // ---------- Get the day's files from the Audit Files app database (read-only), through a small server helper ----------
-// Locally the helper is the dev server (/afapi); on the live site it is the Supabase function 'audit-files-source'. Its key stays on the server.
+// Locally the helper is the dev server (/afapi); on the live site it is the function 'audit-files-source' in the Audit Files project,
+// which checks the portal sign-in (x-portal-token) and keeps its own key. It is another project, so the portal's apikey is not sent.
 // Chosen files go into the normal upload box, so every usual check runs (type, date in name, repeat upload, pair count). Nothing uploads until Upload is clicked.
 const SP_LOCAL = /^(localhost|127\.0\.0\.1|\[::1\])$/.test(location.hostname);
-const SP_LABEL = 'Audit Files app', SP_API = cfg.afApi || (SP_LOCAL ? location.origin + '/afapi' : cfg.supabaseUrl + '/functions/v1/audit-files-source');
+const SP_LABEL = 'Audit Files app', SP_API = cfg.afApi || (SP_LOCAL ? location.origin + '/afapi' : 'https://nwnsvymiipbbevyhikrb.supabase.co/functions/v1/audit-files-source');
 var SPFOUND = [], SPDATE = '', SPLIST = null;
 const ddmmyyyy = d => d ? `${d.slice(8, 10)}-${d.slice(5, 7)}-${d.slice(0, 4)}` : '';
 const spWanted = (name, d) => /\.(xlsx|xls|csv)$/i.test(name) && !name.startsWith('~$') && dateInName(name) === d;
-const spHeaders = () => ({ apikey: cfg.supabaseAnonKey, 'x-portal-token': TOKEN() || '' });
+const spHeaders = () => ({ 'x-portal-token': TOKEN() || '' });
 async function spFetch(what) {
   const r = await fetch(`${SP_API}/${what}`, { headers: spHeaders(), cache: 'no-store' });
   if (r.status === 404 && !SP_LOCAL) throw new Error(`The ${SP_LABEL} helper is not set up on this site yet.`);
