@@ -388,6 +388,15 @@
   .help h3 { margin: 14px 0 4px; font-size: 14.5px; } .help p, .help li { font-size: 13.5px; line-height: 1.55; } .help ul { margin: 4px 0; padding-left: 20px; }
   .modal.wide { width: min(980px, 100%); } .lmap { height: 360px; border-radius: 10px; border: 1px solid var(--line); }
   .rsel { display: grid; gap: 8px; } .rsel label.opt { display: flex; gap: 8px; align-items: flex-start; font-size: 13.5px; cursor: pointer; } .rsel input[type=radio] { margin-top: 4px; }
+  .setw { display: grid; grid-template-columns: 210px minmax(0, 1fr); gap: 18px; min-height: 380px; }
+  .setnav { display: flex; flex-direction: column; gap: 4px; border-right: 1px solid var(--line); padding-right: 12px; }
+  .setnav button { display: block; height: auto; min-height: 0; padding: 9px 12px; text-align: left; background: transparent; color: var(--ink-2); border: 0; border-radius: 9px; box-shadow: none; font-size: 13.5px; }
+  .setnav button small { display: block; color: var(--muted); font-size: 11.5px; font-weight: 400; margin-top: 2px; }
+  .setnav button:hover { background: var(--neutral-bg); color: var(--ink); }
+  .setnav button[aria-current="true"] { background: var(--blue-50, #eff4ff); color: var(--blue-700); }
+  .setp section { display: grid; gap: 12px; align-content: start; } .setp section[hidden] { display: none; } .setp h3 { margin: 0; font-size: 16px; color: var(--ink); }
+  .setm .simlist { max-height: 46vh; }
+  @media (max-width: 720px) { .setw { grid-template-columns: minmax(0, 1fr); min-height: 0; } .setnav { flex-direction: row; overflow-x: auto; border-right: 0; border-bottom: 1px solid var(--line); padding: 0 0 8px; } .setnav button { white-space: nowrap; } .setnav button small { display: none; } }
   .simlist { max-height: 320px; overflow: auto; border: 1px solid var(--line); border-radius: 9px; padding: 6px 10px; } .simlist label { display: flex; gap: 8px; padding: 5px 0; border-bottom: 1px solid var(--line-2); font-size: 13px; }
   .archive { border-top: 1px solid var(--line-2); } .archive > .card-b { padding-top: 12px; }
   .dupq { display: flex; gap: 14px; flex-wrap: wrap; margin-top: 6px; } .dupq label { display: inline-flex; gap: 5px; align-items: center; font-weight: 600; }
@@ -2197,14 +2206,22 @@ $('helpbtn').onclick = showHelp;
 // ---------- admin settings ----------
 const isAdmin = () => !!(ME && ME.admin);
 $('setbtn').onclick = async () => {
-  const pr = await loadPresets(true);
-  const r = await modal({ title: 'Settings (admin)', body: `<label class="f">Move files to the Archive after (days) <input type="text" inputmode="numeric" id="sday" value="${esc(SETTINGS.archive_days ?? 30)}"></label>
-    <div><b>Preset reasons</b> <span class="sub">(untick to hide; order = number)</span></div>
-    <div class="simlist">${pr.map((x, i) => `<label style="align-items:center"><input type="checkbox" data-pa="${i}" ${x.active !== false ? 'checked' : ''}><input type="text" data-pl="${i}" value="${esc(x.label)}" style="flex:1;height:32px"><input type="text" data-ps="${i}" value="${esc(x.sort ?? i + 1)}" style="width:56px;height:32px"></label>`).join('')}</div>
-    <label class="f">Add a preset reason <input type="text" id="snew" placeholder="e.g. Different floor / tower"></label>
-    <div class="sub">Weekly summary to Teams / Slack: <b>Not connected</b> (coming later).</div><div class="msg bad merr"></div>`,
-    buttons: [{ label: 'Cancel', cls: 'ghost', value: null }, { label: 'Save', validate: m => /^\d{1,4}$/.test(m.querySelector('#sday').value.trim()) && +m.querySelector('#sday').value > 0 ? '' : 'Days must be a whole number above 0.',
+  const pr = await loadPresets(true), on = pr.filter(x => x.active !== false).length;
+  const SECS = [['gen', 'General', `Archive after ${esc(SETTINGS.archive_days ?? 30)} days`], ['pr', 'Preset reasons', `${on} shown of ${pr.length}`], ['notif', 'Notifications', 'Teams / Slack']];
+  const ask = modal({ title: 'Settings (admin)', body: `<div class="setw"><nav class="setnav" aria-label="Settings sections">${SECS.map(([k, l, d], i) => `<button type="button" data-sp="${k}" aria-current="${i ? 'false' : 'true'}"><b>${l}</b><small>${d}</small></button>`).join('')}</nav>
+    <div class="setp">
+      <section data-spp="gen"><h3>General</h3><label class="f">Move files to the Archive after (days) <input type="text" inputmode="numeric" id="sday" value="${esc(SETTINGS.archive_days ?? 30)}"></label><div class="sub">Archived files still count in Reports.</div></section>
+      <section data-spp="pr" hidden><h3>Preset reasons</h3><div class="sub">The reasons offered when a decision is marked wrong or changed. Untick to hide; order = number.</div>
+        <div class="simlist">${pr.map((x, i) => `<label style="align-items:center"><input type="checkbox" data-pa="${i}" ${x.active !== false ? 'checked' : ''}><input type="text" data-pl="${i}" value="${esc(x.label)}" style="flex:1;height:32px"><input type="text" data-ps="${i}" value="${esc(x.sort ?? i + 1)}" style="width:56px;height:32px"></label>`).join('')}</div>
+        <label class="f">Add a preset reason <input type="text" id="snew" placeholder="e.g. Different floor / tower"></label></section>
+      <section data-spp="notif" hidden><h3>Notifications</h3><div class="sub">Weekly summary to Teams / Slack: <b>Not connected</b> (coming later).</div></section>
+    </div></div><div class="msg bad merr"></div>`,
+    buttons: [{ label: 'Cancel', cls: 'ghost', value: null }, { label: 'Save', validate: m => { const ok = /^\d{1,4}$/.test(m.querySelector('#sday').value.trim()) && +m.querySelector('#sday').value > 0; if (!ok) setSec('gen'); return ok ? '' : 'Days must be a whole number above 0.'; },
       value: m => ({ days: +m.querySelector('#sday').value.trim(), rows: pr.map((x, i) => ({ id: x.id, label: m.querySelector(`[data-pl="${i}"]`).value.trim() || x.label, active: m.querySelector(`[data-pa="${i}"]`).checked, sort: +m.querySelector(`[data-ps="${i}"]`).value || 0 })), add: m.querySelector('#snew').value.trim() }) }] });
+  const box = document.querySelector('.modal'); box.classList.add('wide', 'setm');
+  const setSec = k => { box.querySelectorAll('[data-sp]').forEach(b => b.setAttribute('aria-current', b.dataset.sp === k ? 'true' : 'false')); box.querySelectorAll('[data-spp]').forEach(x => x.hidden = x.dataset.spp !== k); };
+  box.querySelectorAll('[data-sp]').forEach(b => b.onclick = () => setSec(b.dataset.sp));
+  const r = await ask;
   if (!r) return;
   const who = myName() || 'admin';
   const a = await sb.from(T('portal_settings')).upsert({ key: 'archive_days', value: r.days, updated_by: who, updated_at: new Date().toISOString() });
@@ -2276,7 +2293,9 @@ async function downloadExcel(kind, btn) {
 document.querySelectorAll('[data-dlx]').forEach(b => b.onclick = () => downloadExcel(b.dataset.dlx, b));
 
 // ---------- reports ----------
-let repTab = null, repData = null;
+let repTab = null, repData = null, repReady = false;
+// The Reports page opens on Summary by itself once the person's access is known.
+function autoRep() { if (repReady && !repTab && document.body.dataset.page === 'reports' && !document.body.classList.contains('noperm-reports')) showRep('sum'); }
 // Reports cover the four tasks; the filter picks one or All. Only tasks of the sections the person may see are offered.
 const RTASKS = [['duplicate_review', 'Duplicate Review'], ['rejected_duplicate', 'Rejected Duplicate'], ['manual_mapping', 'Manual Mapping'], ['add_new', 'Add New']];
 let RTASK = (() => { try { return localStorage.getItem('auditRepTask') || ''; } catch (e) { return ''; } })();
@@ -2469,7 +2488,7 @@ function paintLog() {
   $('logRows').innerHTML = l.map(x => { const d = x.details || {}; return `<tr><td class="nowrap">${fmtDT(x.created_at)}</td><td>${esc(x.actor_email || x.actor)}</td><td>${esc(x.action)}${d.to ? `<div class="sub">${esc(L(d.from || d.suggested || ''))} → ${esc(L(d.to))}</div>` : ''}</td><td>${esc(x.file_name || '')}${x.unit_id ? ` · <b>${esc(x.unit_id)}</b>` : ''}${d.hotels ? `<div class="sub">${esc(d.hotels)}</div>` : ''}</td><td>${esc(x.reason || '')}</td></tr>`; }).join('') || '<tr><td colspan="5" class="empty">No entries yet. Entries are recorded from this version on.</td></tr>';
 }
 ['lq', 'lwrong'].forEach(i => $(i).addEventListener('input', paintLog));
-document.querySelectorAll('[data-rep]').forEach(b => b.onclick = () => { if (repTab === b.dataset.rep) { repTab = null; $('repBody').classList.add('hidden'); b.setAttribute('aria-pressed', 'false'); } else { repData = null; showRep(b.dataset.rep); } });
+document.querySelectorAll('[data-rep]').forEach(b => b.onclick = () => { repData = null; showRep(b.dataset.rep); });   // clicking the open tab again reloads it
 document.querySelectorAll('[data-range]').forEach(b => b.onclick = () => { const [a, z] = ranges()[b.dataset.range]; $('rfrom').value = a; $('rto').value = z; paintDates(); if (repData) drawRep(); });
 ['rfrom', 'rto', 'rwho'].forEach(i => $(i).addEventListener('change', () => { if (repData) drawRep(); }));
 // date boxes show DD-MM-YYYY whatever the language of the browser is
@@ -2500,6 +2519,7 @@ function showPage(pg, o = {}) {
     try { const u = new URL(location.href); if (pg === 'upload') u.searchParams.delete('page'); else u.searchParams.set('page', pg); if (u.href !== location.href) history[same || o.replace ? 'replaceState' : 'pushState']({ page: pg }, '', u.href); } catch (e) {}
   }
   if (!same && !o.keepScroll) window.scrollTo(0, 0);
+  autoRep();
 }
 document.querySelectorAll('[data-navgo]').forEach(b => b.onclick = () => showPage(b.dataset.navgo));
 window.addEventListener('popstate', () => { let pg = 'upload'; try { pg = new URL(location.href).searchParams.get('page') || 'upload'; } catch (e) {} showPage(pg, { fromHistory: true }); });
@@ -3344,7 +3364,7 @@ async function applyPerms() {
   } else MYPERM = null;
   MYEFF = ME ? eff : null;
   PERM_KEYS.forEach(([k]) => document.body.classList.toggle('noperm-' + k, !eff[k]));
-  paintRTask(); repData = null; if (repTab) showRep(repTab);
+  paintRTask(); repData = null; repReady = true; if (repTab) showRep(repTab); else autoRep();
   if (!eff['sec_' + MODE]) { const other = MODE === 'dup' ? 'rej' : 'dup'; if (eff['sec_' + other]) setMode(other); }
   paintMyAccess();
 }
