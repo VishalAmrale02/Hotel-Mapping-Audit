@@ -410,6 +410,22 @@ body.mode-rej .uico:hover { border-color: #dc2626; color: #b91c1c; background: #
   .prev table th, .prev table td { padding: 5px 8px; font-size: 12px; white-space: nowrap; overflow-wrap: normal; } .prev { overflow-x: auto !important; max-height: 60vh; overflow-y: auto; max-width: 100%; } .modal > *, .modal .mb > * { min-width: 0; max-width: 100%; }
   .cnote .t { font-weight: 700; } .cnote .acts { display: flex; gap: 6px; flex-wrap: wrap; margin-top: 8px; }
   body.cases-open main > :not(#cases), body.cases-open .hero { display: none !important; }
+  /* Three pages: Upload file / Files & audit status / Reports & audit log - one shown at a time */
+  body[data-page="upload"] main > [data-page]:not([data-page="upload"]),
+  body[data-page="files"] main > [data-page]:not([data-page="files"]),
+  body[data-page="reports"] main > [data-page]:not([data-page="reports"]) { display: none !important; }
+  body:not([data-page="upload"]) .hero .steps, body:not([data-page="upload"]) #heroText { display: none; }
+  body:not([data-page="upload"]) .hero { padding-bottom: 18px; }
+  .jhead-t { display: flex; align-items: center; gap: 12px; flex-wrap: wrap; }
+  .jtype { display: inline-flex; gap: 3px; padding: 3px; background: var(--neutral-bg); border: 1px solid var(--line); border-radius: 10px; flex-wrap: wrap; }
+  .jtype button { height: 30px; min-height: 0; padding: 0 12px; border: 0; border-radius: 7px; background: transparent; color: var(--ink-2); font-size: 12.5px; font-weight: 600; box-shadow: none; white-space: nowrap; }
+  .jtype button:hover { background: rgba(255,255,255,.7); color: var(--ink); }
+  .jtype button[aria-pressed="true"], .jtype button[aria-pressed="true"]:hover { background: var(--card); color: var(--blue-700); box-shadow: 0 1px 2px rgba(16,24,40,.12); }
+  body.mode-rej .jtype button[aria-pressed="true"] { color: #b91c1c; }
+  .jrev button[data-jr="pend"][aria-pressed="true"] { color: #b54708; }
+  .jrev button[data-jr="done"][aria-pressed="true"] { color: #067647; }
+  .jtype .n { margin-left: 5px; font-weight: 500; color: var(--muted); }
+  .msg .golink { margin-left: 8px; padding: 0; border: 0; background: none; box-shadow: none; min-height: 0; height: auto; color: var(--blue-700); font-weight: 650; text-decoration: underline; cursor: pointer; }
   .ppanel { position: fixed; left: 50%; transform: translateX(-50%); top: 80px; z-index: 60; background: var(--card); border: 1px solid var(--line); border-radius: 12px; box-shadow: 0 16px 40px rgba(15,23,42,.25); padding: 14px; width: min(520px, 94vw); display: grid; gap: 8px; }
   .ppanel .btns { display: flex; flex-wrap: wrap; gap: 6px; }
   .login .box .keep { display: flex; gap: 8px; align-items: center; font-size: 13px; margin: 4px 0 2px; }
@@ -567,7 +583,7 @@ body.mode-rej .uico:hover { border-color: #dc2626; color: #b91c1c; background: #
     </div>
   </section>
   <div class="connbar hidden" id="connbar" role="alert"><div><b id="connTitle"></b><span id="connWhy"></span></div><button class="sm" id="connRetry">Retry</button></div>
-  <div class="grid-2">
+  <div class="grid-2" data-page="upload">
     <section class="card">
       <div class="card-h"><div><h2>Upload today's file</h2><p>Accepted formats: .xlsx, .csv (and older .xls)</p></div></div>
       <div class="card-b">
@@ -616,9 +632,9 @@ body.mode-rej .uico:hover { border-color: #dc2626; color: #b91c1c; background: #
     </section>
   </div>
 
-  <section class="card">
+  <section class="card" data-page="files" id="filescard">
     <div class="card-h">
-      <div><h2>Files &amp; audit status</h2><p id="jobsSub">Most recent uploads first</p></div>
+      <div class="jhead"><div class="jhead-t"><h2>Files &amp; audit status</h2><div class="jtype" id="jtype" role="group" aria-label="Show which file type"></div><div class="jtype jrev" id="jrev" role="group" aria-label="Manual review"></div></div><p id="jobsSub">Most recent uploads first</p></div>
       <div class="filters">
         <input type="text" id="jq" placeholder="Search file name…">
         <label class="sub">From <input type="date" id="jfrom"></label>
@@ -643,7 +659,7 @@ body.mode-rej .uico:hover { border-color: #dc2626; color: #b91c1c; background: #
     </div>
   </section>
 
-  <section class="card hidden" id="results">
+  <section class="card hidden" id="results" data-page="files">
     <div class="rbar" id="rbar"><span class="nm" id="rbarName">Audit results</span><span id="rmstat"></span><button class="btn" id="rtop" title="Go to the top of the results">↑ Go to top</button><button class="btn" id="rclose2" title="Close these results (Esc or X)">✕ Close results (X)</button></div>
     <div class="card-h">
       <div><h2 id="rtitle">Audit results</h2><p id="rsub"></p></div>
@@ -671,7 +687,7 @@ body.mode-rej .uico:hover { border-color: #dc2626; color: #b91c1c; background: #
       </div>
     </div>
   </section>
-  <section class="card" id="reports">
+  <section class="card" id="reports" data-page="reports">
     <div class="card-h"><div><h2>Reports &amp; audit log</h2><p id="repSub">For the selected tab. Dates are audit dates in India time.</p></div>
       <div class="tabs"><button class="sm" data-rep="sum" aria-pressed="false">Summary by reviewer</button><button class="sm" data-rep="log" aria-pressed="false">Audit log</button><button class="sm" data-rep="learn" aria-pressed="false">Learned corrections</button><button class="sm" data-rep="man" aria-pressed="false">Manually audited</button><button class="sm" id="repXls" title="Download all reports of this tab as an Excel file">Export to Excel</button></div></div>
     <div class="card-b hidden" id="repBody">
@@ -1112,9 +1128,11 @@ $('upload').onclick = async () => {
   if (skipped.length) parts.push(`Not uploaded: ${skipped.join(', ')}.`);
   if (failed.length) parts.push(`Failed: ${failed.join('; ')}`);
   setMsg(parts.join(' ') || '', failed.length ? 'bad' : ok.length ? 'ok' : 'warn');
+  if (ok.length) { const g = document.createElement('button'); g.type = 'button'; g.className = 'golink'; g.textContent = 'See progress in Files & audit status →'; g.onclick = () => showPage('files'); $('msg').append(g); }
   for (const r of ok) logAct('Uploaded', { job_id: r.id, file_name: r.file_name, details: { type: TYPE[r.file_type] } });
   if (ok.length || skipped.length) { $('ffile').value = ''; showChosen(); }
-  if (ok.length && !ok.some(r => inMode(r))) { const m = $('msg').textContent, k = $('msg').className; setMode(modeOf(ok[0])); $('msg').textContent = m; $('msg').className = k; }
+  if (ok.length && !ok.some(r => inMode(r))) { const m = [...$('msg').childNodes], k = $('msg').className; setMode(modeOf(ok[0])); $('msg').replaceChildren(...m); $('msg').className = k; }
+  if (ok.length && JTYPE[MODE] !== 'all' && !ok.some(inType)) { JTYPE[MODE] = ok[0].file_type; try { localStorage.setItem('auditJobType', JSON.stringify(JTYPE)); } catch (e) {} }
   loadJobs();
   $('upload').disabled = false;
 };
@@ -1273,24 +1291,51 @@ async function loadJobs() {
   const busy = data.some(j => !j.removed_at && ['uploaded', 'queued', 'processing'].includes(j.status));
   timer = setTimeout(loadJobs, busy ? 10000 : 60000);
 }
+// File type shown in the Files list, per audit tab: one of the tab's two types, or 'all'. Remembered on this device.
+const JTYPE = { dup: 'duplicate_review', rej: 'rejected_duplicate' };
+try { const v = JSON.parse(localStorage.getItem('auditJobType') || '{}'); ['dup', 'rej'].forEach(m => { if (v[m] === 'all' || MODES[m].types.includes(v[m])) JTYPE[m] = v[m]; }); } catch (e) {}
+const inType = j => JTYPE[MODE] === 'all' || j.file_type === JTYPE[MODE];
+// Manual review filter: '' = all, 'pend' = not marked done yet, 'done' = manual audit completed. Click the chosen button again to show all.
+let JREV = '';
+const isManDone = j => !!j.manual_completed_at;
+const inRev = j => !JREV || (JREV === 'done') === isManDone(j);
+function paintJRev(list) {
+  const d = list.filter(isManDone).length, p = list.length - d;
+  $('jrev').innerHTML = [['pend', '⏳ Pending', p, 'Files whose manual audit is not marked done yet'], ['done', '✓ Done', d, 'Files whose manual audit is marked done']]
+    .map(([k, l, n, t]) => `<button type="button" data-jr="${k}" aria-pressed="${JREV === k}" title="${t}${JREV === k ? ' - click again to show all' : ''}">${l}<span class="n">${n}</span></button>`).join('');
+  $('jrev').querySelectorAll('[data-jr]').forEach(b => b.onclick = () => { JREV = JREV === b.dataset.jr ? '' : b.dataset.jr; selected.clear(); renderJobs(); });
+}
+function setJType(t) {
+  if (JTYPE[MODE] === t) return; JTYPE[MODE] = t; try { localStorage.setItem('auditJobType', JSON.stringify(JTYPE)); } catch (e) {}
+  selected.clear(); renderJobs();
+}
+function paintJType(all) {
+  const tl = MODE === 'rej' ? { rejected_duplicate: 'Rejected Duplicates', add_new: 'Add New' } : { duplicate_review: 'Duplicate Review', manual_mapping: 'Manual Mapping' };
+  const n = t => all.filter(j => t === 'all' || j.file_type === t).length;
+  $('jtype').innerHTML = [...MODES[MODE].types, 'all'].map(t => `<button type="button" data-jt="${t}" aria-pressed="${JTYPE[MODE] === t}">${t === 'all' ? 'All' : tl[t] || TYPE[t]}<span class="n">${n(t)}</span></button>`).join('');
+  $('jtype').querySelectorAll('[data-jt]').forEach(b => b.onclick = () => setJType(b.dataset.jt));
+}
 function renderJobs() {
   const q = $('jq').value.trim().toLowerCase(), from = $('jfrom').value, to = $('jto').value;
-  const live = jobsData.filter(j => !j.removed_at && inMode(j) && !isArchived(j));
+  const liveAll = jobsData.filter(j => !j.removed_at && inMode(j) && !isArchived(j));
+  paintJType(liveAll);
+  const liveT = liveAll.filter(inType); paintJRev(liveT);
+  const live = liveT.filter(inRev), typeName = (JREV === 'pend' ? 'pending ' : JREV === 'done' ? 'done ' : '') + (JTYPE[MODE] === 'all' ? '' : (TYPE[JTYPE[MODE]] || '') + ' ');
   const match = j => (!q || j.file_name.toLowerCase().includes(q)) && (!from || ymd(ts(j.created_at)) >= from) && (!to || ymd(ts(j.created_at)) <= to);
   const filtered = live.filter(match);
-  const arch = jobsData.filter(j => !j.removed_at && inMode(j) && isArchived(j) && match(j));
+  const arch = jobsData.filter(j => !j.removed_at && inMode(j) && inType(j) && inRev(j) && isArchived(j) && match(j));
   $('archiveBox').classList.toggle('hidden', !arch.length); $('archBody').classList.toggle('hidden', !showArch);
   $('archToggle').textContent = showArch ? 'Hide archive' : `Archive (${arch.length} file${arch.length > 1 ? 's' : ''} older than ${Number(SETTINGS.archive_days) || 30} days)`;
   $('archNote').textContent = `Files older than ${Number(SETTINGS.archive_days) || 30} days move here automatically. Their results still count in Reports.`;
   $('archRows').innerHTML = showArch ? arch.map(jobRow).join('') : '';
   const filtering = q || from || to;
   const list = showAll || filtering ? filtered : filtered.slice(0, 5);
-  $('jobsSub').textContent = filtering ? `${filtered.length} file(s) match` : (showAll ? `All ${live.length} files, most recent first` : `Latest ${Math.min(5, live.length)} of ${live.length} files`);
-  $('jobs').innerHTML = list.length ? list.map(jobRow).join('') : `<tr><td colspan="8" class="empty">${live.length ? 'No files match.' : (MODE === 'rej' ? 'No Rejected Duplicate or Add New files uploaded yet.' : "No files uploaded yet. Upload today's report above to get started.")}</td></tr>`;
+  $('jobsSub').textContent = filtering ? `${filtered.length} file(s) match` : (showAll ? `All ${live.length} ${typeName}files, most recent first` : `Latest ${Math.min(5, live.length)} of ${live.length} ${typeName}files`);
+  $('jobs').innerHTML = list.length ? list.map(jobRow).join('') : `<tr><td colspan="8" class="empty">${live.length ? 'No files match.' : liveAll.length ? `No ${typeName}files${JREV ? '' : ' yet'}. Pick another ${JREV ? 'filter' : 'type'} above to see the others.` : (MODE === 'rej' ? 'No Rejected Duplicate or Add New files uploaded yet.' : "No files uploaded yet. Upload today's report above to get started.")}</td></tr>`;
   $('moreline').classList.toggle('hidden', filtering || live.length <= 5);
   $('showall').textContent = showAll ? 'Hide older files' : `Show all (${live.length})`;
   const cutoff = Date.now() - 24 * 3600 * 1000;
-  const removed = jobsData.filter(j => j.removed_at && inMode(j) && ts(j.removed_at).getTime() > cutoff);
+  const removed = jobsData.filter(j => j.removed_at && inMode(j) && inType(j) && ts(j.removed_at).getTime() > cutoff);
   $('removedBox').classList.toggle('hidden', !removed.length);
   $('removedList').innerHTML = removed.map(j => `<div style="display:flex;gap:10px;align-items:center;padding:6px 0;border-bottom:1px solid var(--line-2)"><span style="flex:1"><b>${esc(j.file_name)}</b> <span class="sub">removed ${fmtDate(ts(j.removed_at))} ${fmtTime(ts(j.removed_at))}${j.removed_by ? ' by ' + esc(j.removed_by) : ''} · restorable until ${fmtDate(new Date(+ts(j.removed_at) + 864e5))} ${fmtTime(new Date(+ts(j.removed_at) + 864e5))}</span></span><button class="sm ghost" data-restore="${j.id}">Restore</button></div>`).join('');
   document.querySelectorAll('[data-dl]').forEach(a => a.onclick = async e => { e.preventDefault(); location.href = await signedUrl(a.dataset.dl); });
@@ -1422,6 +1467,7 @@ async function viewJob(job) {
   if (!currentJob || currentJob.id !== job.id) focusU = null;
   currentJob = job; filter = null; openMore = new Set(); selRows.clear(); history_ = new Map(); $('search').value = ''; $('rrev').value = '';
   saveResume();
+  showPage('files');
   $('results').classList.remove('hidden');
   $('rtitle').textContent = job.file_name; $('rsub').textContent = 'Loading…'; $('rbarName').textContent = job.file_name; setTimeout(paintRbarH, 0); loadCases().then(() => { if (current && currentJob && currentJob.id === job.id) render(); });
   await refreshResults();
@@ -2349,11 +2395,22 @@ document.querySelectorAll('[data-navtoggle]').forEach(b => b.onclick = () => isP
 $('snavback').onclick = closeMobileNav;
 (() => { let v = null; try { v = localStorage.getItem('auditNav'); } catch (e) {} setNav(v === null ? window.innerWidth >= 1280 : v === '1'); })();
 document.querySelectorAll('[data-navmode]').forEach(b => b.onclick = () => { if (b.dataset.navmode !== MODE) setMode(b.dataset.navmode); if (document.body.classList.contains('cases-open')) closeCases(); window.scrollTo({ top: 0, behavior: 'smooth' }); });
-const NAV_TARGET = { upload: () => document.querySelector('.grid-2 > section.card:first-child'), files: () => $('jobs').closest('section'), reports: () => $('reports') };
-document.querySelectorAll('[data-navgo]').forEach(b => b.onclick = () => {
+// Pages: 'upload' (first page), 'files', 'reports'. The page is kept in the address (?page=files) so Back/Forward and links work.
+const PAGES = ['upload', 'files', 'reports'];
+function showPage(pg, o = {}) {
+  if (!PAGES.includes(pg)) pg = 'upload';
   if (document.body.classList.contains('cases-open')) closeCases();
-  const el = NAV_TARGET[b.dataset.navgo](); if (el) el.scrollIntoView({ behavior: 'smooth', block: 'start' });
-});
+  const same = document.body.dataset.page === pg;
+  document.body.dataset.page = pg;
+  document.querySelectorAll('[data-navgo]').forEach(b => { b.classList.toggle('on', b.dataset.navgo === pg); b.setAttribute('aria-current', b.dataset.navgo === pg ? 'page' : 'false'); });
+  if (!o.fromHistory) {
+    try { const u = new URL(location.href); if (pg === 'upload') u.searchParams.delete('page'); else u.searchParams.set('page', pg); if (u.href !== location.href) history[same || o.replace ? 'replaceState' : 'pushState']({ page: pg }, '', u.href); } catch (e) {}
+  }
+  if (!same && !o.keepScroll) window.scrollTo(0, 0);
+}
+document.querySelectorAll('[data-navgo]').forEach(b => b.onclick = () => showPage(b.dataset.navgo));
+window.addEventListener('popstate', () => { let pg = 'upload'; try { pg = new URL(location.href).searchParams.get('page') || 'upload'; } catch (e) {} showPage(pg, { fromHistory: true }); });
+(() => { let pg = 'upload'; try { pg = new URL(location.href).searchParams.get('page') || 'upload'; } catch (e) {} showPage(pg, { fromHistory: true, keepScroll: true }); })();
 $('snav').addEventListener('click', e => { if (isPhone() && e.target.closest('.ni') ) setTimeout(closeMobileNav, 0); });
 document.addEventListener('keydown', e => { if (e.key === 'Escape' && document.body.classList.contains('nav-mopen')) closeMobileNav(); });
 function initialsOf(n) { return (String(n).trim().split(/[\s._-]+/).filter(Boolean).slice(0, 2).map(w => w[0]).join('') || '?').toUpperCase(); }
