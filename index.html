@@ -415,6 +415,7 @@
   @media (max-width: 720px) { .setw { grid-template-columns: minmax(0, 1fr); min-height: 0; } .setnav { flex-direction: row; overflow-x: auto; border-right: 0; border-bottom: 1px solid var(--line); padding: 0 0 8px; } .setnav button { white-space: nowrap; } .setnav button small { display: none; } }
   .esconn { border: 1px solid var(--line); border-radius: 10px; padding: 10px 12px; display: grid; gap: 8px; } .esconn .acts { display: flex; gap: 8px; }
   .esrow { display: flex; gap: 8px; align-items: center; margin-bottom: 6px; } .esrow [data-ey] { width: 72px; height: 34px; } .esrow [data-ep], .esrow [data-eu] { flex: 1; min-width: 0; height: 34px; } .esconn code { font-size: 12px; word-break: break-all; }
+  .estabs { display: grid; grid-template-columns: 150px 1fr 120px; gap: 6px 8px; align-items: center; } .estabs input { height: 34px; } .estabs .ex { font-size: 12px; color: var(--muted, #667085); }
   .errsh { display: block; margin-top: 6px; }
   .errsh.done { background: var(--ok) !important; border-color: var(--ok) !important; color: #fff !important; }
   .simlist { max-height: 320px; overflow: auto; border: 1px solid var(--line); border-radius: 9px; padding: 6px 10px; } .simlist label { display: flex; gap: 8px; padding: 5px 0; border-bottom: 1px solid var(--line-2); font-size: 13px; }
@@ -2543,27 +2544,32 @@ $('setbtn').onclick = async () => {
       <section data-spp="pr" hidden><h3>Preset reasons</h3><div class="sub">The reasons offered when a decision is marked wrong or changed. Untick to hide; order = number.</div>
         <div class="simlist">${pr.map((x, i) => `<label style="align-items:center"><input type="checkbox" data-pa="${i}" ${x.active !== false ? 'checked' : ''}><input type="text" data-pl="${i}" value="${esc(x.label)}" style="flex:1;height:32px"><input type="text" data-ps="${i}" value="${esc(x.sort ?? i + 1)}" style="width:56px;height:32px"></label>`).join('')}</div>
         <label class="f">Add a preset reason <input type="text" id="snew" placeholder="e.g. Different floor / tower"></label></section>
-      <section data-spp="es" hidden><h3>Error sheets</h3><div class="sub">One Excel file on OneDrive per year. <b>Update errors</b> (next to a file name in Files &amp; audit status) adds the file's Error pairs to the file of its year, in a tab per task and month, for example "Add New Dec-2026". Rows already in the tab are skipped; nothing in the sheet is deleted or changed.</div>
+      <section data-spp="es" hidden><h3>Error sheets</h3><div class="sub">One Excel file on OneDrive per year. <b>Update errors</b> (under View results in Files &amp; audit status) adds the file's Error pairs to the file of its year, in the tab of its task and month, for example "DR DEC". The month is taken from the date in the file name. Rows already in the tab are skipped; nothing in the sheet is deleted or changed.</div>
         <div class="sub">Per year: the file's <b>path in the OneDrive of the flow's owner</b> (used by the automatic flow) and, optionally, a link that opens it.</div>
         <div id="eslist">${(esSheets().length ? esSheets() : [{ year: new Date().getFullYear(), path: '', url: '' }]).map(x => esRow(x.year, x.path || '', x.url || '')).join('')}</div>
         <div><button type="button" class="sm ghost" id="esadd">+ Add a year</button></div>
+        <h3 style="font-size:14px;margin-top:6px">Tab names</h3><div class="sub">The tab of each task, as named in the Excel file. Write <b>{MON}</b> where the month goes (DEC); also possible: {Mon} = Dec, {MONTH} = DECEMBER, {Month} = December, {MM} = 12, {YYYY} = 2026, {YY} = 26. A tab that does not exist yet is created.</div>
+        <div class="estabs">${RTASKS.map(([k, l]) => `<span>${esc(l)}</span><input type="text" data-et="${k}" value="${esc(esTabs()[k])}" aria-label="Tab name for ${esc(l)}"><span class="ex" data-etx="${k}"></span>`).join('')}</div>
         <h3 style="font-size:14px;margin-top:6px">Automatic flow</h3><div class="sub"><b>Update errors</b> puts the rows in a queue. A Power Automate flow checks the queue every 30 minutes and runs the Excel script "Add error rows" in the file, so nobody signs in to Microsoft from the portal.</div>
         <div id="esconn" class="esconn"><span class="sub">Checking…</span></div></section>
       <section data-spp="notif" hidden><h3>Notifications</h3><div class="sub">Weekly summary to Teams / Slack: <b>Not connected</b> (coming later).</div></section>
     </div></div><div class="msg bad merr"></div>`,
-    buttons: [{ label: 'Cancel', cls: 'ghost', value: null }, { label: 'Save', validate: m => { const ok = /^\d{1,4}$/.test(m.querySelector('#sday').value.trim()) && +m.querySelector('#sday').value > 0; if (!ok) { setSec('gen'); return 'Days must be a whole number above 0.'; } const e = esCheck(m); if (e) setSec('es'); return e; },
-      value: m => ({ days: +m.querySelector('#sday').value.trim(), rows: pr.map((x, i) => ({ id: x.id, label: m.querySelector(`[data-pl="${i}"]`).value.trim() || x.label, active: m.querySelector(`[data-pa="${i}"]`).checked, sort: +m.querySelector(`[data-ps="${i}"]`).value || 0 })), add: m.querySelector('#snew').value.trim(), sheets: esRead(m) }) }] });
+    buttons: [{ label: 'Cancel', cls: 'ghost', value: null }, { label: 'Save', validate: m => { const ok = /^\d{1,4}$/.test(m.querySelector('#sday').value.trim()) && +m.querySelector('#sday').value > 0; if (!ok) { setSec('gen'); return 'Days must be a whole number above 0.'; } const e = esCheck(m) || esTabCheck(m); if (e) setSec('es'); return e; },
+      value: m => ({ days: +m.querySelector('#sday').value.trim(), rows: pr.map((x, i) => ({ id: x.id, label: m.querySelector(`[data-pl="${i}"]`).value.trim() || x.label, active: m.querySelector(`[data-pa="${i}"]`).checked, sort: +m.querySelector(`[data-ps="${i}"]`).value || 0 })), add: m.querySelector('#snew').value.trim(), sheets: esRead(m), tabs: esTabRead(m) }) }] });
   const box = document.querySelector('.modal'); box.classList.add('wide', 'setm');
   const setSec = k => { box.querySelectorAll('[data-sp]').forEach(b => b.setAttribute('aria-current', b.dataset.sp === k ? 'true' : 'false')); box.querySelectorAll('[data-spp]').forEach(x => x.hidden = x.dataset.spp !== k); };
   box.querySelectorAll('[data-sp]').forEach(b => b.onclick = () => setSec(b.dataset.sp));
   const esWire = () => box.querySelectorAll('[data-ex]').forEach(b => b.onclick = () => b.closest('.esrow').remove());
   paintEsConn(box.querySelector('#esconn'));
+  const esEx = () => box.querySelectorAll('[data-et]').forEach(i => { const x = box.querySelector(`[data-etx="${i.dataset.et}"]`), d = ymd(new Date()); x.textContent = i.value.trim() ? '→ ' + esFill(i.value, d) : ''; });
+  box.querySelectorAll('[data-et]').forEach(i => i.oninput = esEx); esEx();
   box.querySelector('#esadd').onclick = () => { const ys = [...box.querySelectorAll('[data-ey]')].map(i => +i.value).filter(Boolean); box.querySelector('#eslist').insertAdjacentHTML('beforeend', esRow(ys.length ? Math.max(...ys) + 1 : new Date().getFullYear(), '', '')); esWire(); }; esWire();
   const r = await ask;
   if (!r) return;
   const who = myName() || 'admin';
   const a = await sb.from(T('portal_settings')).upsert({ key: 'archive_days', value: r.days, updated_by: who, updated_at: new Date().toISOString() });
   for (const x of r.rows) { const o = pr.find(y => y.id === x.id); if (o.label !== x.label || (o.active !== false) !== x.active || (o.sort ?? 0) !== x.sort) await sb.from(T('reason_presets')).update({ label: x.label, active: x.active, sort: x.sort, updated_by: who, updated_at: new Date().toISOString() }).eq('id', x.id); }
+  if (JSON.stringify(r.tabs) !== JSON.stringify(esTabs())) { const e3 = (await sb.from(T('portal_settings')).upsert({ key: 'error_tabs', value: JSON.stringify(r.tabs), updated_by: who, updated_at: new Date().toISOString() })).error; if (e3) alert('Could not save the tab names: ' + e3.message); }
   if (JSON.stringify(r.sheets) !== JSON.stringify(esSheets())) { const e2 = (await sb.from(T('portal_settings')).upsert({ key: 'error_sheets', value: JSON.stringify(r.sheets), updated_by: who, updated_at: new Date().toISOString() })).error; if (e2) alert('Could not save the error sheets: ' + e2.message); }
   if (r.add) await sb.from(T('reason_presets')).insert({ label: r.add, sort: Math.max(0, ...r.rows.map(x => x.sort)) + 1, created_by: who });
   if (a.error) alert('Could not save: ' + a.error.message); else { await logAct('Settings changed', { details: { archive_days: r.days, preset_added: r.add || null } }); toast('Settings saved.'); }
@@ -2578,7 +2584,23 @@ const jsonSet = v => { if (typeof v !== 'string') return v; try { return JSON.pa
 const esSheets = () => (jsonSet(SETTINGS.error_sheets) || []).filter(x => x && x.year && (x.path || x.url)).sort((a, b) => a.year - b.year);
 // a path copied from the PC (C:\Users\me\OneDrive - Org\Errors.xlsx) becomes the path inside OneDrive (/Errors.xlsx)
 const esPath = v => { v = String(v || '').trim().replace(/\\/g, '/').replace(/\/{2,}/g, '/'); const m = v.match(/(?:^|\/)OneDrive(?: - [^/]+)?\/(.+)$/i); if (m) v = m[1]; return v && !v.startsWith('/') ? '/' + v : v; };
-const esWhen = j => { const d = j.report_date || ymd(j.created_at); return { y: d.slice(0, 4), tab: `${taskName(j.file_type)} ${MONTHS[+d.slice(5, 7) - 1]}-${d.slice(0, 4)}` }; };
+// tab of each task in the year's file; {MON} etc. are filled from the date in the file name
+const ES_TABS0 = { duplicate_review: 'DR {MON}', rejected_duplicate: 'RDR {MON}', manual_mapping: '{MON} MM', add_new: '{MON} ADD NEW' };
+const MONTHS_L = ['January', 'February', 'March', 'April', 'May', 'June', 'July', 'August', 'September', 'October', 'November', 'December'];
+const esTabs = () => ({ ...ES_TABS0, ...(jsonSet(SETTINGS.error_tabs) || {}) });
+const esFill = (t, d) => { const m = +d.slice(5, 7) - 1, v = { MON: MONTHS[m].toUpperCase(), Mon: MONTHS[m], MONTH: MONTHS_L[m].toUpperCase(), Month: MONTHS_L[m], MM: d.slice(5, 7), YYYY: d.slice(0, 4), YY: d.slice(2, 4) }; return String(t).replace(/\{(MONTH|Month|MON|Mon|MM|YYYY|YY)\}/g, (_, k) => v[k]).replace(/\s+/g, ' ').trim(); };
+const esTabRead = m => Object.fromEntries([...m.querySelectorAll('[data-et]')].map(i => [i.dataset.et, i.value.replace(/\s+/g, ' ').trim()]));
+function esTabCheck(m) {
+  for (const [k, t] of Object.entries(esTabRead(m))) {
+    const l = taskName(k), x = esFill(t, '2026-09-30');
+    if (!t) return `Error sheets: the tab name for ${l} is empty.`;
+    if (!/\{(MONTH|Month|MON|Mon|MM)\}/.test(t)) return `Error sheets: the tab name for ${l} needs the month, e.g. {MON} (one tab per month).`;
+    if (/[\[\]:*?\/\\]/.test(t.replace(/\{\w+\}/g, ''))) return `Error sheets: the tab name for ${l} cannot contain [ ] : * ? / or \\ (Excel does not allow them).`;
+    if (x.length > 31) return `Error sheets: the tab name for ${l} is longer than 31 characters (Excel's limit): "${x}".`;
+  }
+  return '';
+}
+const esWhen = j => { const d = dateInName(j.file_name || '') || j.report_date || ymd(j.created_at); return { y: d.slice(0, 4), tab: esFill(esTabs()[j.file_type] || `${taskName(j.file_type)} {Mon}-{YYYY}`, d) }; };
 // the websites the audit found for a pair, one per line: the double web listings first (with the name each shows), then the other listings and proof links
 function esLinks(p) {
   const real = l => l && l.url && isPropertyPage(l.url), seen = new Set(), out = [];
