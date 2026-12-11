@@ -751,7 +751,7 @@ body.mode-rej .uico:hover { border-color: #dc2626; color: #b91c1c; background: #
     </div>
   </section>
   <section class="card" id="reports" data-page="reports">
-    <div class="card-h"><div><h2>Reports &amp; audit log</h2><p id="repSub">Pick a task, or All. Dates are audit dates in India time.</p><div class="jtype rtask" id="rtask" role="group" aria-label="Task"></div></div>
+    <div class="card-h"><div><h2>Reports &amp; audit log</h2><p id="repSub">Pick a task, or All. Dates are the file dates (the date in the file name, e.g. 03_12_2026).</p><div class="jtype rtask" id="rtask" role="group" aria-label="Task"></div></div>
       <div class="tabs"><button class="sm" data-rep="sum" aria-pressed="false">Summary</button><button class="sm" data-rep="log" aria-pressed="false">Audit log</button><button class="sm" data-rep="learn" aria-pressed="false">Learned corrections</button><button class="sm" data-rep="man" aria-pressed="false">Manually audited</button><button class="sm" id="repXls" title="Download the reports of the selected task as an Excel file">Export to Excel</button></div></div>
     <div class="card-b hidden" id="repBody">
       <div id="repSum">
@@ -2590,12 +2590,15 @@ function ranges() {   // calendar days in India time; weeks start on Monday
   const today = ymd(new Date()), d = new Date(today + 'T12:00:00Z'), wd = (d.getUTCDay() + 6) % 7;
   return { today: [today, today], week: [new Date(+d - wd * 864e5).toISOString().slice(0, 10), today], month: [today.slice(0, 8) + '01', today], all: ['', ''] };
 }
+// Report date of a pair = the date of its FILE: the date in the file name (e.g. DuplicateReviewReport_03-12-2026 -> 03-12-2026),
+// else the duplicate work date chosen on upload, else (only if neither exists) the day it was audited.
+function fileDay(r) { const j = (jobsData || []).find(x => x.id === r.job_id); return dateInName(r.file_name || '') || (j && j.report_date) || ymd(r.audited_at); }
 async function loadRep() {
   const types = myTasks().map(x => x[0]), rows = await fetchAll(() => ENVF(sb.from(T('pair_index')).select('job_id,unit_id,verdict,master_key,reviewers,audited_at,file_name,file_type').in('file_type', types).eq('provisional', false)).order('audited_at', { ascending: false }).order('job_id').order('unit_id'));
   const fix = await finalFixes(null), seen = new Set(), out = [];
   for (const r of rows) {   // the same file uploaded or audited twice counts once (latest audit)
     const k = r.file_name + '|' + (r.master_key || r.job_id + r.unit_id); if (seen.has(k)) continue; seen.add(k);
-    out.push({ t: r.file_type, file: r.file_name, day: ymd(r.audited_at), v: fix.get(r.job_id + '|' + unitNum(r.unit_id)) || r.verdict, who: r.reviewers && r.reviewers.length ? r.reviewers : ['(no name)'] });
+    out.push({ t: r.file_type, file: r.file_name, day: fileDay(r), auditDay: ymd(r.audited_at), v: fix.get(r.job_id + '|' + unitNum(r.unit_id)) || r.verdict, who: r.reviewers && r.reviewers.length ? r.reviewers : ['(no name)'] });
   }
   repData = out;
 }
@@ -2626,7 +2629,7 @@ function drawRep() {
     const line = (w, l, bold) => { const t = tally(l); return `<tr><td>${B(esc(w), bold)}</td>${tasks.map(([k]) => { const u = tally(l.filter(x => x.t === k)); return `<td class="num gs">${Z(u.n, bold)}</td><td class="num">${u.e ? `<b style="color:var(--err)">${u.e}</b>` : Z(0)}</td>`; }).join('')}<td class="num gs">${B(t.n, bold)}</td><td class="num">${B(t.e, bold)}</td><td class="num">${B(pc(t), bold)}</td><td class="num"><b style="color:${qcol(t)}">${qs(t)}</b></td></tr>`; };
     $('repRows').innerHTML = shown.length ? shown.map(([w, l]) => line(w, l)).join('') + (who ? '' : line('All pairs', list, true)) : `<tr><td colspan="${tasks.length * 2 + 5}" class="empty">No audited pairs in this period.</td></tr>`;
   }
-  $('repNote').textContent = `Error % = Error ÷ pairs. Quality Score = 100% − Error %. Corrections and accepted suggestions are included. A pair handled by two reviewers counts for both, and once in "All pairs" and in the task-wise table.`;
+  $('repNote').textContent = `Dates = the file date (date in the file name, else the duplicate work date chosen on upload). Error % = Error ÷ pairs. Quality Score = 100% − Error %. Corrections and accepted suggestions are included. A pair handled by two reviewers counts for both, and once in "All pairs" and in the task-wise table.`;
 }
 async function showRep(t) {
   repTab = t; $('repBody').classList.remove('hidden'); $('repSum').classList.toggle('hidden', t !== 'sum'); $('repLog').classList.toggle('hidden', t !== 'log'); $('repLearn').classList.toggle('hidden', t !== 'learn'); $('repMan').classList.toggle('hidden', t !== 'man');
