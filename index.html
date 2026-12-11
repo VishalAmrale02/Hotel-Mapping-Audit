@@ -2574,9 +2574,11 @@ const ES_HEAD = ['Comment', 'Status', 'Links', 'Reviewer Link', ...ES_COLS];
 const MONTHS = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
 const jsonSet = v => { if (typeof v !== 'string') return v; try { return JSON.parse(v); } catch (e) { return null; } };
 const esSheets = () => (jsonSet(SETTINGS.error_sheets) || []).filter(x => x && x.year && (x.path || x.url)).sort((a, b) => a.year - b.year);
-const esPath = v => { v = String(v || '').trim().replace(/\\/g, '/').replace(/\/{2,}/g, '/'); return v && !v.startsWith('/') ? '/' + v : v; };
+// a path copied from the PC (C:\Users\me\OneDrive - Org\Errors.xlsx) becomes the path inside OneDrive (/Errors.xlsx)
+const esPath = v => { v = String(v || '').trim().replace(/\\/g, '/').replace(/\/{2,}/g, '/'); const m = v.match(/(?:^|\/)OneDrive(?: - [^/]+)?\/(.+)$/i); if (m) v = m[1]; return v && !v.startsWith('/') ? '/' + v : v; };
 const esWhen = j => { const d = j.report_date || ymd(j.created_at); return { y: d.slice(0, 4), tab: `${taskName(j.file_type)} ${MONTHS[+d.slice(5, 7) - 1]}-${d.slice(0, 4)}` }; };
-const pairLink = (j, u) => `${location.origin}/?page=files&job=${encodeURIComponent(j.id)}&pair=${encodeURIComponent(u)}`;
+const SITE_URL = 'https://hotel-mapping-audit.onrender.com';   // links in the error sheet always open the live portal, even when Update errors is used from a local copy
+const pairLink = (j, u) => `${SITE_URL}/?page=files&job=${encodeURIComponent(j.id)}&pair=${encodeURIComponent(u)}`;
 function esRead(m) { return [...m.querySelectorAll('.esrow')].map(r => ({ year: +r.querySelector('[data-ey]').value.trim(), path: esPath(r.querySelector('[data-ep]').value), url: r.querySelector('[data-eu]').value.trim() })).filter(x => x.year || x.path || x.url); }
 function esCheck(m) {
   const l = esRead(m), ys = new Set();
