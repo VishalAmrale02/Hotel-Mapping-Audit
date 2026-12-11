@@ -415,7 +415,8 @@
   @media (max-width: 720px) { .setw { grid-template-columns: minmax(0, 1fr); min-height: 0; } .setnav { flex-direction: row; overflow-x: auto; border-right: 0; border-bottom: 1px solid var(--line); padding: 0 0 8px; } .setnav button { white-space: nowrap; } .setnav button small { display: none; } }
   .esconn { border: 1px solid var(--line); border-radius: 10px; padding: 10px 12px; display: grid; gap: 8px; } .esconn .acts { display: flex; gap: 8px; }
   .esrow { display: flex; gap: 8px; align-items: center; margin-bottom: 6px; } .esrow [data-ey] { width: 72px; height: 34px; } .esrow [data-ep], .esrow [data-eu] { flex: 1; min-width: 0; height: 34px; } .esconn code { font-size: 12px; word-break: break-all; }
-  .errsh { margin-left: 6px; vertical-align: middle; height: 24px !important; min-height: 0; padding: 0 8px !important; font-size: 11.5px !important; }
+  .errsh { display: block; margin-top: 6px; }
+  .errsh.done { background: var(--ok) !important; border-color: var(--ok) !important; color: #fff !important; }
   .simlist { max-height: 320px; overflow: auto; border: 1px solid var(--line); border-radius: 9px; padding: 6px 10px; } .simlist label { display: flex; gap: 8px; padding: 5px 0; border-bottom: 1px solid var(--line-2); font-size: 13px; }
   .archive { border-top: 1px solid var(--line-2); } .archive > .card-b { padding-top: 12px; }
   .dupq { display: flex; gap: 14px; flex-wrap: wrap; margin-top: 6px; } .dupq label { display: inline-flex; gap: 5px; align-items: center; font-weight: 600; }
@@ -1293,13 +1294,13 @@ function jobRow(j) {
   const canView = j.status === 'done' || j.status === 'processing' || j.status === 'cancelled' || j.status === 'failed';
   return `<tr>
     <td><input type="checkbox" class="rowchk" data-sel="${j.id}" ${selected.has(j.id) ? 'checked' : ''} aria-label="Select ${esc(j.file_name)}"></td>
-    <td><div class="file"><div class="x ${esc(ext)}">${esc(ext.toUpperCase())}</div><div><a href="#" data-dl="${esc(j.storage_path)}" title="Download the original file">${esc(j.file_name)}</a>${j.status === 'done' && (!MYEFF || MYEFF.download) ? `<button type="button" class="ghost errsh" data-errsh="${j.id}" title="Add this file's Error pairs to the error sheet of its year on OneDrive">Update errors</button>` : ''}${j.env !== 'live' ? ' <span class="count p-warn">test</span>' : ''}<div class="sub"><b>${countsLine(j)}</b></div>${j.notes && j.status !== 'failed' ? `<div class="sub">${esc(j.notes)}</div>` : ''}</div></div></td>
+    <td><div class="file"><div class="x ${esc(ext)}">${esc(ext.toUpperCase())}</div><div><a href="#" data-dl="${esc(j.storage_path)}" title="Download the original file">${esc(j.file_name)}</a>${j.env !== 'live' ? ' <span class="count p-warn">test</span>' : ''}<div class="sub"><b>${countsLine(j)}</b></div>${j.notes && j.status !== 'failed' ? `<div class="sub">${esc(j.notes)}</div>` : ''}</div></div></td>
     <td>${typeBadge(j.file_type)}</td>
     <td class="nowrap">${fmtDate(up)}<div class="sub">${fmtTime(up)} IST</div></td>
     <td>${(n => n.length ? n.map(x => `<div class="mrname">${esc(x)}</div>`).join('') : '<span class="sub">Not reviewed yet</span>')(manualReviewers(j))}${manStatus(j)}</td>
     <td>${statusCell(j)}</td>
     <td>${resultCell(j)}</td>
-    <td class="nowrap">${canView ? `<button class="sm" data-view="${j.id}">${j.status === 'done' ? 'View results' : 'View progress'}</button>` : ''}${j.status === 'done' && oldRules(j) ? '<div class="sub" style="margin-top:4px">Old rules · select to re-audit</div>' : ''}</td></tr>`;
+    <td class="nowrap">${canView ? `<button class="sm" data-view="${j.id}">${j.status === 'done' ? 'View results' : 'View progress'}</button>` : ''}${j.status === 'done' && (!MYEFF || MYEFF.download) ? `<button type="button" class="sm ghost errsh" data-errsh="${j.id}" title="Add this file's Error pairs to the error sheet of its year on OneDrive">Update errors</button><div class="sub" data-essub="${j.id}"></div>` : ''}${j.status === 'done' && oldRules(j) ? '<div class="sub" style="margin-top:4px">Old rules · select to re-audit</div>' : ''}</td></tr>`;
 }
 // ---------- who manually reviewed each file: verified ticks, "Mark wrong" corrections and saved decisions ----------
 let MANREV = new Map(), NAMEOF = new Map(), manRevAt = 0;
@@ -1454,6 +1455,7 @@ function renderJobs() {
   document.querySelectorAll('[data-dl]').forEach(a => a.onclick = async e => { e.preventDefault(); location.href = await signedUrl(a.dataset.dl); });
   document.querySelectorAll('[data-view]').forEach(b => b.onclick = () => viewJob(jobsData.find(j => j.id === b.dataset.view)));
   document.querySelectorAll('[data-errsh]').forEach(b => b.onclick = () => updateErrors(jobsData.find(j => j.id === b.dataset.errsh)));
+  esPaintSent();
   wireMstat($('jobs'));
   document.querySelectorAll('[data-sel]').forEach(c => c.onchange = () => { c.checked ? selected.add(c.dataset.sel) : selected.delete(c.dataset.sel); renderActbar(); });
   $('chkall').checked = list.length > 0 && list.every(j => selected.has(j.id));
@@ -2568,7 +2570,7 @@ $('setbtn').onclick = async () => {
   await loadSettings(); await loadPresets(true); renderJobs();
 };
 // ---------- error sheets: add a file's Error pairs to the year's Excel file on OneDrive ----------
-// Columns of the error sheet. Comment, Status and Links are left empty for the reviewer; Reviewer Link opens the pair in the portal; the rest comes from the audit file.
+// Columns of the error sheet. Links = the websites the audit found (double web listings first); Comment, Status and Reviewer Link are left empty for the reviewer; the rest comes from the audit file.
 const ES_COLS = ['UserName', 'CreatedOn', 'ModifiedOn', 'UnicaId', 'SupplierName', 'SupplierHotelId', 'HotelName', 'Line1', 'Line2', 'CityName', 'StateName', 'StateCode', 'ZipCode', 'CountryCode', 'CountryName', 'StarRating', 'Lat', 'Long', 'Phones', 'Fax', 'Email', 'Website', 'NumberOfRooms', 'CheckInEndTime', 'CheckInBeginTime', 'CheckOutTime', 'PropertyType', 'MasterPropertyType', 'MasterChainName', 'GooglePlusCode'];
 const ES_HEAD = ['Comment', 'Status', 'Links', 'Reviewer Link', ...ES_COLS];
 const MONTHS = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
@@ -2577,8 +2579,19 @@ const esSheets = () => (jsonSet(SETTINGS.error_sheets) || []).filter(x => x && x
 // a path copied from the PC (C:\Users\me\OneDrive - Org\Errors.xlsx) becomes the path inside OneDrive (/Errors.xlsx)
 const esPath = v => { v = String(v || '').trim().replace(/\\/g, '/').replace(/\/{2,}/g, '/'); const m = v.match(/(?:^|\/)OneDrive(?: - [^/]+)?\/(.+)$/i); if (m) v = m[1]; return v && !v.startsWith('/') ? '/' + v : v; };
 const esWhen = j => { const d = j.report_date || ymd(j.created_at); return { y: d.slice(0, 4), tab: `${taskName(j.file_type)} ${MONTHS[+d.slice(5, 7) - 1]}-${d.slice(0, 4)}` }; };
-const SITE_URL = 'https://hotel-mapping-audit.onrender.com';   // links in the error sheet always open the live portal, even when Update errors is used from a local copy
-const pairLink = (j, u) => `${SITE_URL}/?page=files&job=${encodeURIComponent(j.id)}&pair=${encodeURIComponent(u)}`;
+// the websites the audit found for a pair, one per line: the double web listings first (with the name each shows), then the other listings and proof links
+function esLinks(p) {
+  const real = l => l && l.url && isPropertyPage(l.url), seen = new Set(), out = [];
+  const add = (site, l, name, any) => { if (!(any ? l && l.url : real(l)) || seen.has(l.url)) return; seen.add(l.url); out.push(`${site || 'Other'}: ${l.url}${name && l.name ? ` (${l.name})` : ''}`); };
+  const d = p.doubleWeb, dl = d ? (d.listings || []).filter(real) : [];
+  if (dl.length >= 2) { out.push(`Double web on ${d.site}: ${dl.length} listings`); dl.forEach(l => add(d.site, l, true)); }
+  (p.listings || []).forEach(l => add(l.site, l));
+  (p.links || []).forEach(l => add(l.site, l, false, true));   // proof pages (official site, AKA pages) as in the audit's Excel download
+  return out.join('\n').slice(0, 8000);
+}
+// same row in the sheet = same UnicaId + SupplierName + SupplierHotelId (as the Excel script compares them)
+const esNorm = v => { const s = String(v ?? '').trim().replace(/^'/, '').toLowerCase(); return /^-?\d+(\.\d+)?$/.test(s) && s.length < 16 && !/^0\d/.test(s) ? String(Number(s)) : s; };
+const esKey = a => a.map(esNorm).join('|');
 function esRead(m) { return [...m.querySelectorAll('.esrow')].map(r => ({ year: +r.querySelector('[data-ey]').value.trim(), path: esPath(r.querySelector('[data-ep]').value), url: r.querySelector('[data-eu]').value.trim() })).filter(x => x.year || x.path || x.url); }
 function esCheck(m) {
   const l = esRead(m), ys = new Set();
@@ -2600,7 +2613,7 @@ async function esRows(job, pairs, withMan) {
   const aoa = XLSX.utils.sheet_to_json(wb.Sheets[wb.SheetNames[0]], { header: 1, defval: '', blankrows: true, raw: false });
   const H = (aoa[0] || []).map(h => String(h).trim().toLowerCase()), rows = [];
   take.map(p => ({ p, r: (p.excelRows || []).slice().sort((a, b) => a - b) })).sort((a, b) => (a.r[0] || 0) - (b.r[0] || 0)).forEach(({ p, r }) => r.forEach(n => {
-    const src = aoa[n - 1] || [], o = { comment: '', status: '', links: '', 'reviewer link': pairLink(job, p.unitId) };   // excelRows are Excel row numbers (row 1 = headings)
+    const src = aoa[n - 1] || [], o = { comment: '', status: '', links: esLinks(p), 'reviewer link': '' };   // excelRows are Excel row numbers (row 1 = headings)
     ES_COLS.forEach(c => { const i = H.indexOf(c.toLowerCase()); o[c.toLowerCase()] = i < 0 ? '' : src[i] ?? ''; });
     rows.push(o);
   }));
@@ -2623,16 +2636,35 @@ async function paintEsConn(el) {
   el.innerHTML = `<div>${seen}</div>${last}${st.feed_url ? `<div class="sub">Feed address for the flow's RSS trigger (keep it private; it gives the queued rows):</div><code>${esc(st.feed_url)}</code><div class="acts"><button type="button" class="sm ghost" data-escp="1">Copy feed address</button></div>` : ''}`;
   const c = el.querySelector('[data-escp]'); if (c) c.onclick = async () => { await navigator.clipboard.writeText(st.feed_url); toast('Feed address copied'); };
 }
+// which files were already sent: the button turns green "Updated"; until the flow's next check it also says when the rows will be in the sheet
+let ES_SENT = { jobs: {}, feed: null, at: 0, ids: '' };
+const esNext = () => { const f = ES_SENT.feed ? new Date(ES_SENT.feed).getTime() : 0; if (!f) return 'the flow\'s next check'; const t = f + Math.max(1, Math.ceil((Date.now() - f) / 18e5)) * 18e5; return fmtTime(new Date(t)) + ' IST'; };
+function esMark() {
+  document.querySelectorAll('[data-errsh]').forEach(b => {
+    const s = ES_SENT.jobs[b.dataset.errsh], sub = document.querySelector(`[data-essub="${b.dataset.errsh}"]`), wait = s && !(ES_SENT.feed && new Date(ES_SENT.feed) >= new Date(s.last_at));
+    b.classList.toggle('done', !!s); b.classList.toggle('ghost', !s); b.textContent = s ? 'Updated ✓' : 'Update errors';
+    b.title = s ? `${s.rows} row${s.rows === 1 ? '' : 's'} sent to the error sheet, last on ${fmtDT(s.last_at)} IST. Click again to send only rows added since.` : "Add this file's Error pairs to the error sheet of its year on OneDrive";
+    if (sub) sub.textContent = wait ? `In the sheet by ${esNext()}` : '';
+  });
+}
+async function esPaintSent(force) {
+  const ids = [...document.querySelectorAll('[data-errsh]')].map(b => b.dataset.errsh).join(',');
+  if (!ids || !esSheets().length) return;
+  if (force || ids !== ES_SENT.ids || Date.now() - ES_SENT.at > 60000) {
+    try { const d = await esApi('/sent?jobs=' + encodeURIComponent(ids)); ES_SENT = { jobs: d.jobs || {}, feed: d.feed_last_read_at, at: Date.now(), ids }; } catch (e) { return; }
+  }
+  esMark();
+}
 async function updateErrors(j) {
   if (!j || j.status !== 'done') return;
   if (!currentJob || currentJob.id !== j.id) { if (!inMode(j)) setMode(modeOf(j)); await viewJob(j); }
   if (!current || !currentJob || currentJob.id !== j.id) return;
   const w = esWhen(j), sh = esSheets().find(x => String(x.year) === w.y), st = sh && sh.path ? await esStatus() : {}, app = !!(sh && sh.path && !st.error), errV = MODES[modeOf(j)].verdicts.find(v => v === 'Error' || v === 'Different');
   const fin = current.filter(p => !p.provisional), nE = fin.filter(p => finalVerdict(p) === errV).length, nM = fin.filter(p => finalVerdict(p) === 'Needs Manual Check').length;
-  const can = app, link = sh && (sh.url || '');
-  const r = await modal({ title: 'Update errors in the error sheet', body: `<div class="profgrid"><span>File</span><b>${esc(j.file_name)}</b><span>Error sheet</span><span>${sh ? `${esc(w.y)} · ${esc(sh.path || '')}${link ? ` · <a href="${esc(link)}" target="_blank" rel="noopener">open</a>` : ''}` : `<b style="color:var(--err)">No error sheet for ${esc(w.y)}</b>`}</span><span>Tab</span><b>${esc(w.tab)}</b><span>Error pairs</span><b>${nE}</b></div>
+  const can = app, link = sh && (sh.url || ''), sent = ES_SENT.jobs[j.id];
+  const r = await modal({ title: 'Update errors in the error sheet', body: `<div class="profgrid"><span>File</span><b>${esc(j.file_name)}</b><span>Error sheet</span><span>${sh ? `${esc(w.y)} · ${esc(sh.path || '')}${link ? ` · <a href="${esc(link)}" target="_blank" rel="noopener">open</a>` : ''}` : `<b style="color:var(--err)">No error sheet for ${esc(w.y)}</b>`}</span><span>Tab</span><b>${esc(w.tab)}</b><span>Error pairs</span><b>${nE}</b>${sent ? `<span>Already sent</span><span><b style="color:var(--ok)">Updated</b> · ${sent.rows} row${sent.rows === 1 ? '' : 's'}, last on ${fmtDT(sent.last_at)} IST</span>` : ''}</div>
     <label class="sub" style="display:flex;gap:8px;align-items:center"><input type="checkbox" id="esman"> Also add Manual Check pairs (${nM})</label>
-    <div class="sub">Each pair adds one row per hotel. ${app ? 'The rows go into a queue; the automatic flow adds them to the sheet within about 30 minutes, and you don\'t sign in to Microsoft.' : ''} Comment, Status and Links stay empty for the reviewer; Reviewer Link opens the pair in the portal. A row already in the tab (same UnicaId, SupplierName and SupplierHotelId) is skipped; nothing is deleted or changed.</div>
+    <div class="sub">Each pair adds one row per hotel. ${sent ? '<b>Only rows not sent before are added</b> (new Error pairs, or Manual Check pairs if ticked). ' : ''}${app ? 'The rows go into a queue; the automatic flow adds them to the sheet within about 30 minutes, and you don\'t sign in to Microsoft.' : ''} <b>Links</b> lists the websites the audit found (double web listings first); Comment, Status and Reviewer Link stay empty for the reviewer. A row already in the tab (same UnicaId, SupplierName and SupplierHotelId) is skipped; nothing is deleted or changed.</div>
     ${!sh ? `<div class="msg bad">An admin can add the ${esc(w.y)} file in Settings → Error sheets.</div>` : ''}${sh && !app ? `<div class="msg">${st.error ? 'The error-sheet queue could not be reached' : `The ${esc(w.y)} file has no OneDrive path yet (Settings → Error sheets)`}, so the rows cannot be added automatically now. Use <b>Copy rows</b> and paste them under the last row of the tab.</div>` : ''}${app && !esFlowOk(st) ? `<div class="msg">The automatic flow ${st.feed_last_read_at ? `last checked the queue ${esAgo(st.feed_last_read_at)}` : 'has not read the queue yet'}, so the rows may wait until it runs again.</div>` : ''}<div class="msg bad merr"></div>`,
     buttons: [{ label: 'Cancel', cls: 'ghost', value: null }, { label: 'Copy rows', cls: can ? 'ghost' : '', value: m => ({ act: 'copy', man: m.querySelector('#esman').checked }) }, ...(can ? [{ label: 'Update sheet', value: m => ({ act: 'write', man: m.querySelector('#esman').checked }) }] : [])] });
   if (!r) return;
@@ -2648,11 +2680,18 @@ async function updateErrors(j) {
       await modal({ title: 'Rows copied', body: `<p>${rows.length} row${rows.length > 1 ? 's' : ''} (${take.length} pair${take.length > 1 ? 's' : ''}) ${rows.length > 1 ? 'are' : 'is'} copied, with the heading row first. In the ${esc(w.y)} error sheet, open the tab <b>${esc(w.tab)}</b> and paste. If the tab already has headings, paste below the last row and delete the pasted heading row.</p>${link ? `<p><a href="${esc(link)}" target="_blank" rel="noopener">Open the ${esc(w.y)} error sheet</a></p>` : ''}`, buttons: [{ label: 'Close', value: null }] });
       return;
     }
-    step(`Queuing ${rows.length} rows for "${w.tab}"…`);
-    const res = await esApi('/queue', { year: +w.y, path: sh.path, tab: w.tab, file_name: j.file_name, job_id: j.id, head: ES_HEAD, rows: rows.map(o => ES_HEAD.map(h => String(o[h.toLowerCase()] ?? ''))) }); root.innerHTML = '';
-    await logAct('Errors queued for error sheet', { job_id: j.id, file_name: j.file_name, details: { year: w.y, tab: w.tab, rows: rows.length, pairs: take.length, manual: r.man, queue_id: res.id } });
+    step('Checking what was sent before…');
+    const prev = await esApi('/sent?job=' + encodeURIComponent(j.id)), had = new Set((prev.keys || []).map(esKey)), K = ['unicaid', 'suppliername', 'supplierhotelid'];
+    const nowKeys = new Set(rows.map(o => esKey(K.map(k => o[k])))), gone = [...had].filter(k => !nowKeys.has(k)).length;
+    const add = rows.filter(o => !had.has(esKey(K.map(k => o[k])))), skipped = rows.length - add.length;
+    const goneNote = gone ? `<p class="sub">${gone} row${gone === 1 ? ' that was' : 's that were'} sent earlier ${gone === 1 ? 'is' : 'are'} no longer an Error in the portal. The sheet is never changed by the portal, so remove or mark ${gone === 1 ? 'it' : 'them'} there by hand if needed.</p>` : '';
+    if (!add.length) { root.innerHTML = ''; ES_SENT.jobs[j.id] = ES_SENT.jobs[j.id] || { rows: prev.rows || 0, last_at: prev.last_at }; esMark(); await modal({ title: 'No changes to send', body: `<p>All ${rows.length} row${rows.length === 1 ? '' : 's'} of this file's ${r.man ? 'Error and Manual Check' : 'Error'} pairs ${rows.length === 1 ? 'was' : 'were'} already sent to the tab <b>${esc(w.tab)}</b>${prev.last_at ? ` (last on ${fmtDT(prev.last_at)} IST)` : ''}. Nothing new was queued.</p>${goneNote}`, buttons: [{ label: 'Close', value: null }] }); return; }
+    step(`Queuing ${add.length} rows for "${w.tab}"…`);
+    const res = await esApi('/queue', { year: +w.y, path: sh.path, tab: w.tab, file_name: j.file_name, job_id: j.id, head: ES_HEAD, rows: add.map(o => ES_HEAD.map(h => String(o[h.toLowerCase()] ?? ''))) }); root.innerHTML = '';
+    await logAct('Errors queued for error sheet', { job_id: j.id, file_name: j.file_name, details: { year: w.y, tab: w.tab, rows: add.length, already_sent: skipped, pairs: take.length, manual: r.man, queue_id: res.id } });
+    ES_SENT.jobs[j.id] = { rows: (prev.rows || 0) + add.length, last_at: res.queued_at }; ES_SENT.feed = res.feed_last_read_at || ES_SENT.feed; esMark();
     const ok = esFlowOk({ feed_last_read_at: res.feed_last_read_at });
-    await modal({ title: 'Rows sent to the error sheet', body: `<p><b>${rows.length}</b> row${rows.length > 1 ? 's' : ''} (${take.length} pair${take.length > 1 ? 's' : ''}) ${rows.length > 1 ? 'are' : 'is'} queued for the tab <b>${esc(w.tab)}</b> of the ${esc(w.y)} error sheet. ${ok ? 'The automatic flow adds them within about 30 minutes.' : `The automatic flow ${res.feed_last_read_at ? `last checked ${esAgo(res.feed_last_read_at)}` : 'has not run yet'}, so they are added when it next runs.`} Rows already in the tab are skipped; nothing in the sheet is deleted or changed.</p>${link ? `<p><a href="${esc(link)}" target="_blank" rel="noopener">Open the error sheet</a></p>` : ''}`, buttons: [{ label: 'Close', value: null }] });
+    await modal({ title: skipped ? 'Changes sent to the error sheet' : 'Rows sent to the error sheet', body: `<p><b>${add.length}</b> ${skipped ? 'new ' : ''}row${add.length > 1 ? 's' : ''}${skipped ? ` (${skipped} already sent before, left out)` : ` (${take.length} pair${take.length > 1 ? 's' : ''})`} ${add.length > 1 ? 'are' : 'is'} queued for the tab <b>${esc(w.tab)}</b> of the ${esc(w.y)} error sheet. ${ok ? 'The automatic flow adds them within about 30 minutes.' : `The automatic flow ${res.feed_last_read_at ? `last checked ${esAgo(res.feed_last_read_at)}` : 'has not run yet'}, so they are added when it next runs.`} Rows already in the tab are skipped; nothing in the sheet is deleted or changed.</p>${goneNote}${link ? `<p><a href="${esc(link)}" target="_blank" rel="noopener">Open the error sheet</a></p>` : ''}`, buttons: [{ label: 'Close', value: null }] });
   } catch (e) { root.innerHTML = ''; alert('Could not update the error sheet: ' + (e.message || e)); }
 }
 // ---------- re-audit only the selected rows ----------
