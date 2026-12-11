@@ -84,6 +84,7 @@
   .msg.ok { color: var(--ok); } .msg.bad { color: var(--err); } .msg.warn { color: var(--warn); }
   .checks { margin-top: 12px; display: grid; gap: 6px; }
   .chk { font-size: 12.5px; padding: 8px 12px; border-radius: 9px; border: 1px solid var(--line); background: #f8fafc; }
+  .chk.bad { background: #fef3f2; border-color: #fecdca; color: #b42318; } .chk.bad ul { margin: 4px 0 4px 18px; padding: 0; }
   .chk.warn { background: var(--warn-bg); border-color: var(--warn-line); color: var(--warn); }
   .chk.ok { background: var(--ok-bg); border-color: var(--ok-line); color: var(--ok); }
   .legend { display: grid; gap: 12px; }
@@ -159,9 +160,14 @@
   .reason { max-width: 380px; color: var(--ink-2); }
   .detail { margin-top: 8px; padding: 10px 12px; background: #f8fafc; border: 1px solid var(--line-2); border-radius: 9px; font-size: 12.5px; }
   .simflag { margin-top: 6px; padding: 8px 10px; border-radius: 9px; background: #fff7ed; border: 1px solid #fed7aa; font-size: 12px; color: #9a3412; }
-  .rlinks { display: grid; gap: 5px; margin-top: 6px; } .rlink { display: flex; gap: 6px; align-items: center; } .rlink input { flex: 1; min-width: 0; }
+  .rlinks { display: grid; gap: 5px; margin-top: 6px; } .rlink { display: flex; gap: 6px; align-items: center; } .rlink input { flex: 1; min-width: 0; height: 32px; border: 1px solid var(--line); border-radius: 8px; padding: 0 10px; font: inherit; font-size: 13px; background: #fff; color: inherit; }
   .rlink .rx { border: 1px solid var(--line); background: #fff; color: #b42318; border-radius: 7px; width: 30px; height: 30px; cursor: pointer; font-size: 16px; line-height: 1; }
   .declinks { margin-top: 4px; display: flex; flex-wrap: wrap; gap: 4px 10px; } .declinks a { color: #1d4ed8; font-weight: 600; text-decoration: none; } .declinks a:hover { text-decoration: underline; }
+  .rmore { color: var(--brand, #2563eb); } .edrow { display: flex; gap: 6px; flex-wrap: wrap; margin-top: 4px; } .edrow .sm { min-height: 0; padding: 2px 8px; font-size: 12px; }
+  .learnbox { margin-top: 6px; font-size: 12px; padding: 7px 9px; border-radius: 9px; background: #fff7ed; border: 1px solid #fed7aa; color: #7c2d12; }
+  .hist { margin-top: 10px; font-size: 12px; border-top: 1px solid var(--line); padding-top: 8px; max-height: 180px; overflow: auto; } .hist div { margin-bottom: 4px; }
+  .mistk { display: inline-block; font-size: 11px; padding: 0 6px; border-radius: 999px; background: #f2f4f7; color: #344054; margin-left: 4px; }
+  .pst { font-size: 11px; padding: 1px 7px; border-radius: 999px; font-weight: 600; } .pst.auto { background: #dcfce7; color: #166534; } .pst.manual { background: #ffedd5; color: #9a3412; } .pst.disabled { background: #f2f4f7; color: #475467; }
   .corr { margin-top: 6px; font-size: 12px; padding: 8px 10px; border-radius: 9px; background: #eef4ff; border: 1px solid #c7d7fe; color: #1e3a8a; }
   .hidden { display: none !important; }
   footer { color: var(--muted); font-size: 12.5px; padding: 0 0 36px; }
@@ -323,7 +329,7 @@
   .htbl td, .htbl th { font-size: 13px; } .hpick { display: flex; gap: 8px; align-items: center; flex-wrap: wrap; margin-bottom: 8px; }
   body.noperm-sec_dup #mode-dup, body.noperm-sec_rej #mode-rej, body.noperm-upload #nav-upload, body.noperm-reports #nav-reports { display: none !important; }
   body.noperm-upload .grid-2 > section.card:first-child, body.noperm-upload #actReplace, body.noperm-upload [data-fx="upload"], body.noperm-upload #cdrop, body.noperm-upload [data-fv] { display: none !important; }
-  body.noperm-decide .sugg .b, body.noperm-decide [data-acc], body.noperm-decide [data-disagree], body.noperm-decide [data-simapply], body.noperm-decide [data-uncorr], body.noperm-decide [data-undec], body.noperm-decide [data-corr], body.noperm-decide [data-flag], body.noperm-decide [data-note], body.noperm-decide #rowWrong { display: none !important; }
+  body.noperm-decide .sugg .b, body.noperm-decide [data-acc], body.noperm-decide [data-edit], body.noperm-decide [data-disagree], body.noperm-decide [data-simapply], body.noperm-decide [data-uncorr], body.noperm-decide [data-undec], body.noperm-decide [data-corr], body.noperm-decide [data-flag], body.noperm-decide [data-note], body.noperm-decide #rowWrong { display: none !important; }
   body.noperm-folder #casesbtn, body.noperm-folder [data-case] { display: none !important; }
   body.noperm-reports #reports { display: none !important; }
   body.noperm-download .dls, body.noperm-download #repXls, body.noperm-download [data-dl], body.noperm-download [data-fd], body.noperm-download [data-fx="zip"], body.noperm-download #cxls, body.noperm-download #czipsel, body.noperm-download #hxls, body.noperm-download #manxls { display: none !important; }
@@ -695,6 +701,7 @@ body.mode-rej .uico:hover { border-color: #dc2626; color: #b91c1c; background: #
 </div>
     </div>
     <div class="card-b">
+      <div id="pairchk"></div>
       <div class="stats" id="stats"></div>
       <div class="toolbar">
         <div class="search">
@@ -732,7 +739,9 @@ body.mode-rej .uico:hover { border-color: #dc2626; color: #b91c1c; background: #
       </div>
       <div id="repLog" class="hidden"><div class="filters" style="margin-bottom:12px"><input type="text" id="lq" placeholder="Search name, file, reason…"><label class="sub"><input type="checkbox" id="lwrong" checked> Only "Marked wrong"</label></div>
         <div class="tbl-wrap"><table><thead><tr><th>When (IST)</th><th>Who</th><th>Action</th><th>File / row</th><th>Reason</th></tr></thead><tbody id="logRows"></tbody></table></div></div>
-      <div id="repLearn" class="hidden"><div class="sub" style="margin-bottom:10px">Every correction the portal learns from: "Mark wrong" corrections, and decisions that changed the suggestion or were saved with "No reason". Similar pairs in later files go to Manual Check ("Similar to past correction"); after 2 matching answers the portal decides them itself. A deleted correction stops affecting future audits.</div>
+      <div id="repLearn" class="hidden"><div class="sub" style="margin-bottom:10px">Every correction the portal learns from: "Mark wrong" corrections, and decisions that changed the suggestion, used "No reason", named a type of mistake, or confirmed an earlier pattern. A pair that matches a learned pattern goes to <b>Manual Check</b> with the earlier learning shown next to it. When 2 different pairs in a row got the same action for a pattern, that action is <b>auto-adopted</b> for similar pairs ("Auto-adopted from 2 manual confirmations"). A reviewer who disagrees with an auto-adopted decision, or an edited / removed record, sets the counter back to 0. Records marked "Entered by mistake" never count.</div>
+        <h4 style="margin:6px 0">Learned patterns</h4><div class="tbl-wrap" style="margin-bottom:14px"><table><thead><tr><th>Pattern (type of mistake · hotel name · city)</th><th>Action</th><th class="num">Confirmations</th><th>Status</th><th class="num">Records</th><th>Last reset</th><th></th></tr></thead><tbody id="learnPats"></tbody></table></div>
+        <h4 style="margin:6px 0">Learning records</h4>
         <div class="filters" style="margin-bottom:12px"><input type="text" id="learnq" placeholder="Search hotel, file, reason, person…"></div>
         <div class="tbl-wrap"><table><thead><tr><th>When (IST)</th><th>Who</th><th>File / pair</th><th>Hotels</th><th>Decision</th><th>Reason</th><th></th></tr></thead><tbody id="learnRows"></tbody></table></div></div>
       <div id="repMan" class="hidden"><div class="sub" style="margin-bottom:10px">Pairs ticked <b>Manually verified</b> in the results, and who did it. Only pairs that are still ticked are counted. Click a person to see only their records.</div>
@@ -878,7 +887,7 @@ function myName() { if (ME) return ME.email; try { return localStorage.getItem('
 function saveName(n) { try { localStorage.setItem('auditName', n); } catch (e) {} }
 
 // ---------- modal ----------
-function modal({ title, body, buttons }) {
+function modal({ title, body, buttons, onOpen }) {
   return new Promise(resolve => {
     const root = $('modalRoot');
     root.innerHTML = `<div class="modal-bg"><div class="modal" role="dialog" aria-modal="true"><div class="mh">${esc(title)}</div><div class="mb">${body}</div><div class="mf">${buttons.map((b, i) => `<button class="${b.cls || ''}" data-i="${i}">${esc(b.label)}</button>`).join('')}</div></div></div>`;
@@ -889,6 +898,7 @@ function modal({ title, body, buttons }) {
       done(b.value === undefined ? b.label : (typeof b.value === 'function' ? b.value(root) : b.value));
     });
     root.querySelector('.modal-bg').onclick = e => { if (e.target.classList.contains('modal-bg')) done(null); };
+    if (onOpen) onOpen(root);
   });
 }
 const confirmBox = (title, text, yes = 'Yes', no = 'No', danger) => modal({ title, body: `<div>${text}</div>`, buttons: [{ label: no, cls: 'ghost', value: false }, { label: yes, cls: danger ? 'danger solid' : '', value: true }] });
@@ -902,18 +912,18 @@ async function inspectFile(f) {
   let pairs = null, rows = 0, cols = [];
   try {
     const wb = XLSX.read(buf, { type: 'array', cellDates: false });
-    const aoa = XLSX.utils.sheet_to_json(wb.Sheets[wb.SheetNames[0]], { header: 1, blankrows: false, defval: null });
+    const aoa = XLSX.utils.sheet_to_json(wb.Sheets[wb.SheetNames[0]], { header: 1, blankrows: true, defval: null });
     const hdr = aoa[0] || []; const off = hdr[0] == null ? 1 : 0;
     const H = hdr.slice(off).map(String); cols = H;
     let mi = H.indexOf('ExtMasterId'); if (mi < 0) mi = H.indexOf('UnicaId');
     if (mi >= 0) {
-      const data = aoa.slice(1).filter(r => r && r.slice(off).some(v => v != null && v !== ''));   // header and blank rows are not counted
+      const rowNo = [], data = [];   // header and blank rows are not counted; rowNo = Excel row number of each hotel row
+      aoa.slice(1).forEach((r, i) => { if (r && r.slice(off).some(v => v != null && v !== '')) { data.push(r); rowNo.push(i + 2); } });
       const ids = data.map(pairIdOf(H, off));
-      rows = ids.length; const keys = new Map(); let reviews = 0;
-      for (let k = 0; k + 1 < ids.length; k += 2) { reviews++; const key = [String(ids[k]), String(ids[k + 1])].sort().join('|'); keys.set(key, (keys.get(key) || 0) + 1); }
-      pairs = keys.size;
-      const dupKeys = [...keys.values()].filter(n => n > 1);
-      return { hash, pairs, rows, cols, reviews, odd: rows % 2 === 1, dupPairs: dupKeys.length, dupExtra: dupKeys.reduce((a, n) => a + n - 1, 0), sigs: fileSigs(H, data, off, mi, ids) };
+      rows = ids.length;
+      const pc = pairCheck(H, off, data, rowNo);   // one pair = exactly two Excel rows, never grouped by name / master ID / UniqueId
+      pairs = pc.pairs.length;
+      return { hash, pairs, rows, cols, reviews: pairs, odd: rows % 2 === 1, pairErr: pc.problems, sigs: fileSigs(H, data, off, mi, ids, pc.pairs) };
     }
   } catch (e) { /* unreadable here - the audit will report the format problem */ }
   return { hash, pairs, rows, cols };
@@ -930,16 +940,32 @@ function pairIdOf(H, off) {
     return ok(u) ? 'u' + String(u).trim() : String(e ?? '');
   };
 }
-function fileSigs(H, data, off, mi, ids) {   // master pair -> signature of its supplier data (same idea as the auditor's dataSig)
+// Pairs strictly by Excel row position (rows 1+2, 3+4, ...) or by a Pair ID / Pair No column when the file has one - the
+// same rule as the auditor. Checks: (a) even number of hotel rows, (b) pairs = rows / 2, (c) 2 hotels per pair, (d) every row in exactly one pair.
+const PAIR_COLS = new Set(['pairid', 'pairno', 'pairnumber', 'pair']);
+function pairCheck(H, off, data, rowNo) {
+  const pi = H.findIndex(h => PAIR_COLS.has(String(h).toLowerCase().replace(/[^a-z#]/g, '').replace('#', 'no'))), problems = [], pairs = [];
+  if (pi >= 0) {
+    const by = new Map(); data.forEach((r, i) => { const v = r[pi + off] == null ? '' : String(r[pi + off]).trim(); if (!by.has(v)) by.set(v, []); by.get(v).push(i); });
+    by.forEach((ix, v) => { if (v === '') problems.push(`rows ${ix.slice(0, 20).map(i => rowNo[i]).join(', ')} have no ${H[pi]}`); else if (ix.length !== 2) problems.push(`${H[pi]} ${v} has ${ix.length} rows (${ix.slice(0, 20).map(i => rowNo[i]).join(', ')}) instead of 2`); else pairs.push(ix); });
+  } else {
+    if (data.length % 2) problems.push(`the file has an odd number of hotel rows (${data.length}): row ${rowNo[data.length - 1]} has no partner`);
+    for (let k = 0; k + 1 < data.length; k += 2) pairs.push([k, k + 1]);
+  }
+  const used = pairs.flat();
+  if (!problems.length && (pairs.length * 2 !== data.length || new Set(used).size !== used.length)) problems.push(`${data.length} rows but ${pairs.length} pairs - some rows are not in exactly one pair`);
+  return { pairs, problems };
+}
+function fileSigs(H, data, off, mi, ids, pairs) {   // "pair no:masters" -> signature of its supplier data (same idea as the auditor's dataSig)
   const K = ['ExtMasterId', 'SupplierName', 'HotelName', 'Line1', 'Line2', 'CityName', 'StateName', 'ZipCode', 'CountryName', 'Lat', 'Long'].map(k => k === 'ExtMasterId' ? mi : H.indexOf(k));
   const m = new Map();
-  for (let k = 0; k + 1 < data.length; k += 2) {
-    const a = data[k], b = data[k + 1], key = [ids[k], ids[k + 1]].sort().join('|');
+  for (const [n0, [i, j]] of (pairs || []).entries()) {
+    const a = data[i], b = data[j], key = `${n0 + 1}:` + [...new Set([a[mi + off], b[mi + off]].map(v => String(v ?? '')))].sort().join('|');   // same key as the auditor
     const set = m.get(key) || new Set(); [a, b].forEach(r => set.add(K.map(i => i < 0 || r[i + off] == null ? '' : String(r[i + off])).join('|'))); m.set(key, set);
   }
   return new Map([...m].map(([k, v]) => [k, [...v].sort().join('||')]));
 }
-const pairCount = c => c.info ? (c.dupMode === 'all' ? c.info.reviews : c.info.pairs) : null;
+const pairCount = c => c.info ? c.info.pairs : null;
 function detectType(name, cols) {   // file name first, then column names
   const n = String(name || '').toLowerCase().replace(/[^a-z0-9]+/g, '');
   if (/reject/.test(n)) return { type: 'rejected_duplicate', how: 'file name' };
@@ -983,9 +1009,8 @@ function renderChecks() {
     if (c.info && c.info.pairs) {
       const n = pairCount(c), est = estMinutes(n);
       items.push(`<div class="chk ok"><b>${n} pairs</b> · Total rows in file: ${c.info.rows} · about ${est} min${est > 20 ? ' - larger file, progress shown live' : ''}</div>`);
-      if (c.info.odd) items.push(`<div class="chk warn">⚠ The file has an odd number of rows (${c.info.rows}): the last row has no partner and is not audited.</div>`);
-      if (c.info.dupPairs) items.push(`<div class="chk warn">⚠ ${c.info.dupPairs} pair${c.info.dupPairs > 1 ? 's appear' : ' appears'} more than once (${c.info.dupExtra} extra row-pair${c.info.dupExtra > 1 ? 's' : ''}).<div class="dupq"><label><input type="radio" name="dup${i}" data-dup="${i}" value="one" ${c.dupMode !== 'all' ? 'checked' : ''}> Keep one (${c.info.pairs} pairs)</label><label><input type="radio" name="dup${i}" data-dup="${i}" value="all" ${c.dupMode === 'all' ? 'checked' : ''}> Keep all (${c.info.reviews} pairs)</label></div></div>`);
     }
+    if (c.info && (c.info.pairErr || []).length) items.push(`<div class="chk bad">✕ <b>Pair check failed - this file will not be uploaded.</b> Every pair must be exactly 2 hotel rows (rows 1+2, 3+4, …).<ul>${c.info.pairErr.slice(0, 12).map(x => `<li>${esc(x)}</li>`).join('')}</ul>Fix the file and choose it again.</div>`);
     else if (!c.info) items.push('<div class="chk">checking…</div>');
     return multi ? `<div class="fl"><b>${esc(c.f.name)}</b> <span class="sub">duplicate work date ${fmtDay(rdate)}</span>${items.join('')}</div>` : items.join('');
   }).join('') + (multi ? `<div class="chk">${chosen.length} files will be uploaded. Up to 3 files are audited at the same time; the rest wait in the queue and start automatically.</div>` : '');
@@ -1085,6 +1110,7 @@ async function doUpload(f, ftype, rdate, opts = {}) {
   const ext = extOf(f.name);
   if (!MIME[ext]) throw new Error(`"${f.name}" is not supported. Upload an Excel (.xlsx) or CSV (.csv) file.`);
   const info = opts.info || await inspectFile(f);
+  if ((info.pairErr || []).length) throw new Error('Pair check failed - ' + info.pairErr.slice(0, 5).join('; ') + '. Every pair must be exactly 2 hotel rows. Fix the file and upload it again.');
   // validation: dates
   const warns = dateWarnings(f.name, rdate);
   if (warns.length && !await confirmBox('Please check the duplicate work date', warns.map(esc).join('<br>') + '<br><br>Upload anyway?', 'Upload anyway', 'Cancel')) return null;
@@ -1107,9 +1133,9 @@ async function doUpload(f, ftype, rdate, opts = {}) {
   const path = `${cfg.storagePrefix || ''}uploads/${id}/${safeName}`;
   const up = await sb.storage.from(BUCKET).upload(path, f, { contentType: MIME[ext] });
   if (up.error) throw up.error;
-  const npairs = opts.dupMode === 'all' && info.reviews ? info.reviews : info.pairs;
+  const npairs = info.pairs;
   const todo = reuse ? reuse.changed + reuse.added : npairs;
-  const row = { id, file_name: f.name, file_type: ftype, report_date: rdate || null, storage_path: path, status: 'queued', env: ENV, file_hash: info.hash, pairs_total: npairs, rows_total: info.rows || null, dup_rows: opts.dupMode === 'all' ? 'all' : 'one', est_minutes: estMinutes(todo || 1), replaces_id: opts.replacing || null, duplicate_of: dup ? dup.id : null, base_job_id: base, reuse, uploaded_by: ME ? (ME.name || ME.email) : null, uploaded_by_email: ME ? ME.email : null };
+  const row = { id, file_name: f.name, file_type: ftype, report_date: rdate || null, storage_path: path, status: 'queued', env: ENV, file_hash: info.hash, pairs_total: npairs, rows_total: info.rows || null, dup_rows: 'all', est_minutes: estMinutes(todo || 1), replaces_id: opts.replacing || null, duplicate_of: dup ? dup.id : null, base_job_id: base, reuse, uploaded_by: ME ? (ME.name || ME.email) : null, uploaded_by_email: ME ? ME.email : null };
   const ins = await sb.from(T('audit_jobs')).insert(row);
   if (ins.error) throw ins.error;
   return row;
@@ -1122,8 +1148,8 @@ async function planReuse(dup, info) {   // which pairs changed since the earlier
     if (!old.sigs) throw new Error('the earlier file could not be read');
     const unchanged = [], changed = [], added = [];
     info.sigs.forEach((sig, k) => old.sigs.has(k) ? (old.sigs.get(k) === sig ? unchanged : changed).push(k) : added.push(k));
-    const pr = await fetchAll(() => sb.from(T('audit_pairs')).select('unit_id,masters:data->masters').eq('job_id', dup.id).order('unit_id'));
-    const keyOfU = new Map(pr.map(r => [r.unit_id, (r.masters || []).map(String).sort().join('|')]));
+    const pr = await fetchAll(() => sb.from(T('audit_pairs')).select('unit_id,pair_no,masters:data->masters').eq('job_id', dup.id).order('unit_id'));
+    const keyOfU = new Map(pr.map(r => [r.unit_id, `${r.pair_no}:` + (r.masters || []).map(String).sort().join('|')]));
     const human = [...await fetchAll(() => sb.from(T('corrections')).select('unit_id').eq('job_id', dup.id).is('removed_at', null).order('unit_id')), ...await fetchAll(() => sb.from(T('pair_decisions')).select('unit_id').eq('job_id', dup.id).is('removed_at', null).order('unit_id'))];
     const decKeys = new Set(human.map(h => keyOfU.get(h.unit_id)).filter(Boolean));
     const risky = changed.filter(k => decKeys.has(k));
@@ -1564,8 +1590,7 @@ function suggOf(p) {   // suggested decision for Needs Manual Check rows, in the
   if (p.auditSuggestion && p.auditSuggestion !== 'Needs Manual Check') return { v: p.auditSuggestion, why: 'What the audit found before the past-correction flag' };
   if (p.doubleWeb && p.doubleWeb.kind === 'address not captured') return { v: diff, why: `${p.doubleWeb.site} shows ${p.doubleWeb.count} listings, but an address could not be read` };
   if ((p.aka || []).length || (p.links || []).some(l => AKA_RX.test(l.whatItShows || ''))) return { v: same, why: 'A page suggests the same hotel under another name' };
-  const byM = new Map(); (p.props || []).forEach(x => { if (!byM.has(x.masterId)) byM.set(x.masterId, x); });
-  const w = [...byM.values()].map(x => new Set(String(x.hotelName || '').toLowerCase().split(/[^\p{L}\p{N}]+/u).filter(t => t && !['hotel', 'the', 'by', 'and', 'inn', 'resort'].includes(t))));
+  const w = twoHotels(p).map(x => new Set(String(x.hotelName || '').toLowerCase().split(/[^\p{L}\p{N}]+/u).filter(t => t && !['hotel', 'the', 'by', 'and', 'inn', 'resort'].includes(t))));
   const share = w.length > 1 ? [...w[0]].filter(t => w[1].has(t)).length / Math.max(1, Math.min(w[0].size, w[1].size)) : 0;
   const d = p.maxDistM;
   if (d != null && d > 1000) return { v: diff, why: 'Supplier locations are more than 1 km apart' };
@@ -1641,6 +1666,75 @@ function shortReason(t, n = 12) {   // one simple line: first sentence, no IDs /
   const w = t.split(' ').filter(Boolean);
   return w.slice(0, n).join(' ').replace(/[,;:]$/, '') + (w.length > n ? '…' : '');
 }
+// ---------- learning: type of mistake and patterns (same rules as the auditor's learn.py) ----------
+const MISTAKES = [['same_name_diff_address', 'Same name, different address'], ['chain_brand', 'Chain / brand name'], ['different_city', 'Different city'], ['wrong_merge', 'Wrong merge'], ['building_number', 'Different building number'], ['renamed', 'Same hotel, renamed / rebranded'], ['other', 'Other']];
+const mistakeLabel = k => k ? (MISTAKES.find(x => x[0] === k) || [k, k])[1] : '';
+const mistakeSel = (id, cur) => `<label class="f">Type of mistake <span class="sub" style="font-weight:400">(optional - used for learning)</span><select id="${id}"><option value="">— not a mistake / not sure —</option>${MISTAKES.map(([k, l]) => `<option value="${k}" ${k === cur ? 'selected' : ''}>${esc(l)}</option>`).join('')}</select></label>`;
+const LSTOP = new Set(['hotel', 'hotels', 'the', 'and', 'by', 'inn', 'suites', 'suite', 'resort', 'resorts', 'apartments', 'apartment', 'residence', 'residences', 'des', 'del', 'les', 'los', 'las', 'hostel', 'motel', 'spa', 'rooms', 'house', 'guest', 'guesthouse']);
+const ltoks = t => String(t || '').normalize('NFKD').replace(/[^\x00-\x7f]/g, '').toLowerCase().match(/[a-z0-9]+/g) || [];
+function nameCore(names) {
+  const sets = (names || []).filter(Boolean).map(n => new Set(ltoks(n).filter(t => t.length > 2 && !/^\d+$/.test(t) && !LSTOP.has(t)))).filter(x => x.size);
+  if (!sets.length) return '';
+  let l = [...sets[0]].filter(t => sets.every(x => x.has(t))); if (!l.length) l = [...new Set(sets.flatMap(x => [...x]))];
+  return l.sort().join(' ');
+}
+const patternKey = (mt, names, city) => `${mt || 'unclassified'}|${ltoks(city).join(' ')}|${nameCore(names)}`;
+const patLabel = k => { const [m, c, n] = String(k || '').split('|'); return `${m === 'unclassified' ? 'No type given' : mistakeLabel(m)} · ${n || '—'}${c ? ' · ' + c : ''}`; };
+const isLearnRec = (table, x) => !x.removed_at && !x.learn_excluded && (table === 'corrections' || (!x.hotel_key && x.masters && (x.no_reason || (x.suggested_verdict && x.verdict !== x.suggested_verdict) || x.mistake_type || x.learn_pattern)));
+const recPattern = x => x.learn_pattern || patternKey(x.mistake_type, x.hotel_names, x.city);
+let LEARN = null;   // { recs, ctl, states } - all files
+async function loadLearn() {
+  const [c, d, lp] = await Promise.all([fetchAll(() => sb.from(T('corrections')).select('*').is('removed_at', null).order('created_at').order('id')),
+    fetchAll(() => sb.from(T('pair_decisions')).select('*').is('removed_at', null).not('masters', 'is', null).order('created_at').order('id')),
+    sb.from(T('learn_patterns')).select('*')]);
+  const recs = [...c.filter(x => isLearnRec('corrections', x)).map(x => ({ ...x, table: 'corrections', v: x.corrected_verdict, from: x.original_verdict, who: x.corrected_by })),
+    ...d.filter(x => isLearnRec('pair_decisions', x)).map(x => ({ ...x, table: 'pair_decisions', v: x.verdict, from: x.suggested_verdict, who: x.decided_by }))].map(x => ({ ...x, pattern: recPattern(x) }));
+  const ctl = new Map(((lp && lp.data) || []).map(x => [x.pattern_key, x]));
+  LEARN = { recs, ctl, states: patternStates(recs, ctl) }; return LEARN;
+}
+function patternStates(recs, ctl) {   // pattern -> {status auto|manual|disabled, count, verdict, records}
+  const by = new Map(); recs.forEach(r => { if (!by.has(r.pattern)) by.set(r.pattern, []); by.get(r.pattern).push(r); });
+  const out = new Map();
+  by.forEach((l, k) => {
+    const c = ctl.get(k) || {}, ra = c.reset_at ? +new Date(c.reset_at) : 0;
+    const last = new Map(); l.filter(r => +new Date(r.created_at) > ra).sort((a, b) => +new Date(a.created_at) - +new Date(b.created_at)).forEach(r => last.set(r.job_id + '|' + r.unit_id, r));
+    const seq = [...last.values()].sort((a, b) => +new Date(a.created_at) - +new Date(b.created_at)), v = seq.length ? seq[seq.length - 1].v : null;
+    let n = 0; for (let i = seq.length - 1; i >= 0 && seq[i].v === v; i--) n++;
+    out.set(k, { status: c.status === 'disabled' ? 'disabled' : n >= 2 ? 'auto' : 'manual', count: n, verdict: v, records: l.length, reset_at: c.reset_at, reset_by: c.reset_by, reset_reason: c.reset_reason });
+  });
+  return out;
+}
+const pairPattern = p => (p.learnedPattern && p.learnedPattern.pattern) || ((p.similar || []).find(x => x.pattern) || {}).pattern || null;
+async function resetPattern(keys, why) {   // counter back to 0 -> the pattern is Manual Check again until 2 new confirmations
+  keys = [...new Set(keys.filter(Boolean))]; if (!keys.length) return;
+  const who = ME ? (ME.name || ME.email) : myName(), now = new Date().toISOString();
+  const rows = keys.map(k => ({ pattern_key: k, status: ((LEARN && LEARN.ctl.get(k)) || {}).status || 'active', reset_at: now, reset_by: who, reset_reason: why, updated_at: now, updated_by: who }));
+  const { error } = await sb.from(T('learn_patterns')).upsert(rows, { onConflict: 'pattern_key' });
+  if (error) toast('Saved, but the learning counter could not be reset: ' + error.message);
+  else await logAct('Learning pattern reset', { reason: why, details: { patterns: keys } });
+}
+async function learnAfterChange(oldRecs, why) {   // an edited / removed record: reset each auto-adopted pattern it was part of
+  const L0 = LEARN || await loadLearn().catch(() => null); if (!L0) return;
+  const keys = oldRecs.map(x => x && recPattern(x)).filter(k => k && (L0.states.get(k) || {}).status === 'auto');
+  if (keys.length) await resetPattern(keys, why);
+}
+const shortTxt = (t, n = 10) => { const f = String(t || '').trim(); const w = f.split(/\s+/).filter(Boolean); const cut = f.split(/(?<=[.;!?])\s/)[0]; const sh = cut.split(/\s+/).length <= n && cut.length < f.length ? cut : w.slice(0, n).join(' ') + (w.length > n ? '…' : ''); return sh; };
+const openRm = new Set();   // "Read more" opened
+function moreTxt(id, full, extra = '') {   // short text + Read more (the rest, links, ...)
+  const f = String(full || ''), sh = shortTxt(f), open = openRm.has(id), more = sh !== f || extra;
+  return `${esc(open ? f : sh)}${more ? ` <button type="button" class="link rmore" data-rm="${esc(id)}">${open ? 'Read less' : 'Read more'}</button>` : ''}${open ? extra : ''}`;
+}
+function linkRows(id, links) {
+  return `<div style="display:flex;justify-content:space-between;align-items:center;gap:8px;margin-top:8px"><span class="sub">Proof links (optional): hotel website, Google Maps, booking page…</span><button type="button" class="sm ghost" data-addl="${id}">+ Add link</button></div><div class="rlinks" id="${id}">${(links || []).map(l => linkRow(l.url)).join('')}</div>`;
+}
+const linkRow = (u = '') => `<span class="rlink"><input type="url" placeholder="https://www.booking.com/hotel/..." value="${esc(u)}"><button type="button" class="rx" title="Remove this link" aria-label="Remove this link">×</button></span>`;
+function wireLinks(root) {
+  root.querySelectorAll('[data-addl]').forEach(b => b.onclick = e => { e.preventDefault(); const box = root.querySelector('#' + b.dataset.addl); box.insertAdjacentHTML('beforeend', linkRow()); wireLinks(root); box.lastElementChild.querySelector('input').focus(); });
+  root.querySelectorAll('.rlink .rx').forEach(x => x.onclick = e => { e.preventDefault(); x.closest('.rlink').remove(); });
+}
+const badLink = (root, id) => [...root.querySelectorAll(`#${id} input`)].map(i => i.value.trim()).find(u => u && !/^https?:\/\/[^\s/]+\.[^\s]+/i.test(u));
+const readLinks = (root, id) => [...new Set([...root.querySelectorAll(`#${id} input`)].map(i => i.value.trim()).filter(Boolean))].slice(0, 30).map(url => ({ url, site: siteOfUrl(url) }));
+const pairBad = p => !p.provisional && Array.isArray(p.excelRows) && p.excelRows.length > 0 && p.excelRows.length !== 2;
 const unitNum = u => String(parseInt(String(u || '').replace(/\D/g, ''), 10));
 // ---------- names / addresses: differences in red, building numbers, distance ----------
 const foldW = w => String(w || '').normalize('NFKD').replace(/[̀-ͯ]/g, '').toLowerCase().replace(/[^\p{L}\p{N}]+/gu, '');
@@ -1732,11 +1826,11 @@ function havM(a, b) {
   return 12742000 * Math.asin(Math.sqrt(d));
 }
 const fmtDist = m => m < 1000 ? `${Math.round(m)} m` : `${(m / 1000).toFixed(m < 10000 ? 2 : 1)} km`;
-function twoHotels(p) { const m = new Map(); (p.props || []).forEach(x => { if (!m.has(String(x.masterId))) m.set(String(x.masterId), x); }); return [...m.values()].slice(0, 2); }
+function twoHotels(p) { const l = p.props || []; if (l.length && l[0].row != null) return l.slice(0, 2); const m = new Map(); l.forEach(x => { if (!m.has(String(x.masterId))) m.set(String(x.masterId), x); }); return [...m.values()].slice(0, 2); }   // new data: one entry per Excel row
 function hotelCell(p) {
-  const byMaster = new Map();
-  (p.props || []).forEach(x => { const k = x.masterId + '|' + x.hotelName; if (!byMaster.has(k)) byMaster.set(k, x); });
-  const [A, B] = twoHotels(p), other = x => !A || !B ? null : String(x.masterId) === String(A.masterId) ? B : A;
+  const byMaster = new Map();   // new data: every Excel row is shown (exactly 2); older data: one per master + name as before
+  (p.props || []).forEach((x, i) => { const k = x.row != null ? 'r' + x.row : x.masterId + '|' + x.hotelName; if (!byMaster.has(k)) byMaster.set(k, x); });
+  const [A, B] = twoHotels(p), other = x => !A || !B ? null : x === A ? B : x === B ? A : String(x.masterId) === String(A.masterId) ? B : A;
   const rej = modeOf(currentJob) === 'rej', bA = A && bnoOf(A.street || A.address), bB = B && bnoOf(B.street || B.address);
   const bdiff = bnoDiffer(bA, bB), showB = rej && (bdiff || finalVerdict(p) === 'Needs Manual Check');
   const cells = [...byMaster.values()].map(x => {
@@ -1783,7 +1877,7 @@ function reasonCell(p) {
   if (open) {
     more = `<div class="detail">${esc(p.reasonDetail || p.reasonShort || '')}${p.scenario ? `<div class="sub" style="margin-top:6px">Scenario: ${esc(p.scenario)}</div>` : ''}${p.auditSuggestion ? `<div class="sub">Audit suggestion (before flag): ${esc(L(p.auditSuggestion))}</div>` : ''}<div class="sub">Photos: ${esc(p.photoCheck || 'Not compared')}</div>${(p.searches || []).length ? `<div class="sub">Searches: ${esc(p.searches.join(' | '))}</div>` : ''}${sim.map(s => `<div class="simflag"><b>Similar to past correction</b><br>Earlier pair: ${esc(s.fileName || '')} ${esc(s.unitId || '')} (${esc((s.hotelNames || []).join(' / '))}; masters ${esc((s.masters || []).join(', '))})<br>Your correction: <b>${esc(L(s.correctedVerdict))}</b>${s.originalVerdict ? ` (audit said ${esc(L(s.originalVerdict))})` : ''} - "${esc(s.reason)}" - ${esc(s.by)}<br>Why similar: ${esc((s.why || []).join('; '))}</div>`).join('')}</div>`;
   }
-  return `<div class="reason">${esc(shortReason(p.reasonShort || p.reasonDetail) || 'See detail')}${sim.length ? '<div><span class="count" style="background:#fff7ed;color:#9a3412">Similar to past correction</span></div>' : ''}${c ? `<div class="corr"><b>Corrected to ${esc(L(c.corrected_verdict))}</b> by ${esc(c.corrected_by)} (${fmtDT(ts(c.created_at))}): ${esc(c.reason)}</div>` : ''}<div><button class="link" data-more="${esc(p.unitId)}">${open ? 'less' : 'more'}</button></div>${more}</div>`;
+  return `<div class="reason">${esc(shortReason(p.reasonShort || p.reasonDetail) || 'See detail')}${sim.length ? '<div><span class="count" style="background:#fff7ed;color:#9a3412">Similar to past correction</span></div>' : ''}${c ? `<div class="corr"><b>Corrected to ${esc(L(c.corrected_verdict))}</b> by ${esc(c.corrected_by)} (${fmtDT(ts(c.created_at))})${c.mistake_type ? `<span class="mistk">${esc(mistakeLabel(c.mistake_type))}</span>` : ''}: ${moreTxt('c' + c.id, c.reason, decLinks(c))}${c.edited_at ? `<div class="sub">Edited by ${esc(c.edited_by || '')} (${fmtDT(c.edited_at)}) · <button type="button" class="link" data-hist="corrections:${esc(c.id)}">History</button></div>` : ''}</div>` : ''}<div><button class="link" data-more="${esc(p.unitId)}">${open ? 'less' : 'more'}</button></div>${more}</div>`;
 }
 // ---------- view settings (show / hide), flags, notes, conflicts ----------
 let VIEW = { hideV: [], hideCols: [] };
@@ -1864,6 +1958,8 @@ function render() {
   const counts = {}; V.forEach(v => counts[v] = 0);
   pairs.forEach(p => counts[finalVerdict(p)] = (counts[finalVerdict(p)] || 0) + 1);
   for (const u of [...selRows]) if (!pairs.some(p => p.unitId === u)) selRows.delete(u);
+  const badP = pairs.filter(pairBad);
+  $('pairchk').innerHTML = badP.length ? `<div class="msg bad" style="margin-bottom:10px"><b>Pair check: ${badP.length} of ${pairs.length} pair${badP.length > 1 ? 's' : ''} in this file ${badP.length > 1 ? 'are' : 'is'} not exactly 2 hotels.</b> They were built by the old grouping (same master ID / UniqueId merged into one pair): ${esc(badP.slice(0, 15).map(p => `${p.unitId} (rows ${(p.excelRows || []).slice(0, 8).join(', ')}${(p.excelRows || []).length > 8 ? ', …' : ''})`).join('; '))}${badP.length > 15 ? '; …' : ''}.<br>To rebuild every pair as exactly 2 hotels in Excel row order: upload the same file again and choose <b>Audit all pairs again</b>. This file and its saved decisions stay in the history.</div>` : '';
   const ncorr = pairs.filter(p => corrOf(p)).length, nsim = pairs.filter(p => (p.similar || []).length).length;
   const nconf = pairs.filter(conflictOf).length, nflag = pairs.filter(flagOf).length, nver = pairs.filter(verifOf).length;
   const cards = [['All pairs', pairs.length, null, '#64748b'], [L(V[0]), counts[V[0]], V[0], '#d92d20'], [L(V[1]), counts[V[1]], V[1], '#12b76a'], [V[2], counts[V[2]], V[2], '#f79009'], ['Corrected by you', ncorr, 'corrected', '#2563eb'], ['Similar to past correction', nsim, 'similar', '#ea580c'], ['Conflict', nconf, 'conflict', '#ca8a04'], ['Flagged for senior review', nflag, 'flagged', '#b42318'], ['Manually verified (Done)', nver, 'verified', '#059669'], ['Not verified yet', pairs.length - nver, 'unverified', '#475467']];
@@ -1879,6 +1975,10 @@ function render() {
   const tbl = $('rtable'); tbl.querySelectorAll('tbody').forEach(t => t.remove());
   tbl.insertAdjacentHTML('beforeend', rows.length ? rows.map((p, i) => pairBlock(p, i)).join('') : `<tbody id="rbody"><tr><td colspan="8" class="empty">No pairs match.${hid ? ` ${hid} pair(s) are hidden by the Show checkboxes.` : ''}</td></tr></tbody>`);
   document.querySelectorAll('[data-more]').forEach(b => b.onclick = () => { const u = b.dataset.more; openMore.has(u) ? openMore.delete(u) : openMore.add(u); render(); });
+  document.querySelectorAll('[data-rm]').forEach(b => b.onclick = e => { e.stopPropagation(); const k = b.dataset.rm, y = window.scrollY; openRm.has(k) ? openRm.delete(k) : openRm.add(k); render(); window.scrollTo(0, y); });
+  document.querySelectorAll('[data-edit]').forEach(b => b.onclick = () => { const [t, id] = b.dataset.edit.split(':'), row = (t === 'corrections' ? corrections : t === 'pair_decisions' ? decisions : [...verifs.values()]).find(x => x.id === id); if (row) editEntry(t, row); });
+  document.querySelectorAll('[data-hist]').forEach(b => b.onclick = () => { const [t, id] = b.dataset.hist.split(':'); showHistory(t, id); });
+  document.querySelectorAll('[data-lpat]').forEach(b => b.onclick = () => showPatternRecords(b.dataset.lpat));
   document.querySelectorAll('[data-corr]').forEach(b => b.onclick = () => correctPair(pairs.find(p => p.unitId === b.dataset.corr)));
   document.querySelectorAll('[data-uncorr]').forEach(b => b.onclick = () => undoRows('corrections', [b.dataset.uncorr]));
   document.querySelectorAll('[data-undec]').forEach(b => b.onclick = () => undoRows('pair_decisions', [b.dataset.undec]));
@@ -1906,17 +2006,19 @@ function pairBlock(p, i) {
   const tags = [cf ? `<span class="tagx tag-conf" title="${esc(cf.map(x => `${L(x.v)} by ${x.who} (${x.file_name || ''} ${x.unit_id})`).join('\n'))}">Conflict: reviewers disagree</span>` : '',
     fl ? `<span class="tagx tag-flag" title="Flagged by ${esc(fl.flagged_by || '')} ${esc(fmtDT(fl.created_at))}">Flagged for senior review</span>` : '',
     p.scenario === 'Learned from past decisions' ? '<span class="tagx tag-learn">Learned from past decisions</span>' : '',
+    /^Auto-adopted/.test(p.scenario || '') ? `<span class="tagx tag-learn">Auto-adopted from ${(p.learnedPattern || {}).count || 2} manual confirmations</span> <button class="link" data-lpat="${esc((p.learnedPattern || {}).pattern || '')}">learning records</button>` : '',
+    pairBad(p) ? `<span class="tagx tag-flag" title="Excel rows ${esc((p.excelRows || []).join(', '))}">Pair check: ${(p.excelRows || []).length} hotel rows, not 2</span>` : '',
     p.reusedFrom ? '<span class="tagx tag-reuse">Unchanged - earlier result kept</span>' : ''].join('');
   const vf = verifOf(p);
   return `<tbody class="pg${focusU === p.unitId ? ' focus' : ''}${vf ? ' verified' : ''}" data-u="${esc(p.unitId)}"><tr class="pglabel"><td colspan="8">Pair ${p.pairNo || i + 1}<span class="sub">${esc(p.unitId)} · ${esc(L(v))}</span></td></tr><tr class="${selRows.has(p.unitId) ? 'sel' : ''}">
     <td><input type="checkbox" class="rowchk" data-rsel="${esc(p.unitId)}" ${selRows.has(p.unitId) ? 'checked' : ''} ${p.provisional ? 'disabled' : ''} aria-label="Select ${esc(p.unitId)}"></td>
     <td><div class="pair">Pair ${p.pairNo || i + 1}</div><div class="sub">${esc(p.unitId)}</div><div class="sub">Masters ${esc((p.masters || []).join(' / '))}</div><div class="sub">Excel rows ${esc((p.excelRows || []).join(', '))}</div><div class="sub">${esc((p.reviewers || []).join(', '))}</div>${pairFolders(p).length ? `<div class="sub">📁 ${esc(pairFolders(p).map(folderPath).join(', '))}</div>` : ''}</td>
     <td class="names">${hotelCell(p)}</td>
-    <td><span class="pill ${VCLS[v] || 'p-neutral'}">${esc(L(v))}</span>${vf ? `<br><span class="donetag" title="Manually verified">✓ Done <span class="sub">· ${esc(vf.verified_by || '')} ${fmtDT(vf.created_at)}</span></span>` : ''}<br>${p.provisional ? '<div class="sub" style="margin-top:6px">Provisional - online check running</div>' : c || d ? `<div class="sub" style="margin-top:6px">Audit said ${esc(L(p.verdict))}</div><span class="conf High">Confidence: <i>High</i> (checked by a person)</span>` : `<span class="conf ${confOf(p)}">Confidence: <i>${confOf(p)}</i></span>`}${bothProofs(p) ? '<div class="both">Both proofs found, please review</div>' : ''}${tags ? `<div>${tags}</div>` : ''}${d && !c ? `<div class="corr"><b>Decided: ${esc(L(d.verdict))}</b> by ${esc(d.decided_by)} (${fmtDT(d.created_at)})${d.no_reason ? '<br>No reason (monthly error / not an error)' : d.reason ? '<br>' + esc(d.reason) : ''}${decLinks(d)}</div>` : ''}${s ? `<div class="sugg">Suggested decision: <b>${esc(L(s.v))}</b><div>${esc(s.why)}</div><div class="b"><button class="sm" data-acc="${esc(p.unitId)}" data-v="${esc(s.v)}">Accept</button><button class="sm ghost" data-acc="${esc(p.unitId)}" data-v="${esc(other)}">Change to ${esc(L(other))}</button></div></div>` : ''}${seenNote(p)}${nt ? `<div class="pnote"><b>Note</b> (${esc(nt.actor_email || nt.actor || '')}, ${esc(fmtDT(nt.created_at))}): ${esc(nt.reason)}</div>` : ''}</td>
+    <td><span class="pill ${VCLS[v] || 'p-neutral'}">${esc(L(v))}</span>${vf ? `<br><span class="donetag" title="Manually verified">✓ Done <span class="sub">· ${esc(vf.verified_by || '')} ${fmtDT(vf.created_at)}</span></span> <button type="button" class="link" data-edit="pair_verify:${esc(vf.id)}" title="Change the manual reason, proof links or verified status">Edit</button>${vf.reason && !(d && vf.decision_id === d.id) ? `<div class="sub">${moreTxt('v' + vf.id, vf.reason, decLinks(vf))}</div>` : ''}` : ''}<br>${p.provisional ? '<div class="sub" style="margin-top:6px">Provisional - online check running</div>' : c || d ? `<div class="sub" style="margin-top:6px">Audit said ${esc(L(p.verdict))}</div><span class="conf High">Confidence: <i>High</i> (checked by a person)</span>` : `<span class="conf ${confOf(p)}">Confidence: <i>${confOf(p)}</i></span>`}${bothProofs(p) ? '<div class="both">Both proofs found, please review</div>' : ''}${tags ? `<div>${tags}</div>` : ''}${d && !c ? `<div class="corr"><b>Decided: ${esc(L(d.verdict))}</b> by ${esc(d.decided_by)} (${fmtDT(d.created_at)})${d.mistake_type ? `<span class="mistk">${esc(mistakeLabel(d.mistake_type))}</span>` : ''}<br>${moreTxt('d' + d.id, d.no_reason ? 'No reason (monthly error / not an error)' : d.reason || '', decLinks(d))}${d.edited_at ? `<div class="sub">Edited by ${esc(d.edited_by || '')} (${fmtDT(d.edited_at)}) · <button type="button" class="link" data-hist="pair_decisions:${esc(d.id)}">History</button></div>` : ''}<div class="edrow"><button type="button" class="sm ghost" data-edit="pair_decisions:${esc(d.id)}">Edit</button></div></div>` : ''}${!c && !d && (p.similar || []).length ? learnBox(p) : ''}${s ? `<div class="sugg">Suggested decision: <b>${esc(L(s.v))}</b><div>${moreTxt('s' + p.unitId, s.why)}</div><div class="b"><button class="sm" data-acc="${esc(p.unitId)}" data-v="${esc(s.v)}">Accept</button><button class="sm ghost" data-acc="${esc(p.unitId)}" data-v="${esc(other)}">Change to ${esc(L(other))}</button></div></div>` : ''}${seenNote(p)}${nt ? `<div class="pnote"><b>Note</b> (${esc(nt.actor_email || nt.actor || '')}, ${esc(fmtDT(nt.created_at))}): ${esc(nt.reason)}</div>` : ''}</td>
     <td class="c-rs">${reasonCell(p)}</td>
     <td class="c-dw">${dwCell(p)}</td>
     <td class="c-lk">${linksCell(p)}</td>
-    <td class="nowrap"><div class="pacts"><label class="vchk${vf ? ' on' : ''}" title="Tick when you have checked this pair yourself. It is then marked Done."><input type="checkbox" data-verify="${esc(p.unitId)}" ${vf ? 'checked' : ''} ${p.provisional ? 'disabled' : ''}> Manually verified</label>${c ? `<button class="sm ghost" data-uncorr="${esc(c.id)}">Undo</button>` : d ? `<button class="sm ghost" data-undec="${esc(d.id)}">Undo</button>` : `<button class="sm ghost" data-corr="${esc(p.unitId)}" ${p.provisional ? 'disabled title="Wait for the online check"' : ''}>Mark wrong</button>`}${c || d ? `<button class="sm ghost" data-simapply="${esc(p.unitId)}" title="Give the same decision to similar pairs that are not decided yet">Apply to similar pairs</button>${mine ? '' : `<button class="sm ghost" data-disagree="${esc(p.unitId)}" title="Record a different decision (marked as a Conflict for the admin)">I disagree</button>`}` : ''}<button class="sm ghost" data-flag="${esc(p.unitId)}">${fl ? 'Remove flag' : 'Flag for senior'}</button><button class="sm ghost" data-note="${esc(p.unitId)}">${nt ? 'Edit note' : 'Add note'}</button><button class="sm ghost" data-case="${esc(p.unitId)}" title="Add this pair to a folder in the File folder">Add to folder</button></div></td>
+    <td class="nowrap"><div class="pacts"><label class="vchk${vf ? ' on' : ''}" title="Tick when you have checked this pair yourself. It is then marked Done."><input type="checkbox" data-verify="${esc(p.unitId)}" ${vf ? 'checked' : ''} ${p.provisional ? 'disabled' : ''}> Manually verified</label>${c ? `<button class="sm ghost" data-edit="corrections:${esc(c.id)}">Edit</button><button class="sm ghost" data-uncorr="${esc(c.id)}">Undo</button>` : d ? `<button class="sm ghost" data-undec="${esc(d.id)}">Undo</button>` : `<button class="sm ghost" data-corr="${esc(p.unitId)}" ${p.provisional ? 'disabled title="Wait for the online check"' : ''}>Mark wrong</button>`}${c || d ? `<button class="sm ghost" data-simapply="${esc(p.unitId)}" title="Give the same decision to similar pairs that are not decided yet">Apply to similar pairs</button>${mine ? '' : `<button class="sm ghost" data-disagree="${esc(p.unitId)}" title="Record a different decision (marked as a Conflict for the admin)">I disagree</button>`}` : ''}<button class="sm ghost" data-flag="${esc(p.unitId)}">${fl ? 'Remove flag' : 'Flag for senior'}</button><button class="sm ghost" data-note="${esc(p.unitId)}">${nt ? 'Edit note' : 'Add note'}</button><button class="sm ghost" data-case="${esc(p.unitId)}" title="Add this pair to a folder in the File folder">Add to folder</button></div></td>
   </tr>${c || d ? '' : photoRow(p)}</tbody>`;
 }
 function setFocus(u, scroll = true, quiet) {
@@ -1965,10 +2067,11 @@ async function correctPairs(list) {
       <label class="f">Correct decision <select id="mv">${opts.map(v => `<option value="${v}">${L(v)}</option>`).join('')}</select></label>
       <label class="f">What was wrong <select id="mc"><option value="">Choose a reason…</option>${Object.entries(WHY).map(([k, l]) => `<option value="${k}">${l}</option>`).join('')}${(PRESETS || []).filter(x => x.active !== false).map(x => `<option value="preset:${esc(x.label)}">${esc(x.label)}</option>`).join('')}</select></label>
       <label class="f">Details <span class="sub" style="font-weight:400">(required for "Other")</span> <textarea id="mr" placeholder="e.g. Booking.com shows two separate properties at different addresses"></textarea></label>
+      ${linkRows('mlinks', [])}${mistakeSel('mmist', one ? simMistake(list[0]) : null)}
       <label class="f">Your name <input type="text" id="mname" value="${esc(myName())}" ${ME ? 'readonly' : ''}></label><div class="msg bad merr"></div>`,
     buttons: [{ label: 'Cancel', cls: 'ghost', value: null }, { label: one ? 'Save correction' : 'Save corrections',
-      validate: r => !r.querySelector('#mc').value ? 'Please choose what was wrong.' : r.querySelector('#mc').value === 'other' && !r.querySelector('#mr').value.trim() ? 'Please write the reason.' : !r.querySelector('#mname').value.trim() ? 'Please enter your name.' : '',
-      value: r => ({ v: r.querySelector('#mv').value, code: r.querySelector('#mc').value, text: r.querySelector('#mr').value.trim(), name: r.querySelector('#mname').value.trim() }) }] });
+      validate: r => !r.querySelector('#mc').value ? 'Please choose what was wrong.' : r.querySelector('#mc').value === 'other' && !r.querySelector('#mr').value.trim() ? 'Please write the reason.' : badLink(r, 'mlinks') ? 'Please check this link (it must start with http:// or https://): ' + badLink(r, 'mlinks') : !r.querySelector('#mname').value.trim() ? 'Please enter your name.' : '',
+      value: r => ({ v: r.querySelector('#mv').value, code: r.querySelector('#mc').value, text: r.querySelector('#mr').value.trim(), name: r.querySelector('#mname').value.trim(), links: readLinks(r, 'mlinks'), mistake: r.querySelector('#mmist').value || null }) }], onOpen: wireLinks });
   if (!res) return;
   saveName(res.name);
   const todo = list.filter(p => finalVerdict(p) !== res.v);
@@ -1979,11 +2082,14 @@ async function correctPairs(list) {
   const rows = todo.map(p => {
     const props = p.props || [], byM = [], seenM = new Set(); props.forEach(x => { if (!seenM.has(x.masterId)) { seenM.add(x.masterId); byM.push(x); } });
     return { job_id: job.id, unit_id: p.unitId, file_name: job.file_name, masters: (p.masters || []).map(String), hotel_names: uniq(byM.map(x => x.hotelName).concat(props.map(x => x.hotelName))),
-      addresses: uniq(props.map(x => x.street || x.address)), city: (props.find(x => x.city) || {}).city || null, original_verdict: p.verdict, corrected_verdict: res.v, reason, reason_code: res.code, corrected_by: res.name };
+      addresses: uniq(props.map(x => x.street || x.address)), city: (props.find(x => x.city) || {}).city || null, original_verdict: p.verdict, corrected_verdict: res.v, reason, reason_code: res.code, corrected_by: res.name,
+      corrected_by_email: ME ? ME.email : null, links: res.links, mistake_type: res.mistake, learn_pattern: pairPattern(p) };
   });
+  await disagreeAuto(todo, res.v);
   const { data, error } = await sb.from(T('corrections')).insert(rows).select('id');
   if (error) { alert('Could not save the correction: ' + error.message); return; }
-  await logAct('Marked wrong', todo.map(p => ({ job_id: job.id, file_name: job.file_name, unit_id: p.unitId, reason, details: { from: p.verdict, to: res.v, reason_code: res.code, hotels: hotelsOf(p) } })));
+  await logAct('Marked wrong', todo.map(p => ({ job_id: job.id, file_name: job.file_name, unit_id: p.unitId, reason, details: { from: p.verdict, to: res.v, reason_code: res.code, links: res.links.map(l => l.url), mistake_type: res.mistake, hotels: hotelsOf(p) } })));
+  LEARN = null;
   pushUndo(`Marked wrong: ${todo.length === 1 ? todo[0].unitId : todo.length + ' pairs'} → ${res.v}`, [{ t: 'softdel', table: 'corrections', ids: data.map(d => d.id) }]);
   selRows.clear(); await reloadHuman();
   const sk = list.length - todo.length;
@@ -1993,6 +2099,7 @@ async function reloadHuman() { if (!currentJob) return; loadManualReviewers(true
 async function undoRows(table, ids) {
   const src = (table === 'corrections' ? corrections : decisions).filter(c => ids.includes(c.id));
   const name = await needName('Undo?', 'The audit decision will show again.'); if (!name) return; saveName(name);
+  await learnAfterChange(src.filter(x => isLearnRec(table, x)), 'A learning record was undone');
   const { error } = await sb.from(T(table)).update({ removed_at: new Date().toISOString(), removed_by: name }).in('id', ids);
   if (error) { alert('Could not undo: ' + error.message); return; }
   if (src.length) await logAct(table === 'corrections' ? 'Undid "Marked wrong"' : 'Undid decision', src.map(c => ({ job_id: c.job_id, file_name: c.file_name || (currentJob || {}).file_name, unit_id: c.unit_id, reason: c.reason, details: { was: c.corrected_verdict || c.verdict } })));
@@ -2001,18 +2108,18 @@ async function undoRows(table, ids) {
 // ---------- reason popup (Accept / Change / I disagree / Apply to similar) ----------
 let PRESETS = null;
 async function loadPresets(force) { if (PRESETS && !force) return PRESETS; const { data } = await sb.from(T('reason_presets')).select('*').order('sort').order('label'); PRESETS = data || []; return PRESETS; }
-async function reasonDialog(title, intro) {
+async function reasonDialog(title, intro, o = {}) {
   const pr0 = (await loadPresets()).filter(x => x.active !== false);
   const pr = modal({ title, body: `<div>${intro}</div><div class="rsel">
       <label class="opt"><input type="radio" name="rmode" value="preset" checked><span style="flex:1">Preset reason<select id="rpre" style="width:100%;margin-top:4px">${pr0.map(x => `<option>${esc(x.label)}</option>`).join('')}</select></span></label>
-      <label class="opt"><input type="radio" name="rmode" value="custom"><span style="flex:1">Custom / manual reason<textarea id="rcus" style="width:100%;margin-top:4px;height:64px" placeholder="Write the reason"></textarea><span style="display:flex;justify-content:space-between;align-items:center;gap:8px;margin-top:6px"><span class="sub">Proof links (optional)</span><button type="button" class="sm ghost" id="raddl">+ Add link</button></span><span class="rlinks" id="rlinks"></span></span></label>
+      <label class="opt"><input type="radio" name="rmode" value="custom"><span style="flex:1">Custom / manual reason<textarea id="rcus" style="width:100%;margin-top:4px;height:64px" placeholder="Write the reason (even 2-3 words). The pair is then marked Manually verified."></textarea></span></label>
       <label class="opt"><input type="radio" name="rmode" value="none"><span>No reason (monthly error / not an error)<br><span class="sub">Similar pairs will go to Manual Check next time ("Similar to past correction"). After 2 matching answers the portal decides them itself.</span></span></label></div>
+      ${linkRows('rlinks', [])}${o.noMistake ? '' : mistakeSel('rmist', o.mistake)}
       ${ME ? '' : `<label class="f">Your name <input type="text" id="mname" value="${esc(myName())}"></label>`}<div class="msg bad merr"></div>`,
     buttons: [{ label: 'Cancel', cls: 'ghost', value: null }, { label: 'Save',
-      validate: r => { const m = r.querySelector('input[name=rmode]:checked').value; if (m === 'custom' && !r.querySelector('#rcus').value.trim()) return 'Please write the reason, or choose another option.'; if (m === 'custom') { const bad = [...r.querySelectorAll('#rlinks input')].map(i => i.value.trim()).filter(u => u && !/^https?:\/\/\S+\.\S+/i.test(u)); if (bad.length) return 'Please check this link (it must start with http:// or https://): ' + bad[0]; } if (m === 'preset' && !r.querySelector('#rpre').value) return 'Please choose a reason.'; if (!ME && !r.querySelector('#mname').value.trim()) return 'Please enter your name.'; return ''; },
-      value: r => { const m = r.querySelector('input[name=rmode]:checked').value; return { code: m, reason: m === 'preset' ? r.querySelector('#rpre').value : m === 'custom' ? r.querySelector('#rcus').value.trim() : 'No reason (monthly error / not an error)', noReason: m === 'none', name: ME ? myName() : r.querySelector('#mname').value.trim(), links: m === 'custom' ? [...new Set([...r.querySelectorAll('#rlinks input')].map(i => i.value.trim()).filter(Boolean))].slice(0, 30).map(url => ({ url, site: siteOfUrl(url) })) : [] }; } }] });
-  const root = $('modalRoot'), box = root.querySelector('#rlinks');
-  root.querySelector('#raddl').onclick = e => { e.preventDefault(); root.querySelector('input[name=rmode][value=custom]').checked = true; const d = document.createElement('span'); d.className = 'rlink'; d.innerHTML = '<input type="url" placeholder="https://www.booking.com/hotel/..."><button type="button" class="rx" title="Remove this link" aria-label="Remove this link">×</button>'; d.querySelector('.rx').onclick = ev => { ev.preventDefault(); d.remove(); }; box.appendChild(d); d.querySelector('input').focus(); };
+      validate: r => { const m = r.querySelector('input[name=rmode]:checked').value; if (m === 'custom' && !r.querySelector('#rcus').value.trim()) return 'Please write the reason, or choose another option.'; { const bad = badLink(r, 'rlinks'); if (bad) return 'Please check this link (it must start with http:// or https://): ' + bad; } if (m === 'preset' && !r.querySelector('#rpre').value) return 'Please choose a reason.'; if (!ME && !r.querySelector('#mname').value.trim()) return 'Please enter your name.'; return ''; },
+      value: r => { const m = r.querySelector('input[name=rmode]:checked').value; return { code: m, reason: m === 'preset' ? r.querySelector('#rpre').value : m === 'custom' ? r.querySelector('#rcus').value.trim() : 'No reason (monthly error / not an error)', noReason: m === 'none', name: ME ? myName() : r.querySelector('#mname').value.trim(), links: readLinks(r, 'rlinks'), mistake: (r.querySelector('#rmist') || {}).value || null }; } }] });
+  const root = $('modalRoot'); wireLinks(root);
   root.querySelector('#rcus').addEventListener('focus', () => { root.querySelector('input[name=rmode][value=custom]').checked = true; });
   return pr.then(v => { if (v) saveName(v.name); return v; });
 }
@@ -2026,18 +2133,120 @@ function pairFacts(p) {
   const props = p.props || [], uniq = a => [...new Set(a.filter(Boolean))], byM = []; const seen = new Set(); props.forEach(x => { if (!seen.has(x.masterId)) { seen.add(x.masterId); byM.push(x); } });
   return { masters: (p.masters || []).map(String), hotel_names: uniq(byM.map(x => x.hotelName).concat(props.map(x => x.hotelName))), addresses: uniq(props.map(x => x.street || x.address)), city: (props.find(x => x.city) || {}).city || null };
 }
+const simMistake = p => ((p.similar || []).find(x => x.mistakeType) || {}).mistakeType || null;
+async function disagreeAuto(list, v) {   // a reviewer disagrees with an auto-adopted decision: counter back to 0, pattern goes back to Manual Check
+  const keys = list.filter(p => /^Auto-adopted/.test(p.scenario || '') && v !== p.verdict).map(p => (p.learnedPattern || {}).pattern);
+  if (keys.filter(Boolean).length) await resetPattern(keys, 'Reviewer disagreed with an auto-adopted decision');
+}
 async function saveDecisions(list, v, r, suggested, action) {
   const job = currentJob;
-  const rows = list.map(p => ({ job_id: job.id, unit_id: p.unitId, file_name: job.file_name, verdict: v, suggested_verdict: suggested ? suggested(p) : null, reason: r.reason, reason_code: r.code, no_reason: !!r.noReason, decided_by: r.name, ...((r.links || []).length ? { links: r.links } : {}), ...pairFacts(p) }));
+  await disagreeAuto(list, v);
+  const rows = list.map(p => ({ job_id: job.id, unit_id: p.unitId, file_name: job.file_name, verdict: v, suggested_verdict: suggested ? suggested(p) : null, reason: r.reason, reason_code: r.code, no_reason: !!r.noReason, decided_by: r.name, decided_by_email: ME ? ME.email : null, ...((r.links || []).length ? { links: r.links } : {}), mistake_type: r.mistake || null, learn_pattern: pairPattern(p), ...pairFacts(p) }));
   const { data, error } = await sb.from(T('pair_decisions')).insert(rows).select('id');
   if (error) { alert('Could not save the decision: ' + error.message); return null; }
-  await logAct(action, list.map(p => ({ job_id: job.id, file_name: job.file_name, unit_id: p.unitId, reason: r.reason, details: { to: v, suggested: suggested ? suggested(p) : null, no_reason: !!r.noReason, links: (r.links || []).map(l => l.url), hotels: hotelsOf(p) } })));
-  pushUndo(`${action}: ${list.length === 1 ? list[0].unitId : list.length + ' pairs'} → ${L(v)}`, [{ t: 'softdel', table: 'pair_decisions', ids: data.map(d => d.id) }]);
+  await logAct(action, list.map(p => ({ job_id: job.id, file_name: job.file_name, unit_id: p.unitId, reason: r.reason, details: { to: v, suggested: suggested ? suggested(p) : null, no_reason: !!r.noReason, links: (r.links || []).map(l => l.url), mistake_type: r.mistake || null, pattern: pairPattern(p), hotels: hotelsOf(p) } })));
+  const ops = [{ t: 'softdel', table: 'pair_decisions', ids: data.map(d => d.id) }];
+  if (r.code === 'custom') {   // a manual reason (even 2-3 words) marks the pair Manually verified - no separate click
+    const vr = list.map((p, i) => verifOf(p) ? null : { job_id: job.id, unit_id: p.unitId, file_name: job.file_name, verified_by: r.name, verified_by_email: ME ? ME.email : null, reason: r.reason, links: r.links || [], decision_id: data[i].id }).filter(Boolean);
+    if (vr.length) {
+      const a = await sb.from(T('pair_verify')).insert(vr).select('id');
+      if (a.error) toast('Saved, but the pair could not be marked Manually verified: ' + a.error.message);
+      else { ops.push({ t: 'softdel', table: 'pair_verify', ids: a.data.map(x => x.id) }); await logAct('Pair manually verified (Done)', vr.map(x => ({ job_id: job.id, file_name: job.file_name, unit_id: x.unit_id, reason: r.reason, details: { auto: 'manual reason', decision: v } }))); }
+    }
+  }
+  pushUndo(`${action}: ${list.length === 1 ? list[0].unitId : list.length + ' pairs'} → ${L(v)}`, ops);
+  LEARN = null;
   return data;
+}
+function learnBox(p) {   // Manual Check because of an earlier learning: show what was wrong last time, so the reviewer knows what to verify
+  const x = p.similar[0], n = p.similar.length;
+  const extra = `<div class="sub" style="margin-top:4px">Earlier pair: ${esc(x.fileName || '')} ${esc(x.unitId || '')} (${esc((x.hotelNames || []).join(' / '))})<br>What was wrong last time: the audit said <b>${esc(L(x.originalVerdict) || '?')}</b>, ${esc(x.by || 'a reviewer')} changed it to <b>${esc(L(x.correctedVerdict))}</b><br>Why similar: ${esc((x.why || []).join('; '))}</div>${decLinks(x)}${x.pattern ? `<button type="button" class="link" data-lpat="${esc(x.pattern)}">Learning records</button>` : ''}`;
+  return `<div class="learnbox"><b>Learned before${n > 1 ? ` (${n} similar pairs)` : ''}:</b> ${esc(L(x.correctedVerdict))}${x.mistakeType ? `<span class="mistk">${esc(mistakeLabel(x.mistakeType))}</span>` : ''} - ${moreTxt('l' + p.unitId, x.reason || '', extra)}<div class="sub">Not applied automatically: please check this first.</div></div>`;
+}
+const VCOL = t => t === 'corrections' ? 'corrected_verdict' : 'verdict';
+function histLine(h) {
+  if (h.mistake) return `<b>Removed - entered by mistake</b>${h.old && h.old.reason ? ` (was ${esc(L(h.old.verdict) || '')}: "${esc(shortTxt(h.old.reason, 8))}")` : ''}`;
+  const o = h.old || {}, n = h.new || {}, out = [];
+  if (o.verdict !== n.verdict) out.push(`decision ${esc(L(o.verdict) || '—')} → <b>${esc(L(n.verdict) || '—')}</b>`);
+  if ((o.reason || '') !== (n.reason || '')) out.push(`reason "${esc(shortTxt(o.reason || '', 8))}" → "<b>${esc(shortTxt(n.reason || '', 8))}</b>"`);
+  const ol = (o.links || []).map(l => l.url).join(' '), nl = (n.links || []).map(l => l.url).join(' ');
+  if (ol !== nl) out.push(`links ${(o.links || []).length} → <b>${(n.links || []).length}</b>`);
+  if ((o.mistake_type || '') !== (n.mistake_type || '')) out.push(`type of mistake ${esc(mistakeLabel(o.mistake_type) || '—')} → <b>${esc(mistakeLabel(n.mistake_type) || '—')}</b>`);
+  if (o.verified !== n.verified && n.verified !== undefined) out.push(n.verified ? 'marked <b>Manually verified</b>' : '<b>Manually verified removed</b>');
+  return out.join('; ') || 'no change';
+}
+async function loadEditHist(ids) { const { data } = await sb.from(T('decision_edits')).select('*').in('record_id', ids.filter(Boolean)).order('created_at', { ascending: false }); return data || []; }
+const histHtml = l => l.length ? `<div class="hist"><b>Edit history</b>${l.map(h => `<div>${fmtDT(h.created_at)} IST · ${esc(h.edited_by || '')}${h.edited_by_email && h.edited_by_email !== h.edited_by ? ` (${esc(h.edited_by_email)})` : ''}: ${histLine(h)}</div>`).join('')}</div>` : '<div class="hist sub">No edits yet.</div>';
+async function showHistory(table, id) { const l = await loadEditHist([id]); await modal({ title: 'Edit history', body: histHtml(l), buttons: [{ label: 'Close', value: null }] }); }
+async function showPatternRecords(key) {
+  const L0 = await loadLearn(), st = L0.states.get(key) || { status: 'manual', count: 0, records: 0 }, recs = L0.recs.filter(r => r.pattern === key).sort((a, b) => +new Date(b.created_at) - +new Date(a.created_at));
+  await modal({ title: 'Learning records', body: `<div><b>${esc(patLabel(key))}</b> · <span class="pst ${st.status}">${st.status === 'auto' ? 'Auto-adopted' : st.status === 'disabled' ? 'Disabled' : 'Manual Check'}</span> · ${st.count} confirmation${st.count === 1 ? '' : 's'} in a row${st.verdict ? ` for <b>${esc(L(st.verdict))}</b>` : ''}${st.reset_at ? `<div class="sub">Last reset ${fmtDT(st.reset_at)} IST by ${esc(st.reset_by || '')}: ${esc(st.reset_reason || '')}</div>` : ''}</div>
+    <div class="tbl-wrap" style="margin-top:8px;max-height:50vh"><table><thead><tr><th>When (IST)</th><th>Who</th><th>Pair</th><th>Decision</th><th>Reason</th></tr></thead><tbody>${recs.map(r => `<tr><td class="nowrap">${fmtDT(r.created_at)}</td><td>${esc(r.who || '')}</td><td>${esc(r.file_name || '')} · <b>${esc(r.unit_id || '')}</b><div class="sub">${esc((r.hotel_names || []).join(' / '))}</div></td><td>${esc(L(r.from) || '?')} → <b>${esc(L(r.v))}</b>${r.mistake_type ? `<span class="mistk">${esc(mistakeLabel(r.mistake_type))}</span>` : ''}</td><td>${esc(r.reason || '')}${decLinks(r)}</td></tr>`).join('') || '<tr><td colspan="5" class="empty">No records (they were edited or removed).</td></tr>'}</tbody></table></div>`,
+    buttons: [{ label: 'Close', value: null }] });
+}
+async function editEntry(table, row, o = {}) {   // Edit a decision / correction / manual verification: decision, reason, links, type of mistake, verified - or Entered by mistake
+  const job = o.job || currentJob, V = MODES[o.mode || modeOf(job)].verdicts, isV = table === 'pair_verify';
+  let x = row, vf = null;
+  if (isV) { const d = decisions.find(y => y.id === row.decision_id); if (d) { x = d; table = 'pair_decisions'; vf = row; } }
+  else if (table === 'pair_decisions') vf = [...verifs.values()].find(y => y.decision_id === row.id) || null;
+  const onlyV = table === 'pair_verify', cur = onlyV ? null : x[VCOL(table)];
+  const hist = await loadEditHist([x.id, vf && vf.id]);
+  const res = await modal({ title: `Edit - ${x.unit_id}${onlyV ? ' (Manually verified)' : ''}`,
+    body: `<div class="sub">${esc(x.file_name || (job || {}).file_name || '')} · ${onlyV ? `verified by ${esc(x.verified_by || '')} ${fmtDT(x.created_at)}` : `${esc(table === 'corrections' ? 'Marked wrong' : 'Decided')} by ${esc(x.decided_by || x.corrected_by || '')} ${fmtDT(x.created_at)}`}</div>
+      <label class="opt" style="margin-top:8px"><input type="checkbox" id="emist"> <span><b>Entered by mistake</b><br><span class="sub">${onlyV ? 'Removes the manual verification' : 'Removes this entry'}${vf ? ' and its Manually verified mark' : ''}, and takes it out of learning completely. The pair goes back to ${onlyV ? 'not verified' : 'pending / Manual Check'}. No reason needed.</span></span></label>
+      <div id="efields">${onlyV ? '' : `<label class="f">Decision <select id="ev">${V.map(v => `<option value="${esc(v)}" ${v === cur ? 'selected' : ''}>${esc(L(v))}</option>`).join('')}</select></label>`}
+      <label class="f">${onlyV ? 'Manual reason' : 'Reason'} <textarea id="er" style="height:70px">${esc(x.no_reason ? '' : x.reason || '')}</textarea></label>
+      ${linkRows('elinks', x.links || [])}${onlyV ? '' : mistakeSel('emt', x.mistake_type)}
+      ${vf || onlyV ? `<label class="opt"><input type="checkbox" id="ever" checked> <span>Manually verified (Done)</span></label>` : ''}</div>
+      ${ME ? '' : `<label class="f">Your name <input type="text" id="mname" value="${esc(myName())}"></label>`}<div class="msg bad merr"></div>${histHtml(hist)}`,
+    buttons: [{ label: 'Cancel', cls: 'ghost', value: null }, { label: 'Save',
+      validate: m => { if (!ME && !m.querySelector('#mname').value.trim()) return 'Please enter your name.'; if (m.querySelector('#emist').checked) return ''; if (!onlyV && !m.querySelector('#er').value.trim() && !x.no_reason) return 'Please give a reason, or tick Entered by mistake.'; const b = badLink(m, 'elinks'); return b ? 'Please check this link (it must start with http:// or https://): ' + b : ''; },
+      value: m => ({ mistake: m.querySelector('#emist').checked, v: onlyV ? null : m.querySelector('#ev').value, reason: m.querySelector('#er').value.trim(), links: readLinks(m, 'elinks'), mt: onlyV ? null : (m.querySelector('#emt').value || null), verified: m.querySelector('#ever') ? m.querySelector('#ever').checked : undefined, name: ME ? myName() : m.querySelector('#mname').value.trim() }) }],
+    onOpen: m => { wireLinks(m); m.querySelector('#emist').onchange = e => m.querySelector('#efields').style.opacity = e.target.checked ? .4 : 1; } });
+  if (!res) return;
+  saveName(res.name);
+  const who = res.name, now = new Date().toISOString(), email = ME ? ME.email : null;
+  const oldV = { verdict: cur, reason: x.no_reason ? '' : x.reason || '', links: x.links || [], mistake_type: x.mistake_type || null, verified: vf || onlyV ? true : undefined };
+  const hrow = (kind, rec, mistake, oldv, newv) => ({ kind, record_id: rec.id, job_id: rec.job_id, file_name: rec.file_name || (job || {}).file_name, unit_id: rec.unit_id, edited_by: who, edited_by_email: email, mistake, old: oldv, new: newv });
+  const wasRec = !onlyV && isLearnRec(table, x);
+  if (res.mistake) {
+    if (!await confirmBox('Entered by mistake?', `This removes ${onlyV ? 'the manual verification' : `the ${table === 'corrections' ? 'correction' : 'decision'} <b>${esc(L(cur))}</b>`}${vf ? ' and its Manually verified mark' : ''} of <b>${esc(x.unit_id)}</b>, and takes it out of learning. It stays in the history.`, 'Remove', 'Cancel', true)) return;
+    if (wasRec) await learnAfterChange([x], 'A learning record was removed (entered by mistake)');
+    const patch = { removed_at: now, removed_by: `${who} (entered by mistake)`, ...(onlyV ? {} : { learn_excluded: true }) };
+    let r = await sb.from(T(table)).update(patch).eq('id', x.id); if (r.error) { alert('Could not save: ' + r.error.message); return; }
+    if (vf && !onlyV) { r = await sb.from(T('pair_verify')).update({ removed_at: now, removed_by: `${who} (entered by mistake)` }).eq('id', vf.id); if (r.error) toast('The Manually verified mark could not be removed: ' + r.error.message); }
+    await sb.from(T('decision_edits')).insert([hrow(onlyV ? 'verify' : table === 'corrections' ? 'correction' : 'decision', x, true, oldV, null)]);
+    await logAct('Entry removed (entered by mistake)', { job_id: x.job_id, file_name: x.file_name || (job || {}).file_name, unit_id: x.unit_id, reason: x.reason, details: { table, was: cur, removed_verified: !!vf } });
+    pushUndo(`Entered by mistake: ${x.unit_id}`, [{ t: 'revert', table, id: x.id, values: { removed_at: null, removed_by: null, ...(onlyV ? {} : { learn_excluded: false }) } }, ...(vf && !onlyV ? [{ t: 'unsoftdel', table: 'pair_verify', ids: [vf.id] }] : [])]);
+  } else {
+    const reasonChanged = res.reason !== oldV.reason;
+    const newV = { verdict: onlyV ? null : res.v, reason: res.reason, links: res.links, mistake_type: res.mt, verified: res.verified };
+    if (onlyV) {
+      if (res.verified === false) { const r = await sb.from(T('pair_verify')).update({ removed_at: now, removed_by: who }).eq('id', x.id); if (r.error) { alert('Could not save: ' + r.error.message); return; } }
+      else { const r = await sb.from(T('pair_verify')).update({ reason: res.reason || null, links: res.links, edited_at: now, edited_by: who }).eq('id', x.id); if (r.error) { alert('Could not save: ' + r.error.message); return; } }
+      pushUndo(`Edited manual verification ${x.unit_id}`, res.verified === false ? [{ t: 'unsoftdel', table: 'pair_verify', ids: [x.id] }] : [{ t: 'revert', table: 'pair_verify', id: x.id, values: { reason: x.reason || null, links: x.links || [], edited_at: x.edited_at || null, edited_by: x.edited_by || null } }]);
+    } else {
+      const patch = { [VCOL(table)]: res.v, reason: res.reason || (x.no_reason ? x.reason : ''), links: res.links, mistake_type: res.mt, edited_at: now, edited_by: who };
+      if (table === 'pair_decisions') { if (res.reason) patch.no_reason = false; if (reasonChanged && res.reason) patch.reason_code = 'custom'; }
+      const changed = res.v !== cur || reasonChanged || JSON.stringify(res.links) !== JSON.stringify(oldV.links) || (res.mt || null) !== oldV.mistake_type;
+      if (changed && wasRec) await learnAfterChange([x], 'A learning record was edited');
+      if (changed && res.v !== cur) await disagreeAuto(current ? current.filter(p => p.unitId === x.unit_id) : [], res.v);
+      const r = await sb.from(T(table)).update(patch).eq('id', x.id); if (r.error) { alert('Could not save: ' + r.error.message); return; }
+      const ops = [{ t: 'revert', table, id: x.id, values: { [VCOL(table)]: cur, reason: x.reason, links: x.links || [], mistake_type: x.mistake_type || null, edited_at: x.edited_at || null, edited_by: x.edited_by || null, ...(table === 'pair_decisions' ? { no_reason: !!x.no_reason, reason_code: x.reason_code } : {}) } }];
+      if (vf && res.verified === false) { const a = await sb.from(T('pair_verify')).update({ removed_at: now, removed_by: who }).eq('id', vf.id); if (!a.error) ops.push({ t: 'unsoftdel', table: 'pair_verify', ids: [vf.id] }); }
+      else if (vf && reasonChanged) await sb.from(T('pair_verify')).update({ reason: res.reason || null, links: res.links, edited_at: now, edited_by: who }).eq('id', vf.id);
+      pushUndo(`Edited ${x.unit_id}`, ops);
+    }
+    await sb.from(T('decision_edits')).insert([hrow(onlyV ? 'verify' : table === 'corrections' ? 'correction' : 'decision', x, false, oldV, newV)]);
+    await logAct(onlyV ? 'Manual verification edited' : table === 'corrections' ? 'Correction edited' : 'Decision edited', { job_id: x.job_id, file_name: x.file_name || (job || {}).file_name, unit_id: x.unit_id, reason: res.reason, details: { old: oldV, new: newV } });
+  }
+  LEARN = null;
+  if (o.after) await o.after(); else if (currentJob) await reloadHuman();
+  toast(res.mistake ? 'Removed (entered by mistake).' : 'Saved. The change is in the edit history.');
 }
 async function acceptSuggestion(p, v) {
   const s = suggOf(p); if (!s) return;
-  const r = await reasonDialog(`${s.v === v ? 'Accept' : 'Change to'} ${L(v)} - ${p.unitId}`, `Suggested decision: <b>${esc(L(s.v))}</b> - ${esc(s.why)}<br>You are saving: <b>${esc(L(v))}</b>. Why?`);
+  const r = await reasonDialog(`${s.v === v ? 'Accept' : 'Change to'} ${L(v)} - ${p.unitId}`, `Suggested decision: <b>${esc(L(s.v))}</b> - ${esc(s.why)}<br>You are saving: <b>${esc(L(v))}</b>. Why?`, { mistake: simMistake(p) });
   if (!r) return;
   const data = await saveDecisions([p], v, r, () => s.v, s.v === v ? 'Accepted suggestion' : 'Changed suggestion'); if (!data) return;
   await reloadHuman(); toast(`${p.unitId}: ${L(v)} saved.`, 'Apply to similar pairs', () => applySimilar(p));
@@ -2046,7 +2255,7 @@ async function disagree(p) {
   const V = MODES[modeOf(currentJob)].verdicts, cur = finalVerdict(p);
   const r0 = await modal({ title: `I disagree - ${p.unitId}`, body: `<div>Current decision: <b>${esc(L(cur))}</b>. Your decision is saved next to it and the pair is shown as a <b>Conflict</b> for the admin.</div><label class="f">Your decision <select id="dv">${V.filter(x => x !== cur).map(x => `<option value="${esc(x)}">${esc(L(x))}</option>`).join('')}</select></label><div class="msg bad merr"></div>`, buttons: [{ label: 'Cancel', cls: 'ghost', value: null }, { label: 'Next', value: m => m.querySelector('#dv').value }] });
   if (!r0) return;
-  const r = await reasonDialog(`Reason for ${L(r0)}`, `Why is <b>${esc(p.unitId)}</b> ${esc(L(r0))}?`); if (!r) return;
+  const r = await reasonDialog(`Reason for ${L(r0)}`, `Why is <b>${esc(p.unitId)}</b> ${esc(L(r0))}?`, { mistake: simMistake(p) }); if (!r) return;
   if (await saveDecisions([p], r0, r, () => cur, 'Disagreed')) { await reloadHuman(); toast('Saved. The pair is marked as a Conflict.'); }
 }
 async function applySimilar(p) {
@@ -2194,7 +2403,7 @@ function showHelp() {
   <h3>Also / Formerly Known As</h3><p>If a website shows the hotel under another or older name (rebranding, renamed), the two names are one hotel. The proof link is shown under "Also / formerly known as".</p>
   <h3>Building number (Rejected and Add New only)</h3><ul><li>Name differs <b>and</b> building number differs → <b>Not an Error</b> (correctly rejected).</li><li>Name same <b>but</b> building number differs → <b>Manual Check</b>. Each hotel's building number is shown in bold under its address; the differing number is red.</li><li>A number counts as a building number <b>only when that is clear</b>: written after No. / Nr / N° / Building, the first number before the street name ("123 Main Street"), or the number right after the street name ("Via Roma 12", "Rua Barata Ribeiro, 194"). Floor, unit, apartment, room, shop, plot, lot, block, km, highway, route, district, sector, Soi / Moo, PO box and "#" numbers, numbered streets ("Calle 50", "5th Avenue") and postcodes are never used. If there is any doubt, no building number is used and the pair keeps its normal decision. "18" vs "18C" or "25" vs "25-27" is not counted as different.</li></ul>
   <h3>Needs Manual Check</h3><p>Used when the evidence is missing or conflicting, a site could not be checked, or the pair is similar to one the team corrected before. A <b>suggested decision</b> is shown. Press <b>Accept</b> or <b>Change</b> and choose a reason: a preset reason, your own words, or "No reason (monthly error / not an error)".</p>
-  <h3>Learning from the team</h3><p>"Mark wrong" corrections and changed or no-reason decisions are learned. A similar pair (same master ID, ≥90% same name in the same city, same address, or the same chain rebrand) goes to Manual Check with the flag <b>Similar to past correction</b>. When 2 earlier similar pairs got the same answer, the portal decides it itself ("Learned from past decisions"). See and edit everything under Reports → Learned corrections.</p>
+  <h3>Learning from the team</h3><p>"Mark wrong" corrections, changed or no-reason decisions, decisions with a type of mistake (e.g. same name but different address, chain / brand name, different city, wrong merge) and confirmations of an earlier pattern are learned, with their reason and proof links. A later pair that matches a learned pattern is never decided automatically at first: it goes to Manual Check and the earlier learning (reason, links, what was wrong) is shown next to it. When 2 different pairs in a row got the same action for the same pattern, that action is auto-adopted for similar pairs ("Auto-adopted from 2 manual confirmations"). Disagreeing with an auto-adopted decision, or editing / removing one of its records, sets the counter back to 0. Every decision, correction and manual verification has an Edit button (decision, reason, links, type of mistake, verified status) with an edit history; "Entered by mistake" removes the entry and takes it out of learning. Admins can disable or reset any pattern in Reports → Learned corrections.</p>
   <h3>Photos</h3><p>Photos of both hotels are shown side by side for Manual Check pairs, with the site name. Photos alone never decide an Error; they support name, address and Double Web. Use the purple picture icon to search Google Images yourself.</p>
   <h3>Red text, distance and map</h3><p>Words that differ between the two hotel names and addresses are red. When both have coordinates, the distance and a map are shown.</p>
   <h3>Conflicts and flags</h3><p>If two reviewers give different decisions for the same pair, it is marked <b>Conflict</b> for the admin. <b>Flag for senior</b> marks a pair for a senior reviewer; both have their own filter cards.</p>
@@ -2399,16 +2608,31 @@ async function drawLearn() {
   const c = await fetchAll(() => sb.from(T('corrections')).select('*').is('removed_at', null).order('created_at', { ascending: false }).order('id'));
   const d = await fetchAll(() => sb.from(T('pair_decisions')).select('*').is('removed_at', null).order('created_at', { ascending: false }).order('id'));
   const live = x => { const j = jobsById.get(x.job_id); return !j || ENV !== 'live' || j.env === 'live'; };
-  learnData = [...c.filter(live).map(x => ({ table: 'corrections', id: x.id, at: x.created_at, who: x.corrected_by, file: x.file_name, unit: x.unit_id, hotels: (x.hotel_names || []).join(' / '), from: x.original_verdict, to: x.corrected_verdict, reason: x.reason, edited: x.edited_at && `${x.edited_by} ${fmtDT(x.edited_at)}`, mode: modeOf(jobsById.get(x.job_id)), t: (jobsById.get(x.job_id) || {}).file_type })),
-    ...d.filter(live).filter(x => x.no_reason || (x.suggested_verdict && x.verdict !== x.suggested_verdict)).map(x => ({ table: 'pair_decisions', id: x.id, at: x.created_at, who: x.decided_by, file: x.file_name || (jobsById.get(x.job_id) || {}).file_name, unit: x.unit_id, hotels: (x.hotel_names || []).join(' / '), from: x.suggested_verdict, to: x.verdict, reason: x.no_reason ? 'No reason (monthly error / not an error)' : x.reason, edited: x.edited_at && `${x.edited_by} ${fmtDT(x.edited_at)}`, mode: modeOf(jobsById.get(x.job_id)), t: (jobsById.get(x.job_id) || {}).file_type, noMasters: !x.masters }))]
+  learnData = [...c.filter(live).filter(x => !x.learn_excluded).map(x => ({ table: 'corrections', row: x, id: x.id, at: x.created_at, who: x.corrected_by, file: x.file_name, unit: x.unit_id, hotels: (x.hotel_names || []).join(' / '), from: x.original_verdict, to: x.corrected_verdict, reason: x.reason, edited: x.edited_at && `${x.edited_by} ${fmtDT(x.edited_at)}`, mode: modeOf(jobsById.get(x.job_id)), t: (jobsById.get(x.job_id) || {}).file_type, pattern: recPattern(x) })),
+    ...d.filter(live).filter(x => isLearnRec('pair_decisions', x) || (!x.masters && !x.hotel_key && (x.no_reason || (x.suggested_verdict && x.verdict !== x.suggested_verdict)))).map(x => ({ table: 'pair_decisions', row: x, id: x.id, at: x.created_at, who: x.decided_by, file: x.file_name || (jobsById.get(x.job_id) || {}).file_name, unit: x.unit_id, hotels: (x.hotel_names || []).join(' / '), from: x.suggested_verdict, to: x.verdict, reason: x.no_reason ? 'No reason (monthly error / not an error)' : x.reason, edited: x.edited_at && `${x.edited_by} ${fmtDT(x.edited_at)}`, mode: modeOf(jobsById.get(x.job_id)), t: (jobsById.get(x.job_id) || {}).file_type, noMasters: !x.masters, pattern: recPattern(x) }))]
     .sort((a, b) => +ts(b.at) - +ts(a.at));
+  await loadLearn().catch(() => { LEARN = null; });
   paintLearn();
 }
 const learnRowsNow = () => learnData.filter(x => inTaskJob(x.t));
+let learnPat = null;
+function paintPats() {
+  const st = LEARN ? [...LEARN.states.entries()] : [], adm = isAdmin();
+  const keys = new Set(learnRowsNow().map(x => x.pattern)), l = st.filter(([k]) => keys.has(k)).sort((a, b) => ({ auto: 0, manual: 1, disabled: 2 }[a[1].status] - { auto: 0, manual: 1, disabled: 2 }[b[1].status]) || b[1].count - a[1].count);
+  $('learnPats').innerHTML = l.map(([k, x]) => `<tr class="${learnPat === k ? 'sel' : ''}"><td>${esc(patLabel(k))}</td><td>${x.verdict ? esc(L(x.verdict)) : '—'}</td><td class="num"><b>${x.count}</b> / 2</td><td><span class="pst ${x.status}">${x.status === 'auto' ? 'Auto-adopted' : x.status === 'disabled' ? 'Disabled' : 'Manual Check'}</span></td><td class="num">${x.records}</td><td class="nowrap">${x.reset_at ? `${fmtDT(x.reset_at)}<div class="sub">${esc(x.reset_by || '')}: ${esc(x.reset_reason || '')}</div>` : '—'}</td><td class="nowrap"><button class="sm ghost" data-lpf="${esc(k)}">${learnPat === k ? 'Show all' : 'Records'}</button>${adm ? ` <button class="sm ghost" data-lpd="${esc(k)}">${x.status === 'disabled' ? 'Enable' : 'Disable'}</button> <button class="sm ghost" data-lpr="${esc(k)}">Reset counter</button>` : ''}</td></tr>`).join('') || '<tr><td colspan="7" class="empty">No patterns yet.</td></tr>';
+  $('learnPats').querySelectorAll('[data-lpf]').forEach(b => b.onclick = () => { learnPat = learnPat === b.dataset.lpf ? null : b.dataset.lpf; paintLearn(); });
+  $('learnPats').querySelectorAll('[data-lpr]').forEach(b => b.onclick = async () => { if (!await confirmBox('Reset the counter?', `Pattern <b>${esc(patLabel(b.dataset.lpr))}</b> goes back to Manual Check until 2 new confirmations. The records stay.`, 'Reset', 'Cancel')) return; await resetPattern([b.dataset.lpr], 'Reset by admin'); await drawLearn(); toast('Counter reset.'); });
+  $('learnPats').querySelectorAll('[data-lpd]').forEach(b => b.onclick = async () => { const k = b.dataset.lpd, on = (LEARN.states.get(k) || {}).status === 'disabled', who = ME ? (ME.name || ME.email) : myName(), now = new Date().toISOString(), c0 = LEARN.ctl.get(k) || {};
+    const { error } = await sb.from(T('learn_patterns')).upsert([{ pattern_key: k, status: on ? 'active' : 'disabled', reset_at: c0.reset_at || null, reset_by: c0.reset_by || null, reset_reason: c0.reset_reason || null, updated_at: now, updated_by: who }], { onConflict: 'pattern_key' });
+    if (error) { alert('Could not save: ' + error.message); return; } await logAct(on ? 'Learning pattern enabled' : 'Learning pattern disabled', { details: { pattern: k } }); await drawLearn(); toast(on ? 'Pattern enabled.' : 'Pattern disabled: it is never auto-adopted.'); });
+}
 function paintLearn() {
-  const q = $('learnq').value.trim().toLowerCase(), l = learnRowsNow().filter(x => !q || JSON.stringify(x).toLowerCase().includes(q));
-  $('learnRows').innerHTML = l.map((x, i) => `<tr><td class="nowrap">${fmtDT(x.at)}</td><td>${esc(x.who || '')}</td><td>${esc(x.file || '')} · <b>${esc(x.unit || '')}</b></td><td>${esc(x.hotels)}${x.noMasters ? '<div class="sub">older decision: used for this file only</div>' : ''}</td><td>${esc(L(x.from) || '?')} → <b>${esc(L(x.to))}</b></td><td>${esc(x.reason || '')}${x.edited ? `<div class="sub">edited by ${esc(x.edited)}</div>` : ''}</td><td class="nowrap"><button class="sm ghost" data-le="${learnData.indexOf(x)}">Edit</button> <button class="sm danger" data-ld="${learnData.indexOf(x)}">Delete</button></td></tr>`).join('') || '<tr><td colspan="7" class="empty">Nothing learned yet.</td></tr>';
-  $('learnRows').querySelectorAll('[data-le]').forEach(b => b.onclick = () => editLearn(learnData[+b.dataset.le]));
+  paintPats();
+  const q = $('learnq').value.trim().toLowerCase(), l = learnRowsNow().filter(x => (!learnPat || x.pattern === learnPat) && (!q || JSON.stringify(x).toLowerCase().includes(q)));
+  $('learnRows').innerHTML = l.map((x, i) => `<tr><td class="nowrap">${fmtDT(x.at)}</td><td>${esc(x.who || '')}</td><td>${esc(x.file || '')} · <b>${esc(x.unit || '')}</b></td><td>${esc(x.hotels)}${x.noMasters ? '<div class="sub">older decision: used for this file only</div>' : ''}</td><td>${esc(L(x.from) || '?')} → <b>${esc(L(x.to))}</b></td><td>${moreTxt('lr' + x.id, x.reason || '', decLinks(x.row))}${x.row.mistake_type ? `<span class="mistk">${esc(mistakeLabel(x.row.mistake_type))}</span>` : ''}${x.edited ? `<div class="sub">edited by ${esc(x.edited)} · <button class="link" data-lh="${learnData.indexOf(x)}">History</button></div>` : ''}</td><td class="nowrap"><button class="sm ghost" data-le="${learnData.indexOf(x)}">Edit</button> <button class="sm danger" data-ld="${learnData.indexOf(x)}">Entered by mistake</button></td></tr>`).join('') || '<tr><td colspan="7" class="empty">Nothing learned yet.</td></tr>';
+  $('learnRows').querySelectorAll('[data-rm]').forEach(b => b.onclick = () => { const k = b.dataset.rm; openRm.has(k) ? openRm.delete(k) : openRm.add(k); paintLearn(); });
+  $('learnRows').querySelectorAll('[data-lh]').forEach(b => b.onclick = () => { const x = learnData[+b.dataset.lh]; showHistory(x.table, x.id); });
+  $('learnRows').querySelectorAll('[data-le]').forEach(b => b.onclick = () => { const x = learnData[+b.dataset.le]; editEntry(x.table, x.row, { mode: x.mode, job: jobsData.find(j => j.id === x.row.job_id), after: async () => { await drawLearn(); if (currentJob) reloadHuman(); } }); });
   $('learnRows').querySelectorAll('[data-ld]').forEach(b => b.onclick = () => deleteLearn(learnData[+b.dataset.ld]));
 }
 $('learnq').addEventListener('input', paintLearn);
@@ -2427,11 +2651,13 @@ async function editLearn(x) {
   await drawLearn(); if (currentJob) reloadHuman(); toast('Saved.');
 }
 async function deleteLearn(x) {
-  if (!await confirmBox('Delete this correction?', `Delete the correction of <b>${esc(x.unit)}</b> (${esc(L(x.to))} - "${esc(x.reason || '')}")? It stops affecting future audits, and the audit's own decision shows again for that pair.`, 'Delete', 'Cancel', true)) return;
-  const name = await needName('Your name', 'Who is deleting?'); if (!name) return;
-  const { error } = await sb.from(T(x.table)).update({ removed_at: new Date().toISOString(), removed_by: name }).eq('id', x.id); if (error) { alert('Could not delete: ' + error.message); return; }
-  pushUndo(`Deleted learned correction ${x.unit}`, [{ t: 'unsoftdel', table: x.table, ids: [x.id] }]);
-  await logAct('Learned correction deleted', { file_name: x.file, unit_id: x.unit, reason: x.reason, details: { was: x.to } });
+  if (!await confirmBox('Entered by mistake?', `Remove the ${x.table === 'corrections' ? 'correction' : 'decision'} of <b>${esc(x.unit)}</b> (${esc(L(x.to))} - "${esc(x.reason || '')}") and take it out of learning? It stops affecting future audits, and the audit's own decision shows again for that pair. It stays in the edit history.`, 'Remove', 'Cancel', true)) return;
+  const name = await needName('Your name', 'Who is removing?'); if (!name) return;
+  await learnAfterChange([x.row], 'A learning record was removed (entered by mistake)');
+  const { error } = await sb.from(T(x.table)).update({ removed_at: new Date().toISOString(), removed_by: `${name} (entered by mistake)`, learn_excluded: true }).eq('id', x.id); if (error) { alert('Could not delete: ' + error.message); return; }
+  await sb.from(T('decision_edits')).insert([{ kind: x.table === 'corrections' ? 'correction' : 'decision', record_id: x.id, job_id: x.row.job_id, file_name: x.file, unit_id: x.unit, edited_by: name, edited_by_email: ME ? ME.email : null, mistake: true, old: { verdict: x.to, reason: x.reason, links: x.row.links || [], mistake_type: x.row.mistake_type || null }, new: null }]);
+  pushUndo(`Deleted learned correction ${x.unit}`, [{ t: 'revert', table: x.table, id: x.id, values: { removed_at: null, removed_by: null, learn_excluded: false } }]);
+  await logAct('Entry removed (entered by mistake)', { file_name: x.file, unit_id: x.unit, reason: x.reason, details: { was: x.to, table: x.table } });
   await drawLearn(); if (currentJob) reloadHuman(); toast('Deleted.');
 }
 // ---------- export reports to Excel ----------
