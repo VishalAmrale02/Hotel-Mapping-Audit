@@ -173,6 +173,7 @@
   .mistk { display: inline-block; font-size: 11px; padding: 0 6px; border-radius: 999px; background: #f2f4f7; color: #344054; margin-left: 4px; }
   .pst { font-size: 11px; padding: 1px 7px; border-radius: 999px; font-weight: 600; } .pst.auto { background: #dcfce7; color: #166534; } .pst.manual { background: #ffedd5; color: #9a3412; } .pst.disabled { background: #f2f4f7; color: #475467; }
   .mapdif { color: #b42318; } .tag-map { background: #fef3f2; color: #b42318; border: 1px solid #fecdca; }
+  .hno { display: inline-grid; place-items: center; min-width: 18px; height: 18px; padding: 0 4px; margin-right: 5px; border-radius: 999px; background: #e0e7ff; color: #3730a3; font-size: 11px; font-weight: 700; vertical-align: 1px; }
   .corr { margin-top: 6px; font-size: 12px; padding: 6px 9px; border-radius: 9px; background: #eef4ff; border: 1px solid #c7d7fe; color: #1e3a8a; }
   .hidden { display: none !important; }
   footer { color: var(--muted); font-size: 12.5px; padding: 0 0 36px; }
@@ -1887,10 +1888,10 @@ function hotelCell(p) {
   const rej = modeOf(currentJob) === 'rej', bA = A && bnoOf(A.street || A.address), bB = B && bnoOf(B.street || B.address);
   const bdiff = bnoDiffer(bA, bB), showB = rej && (bdiff || finalVerdict(p) === 'Needs Manual Check');
   const mdiff = mapperDiff(p);
-  const cells = [...byMaster.values()].map(x => {
+  const cells = [...byMaster.values()].map((x, hi) => {
     const o = other(x), q = [x.hotelName, x.address].filter(Boolean).join(', '), b = bnoOf(x.street || x.address);
     const imgq = [x.hotelName, x.city || x.address].filter(Boolean).join(' ');
-    return `<div class="hotel"><b>${o ? hl(x.hotelName, o.hotelName) : esc(x.hotelName)}</b><span class="ico"><a href="https://www.google.com/search?q=${gq(q)}" target="_blank" rel="noopener" title="Google search: name + address">${ICON_G}</a><a href="https://www.google.com/maps/search/?api=1&query=${gq(q)}" target="_blank" rel="noopener" title="Google Maps: name + address">${ICON_M}</a><a href="https://www.google.com/search?q=${gq(imgq)}" target="_blank" rel="noopener" title="Google search: name + city">${ICON_P}</a></span><div class="sub">${o ? hl(x.address || '—', o.address) : esc(x.address || '—')}</div>${showB && b ? `<div class="bno">Building no.: <b class="${bdiff ? 'dif' : ''}">${esc(b)}</b></div>` : ''}<div class="sub">M${esc(x.masterId)} · ${esc(x.supplier || '')}</div>${'mapper' in x ? `<div class="sub">Mapped by: <b class="${mdiff ? 'mapdif' : ''}">${esc(x.mapper || '—')}</b></div>` : ''}</div>`;
+    return `<div class="hotel"><span class="hno">${hi + 1}</span><b>${o ? hl(x.hotelName, o.hotelName) : esc(x.hotelName)}</b><span class="ico"><a href="https://www.google.com/search?q=${gq(q)}" target="_blank" rel="noopener" title="Google search: name + address">${ICON_G}</a><a href="https://www.google.com/maps/search/?api=1&query=${gq(q)}" target="_blank" rel="noopener" title="Google Maps: name + address">${ICON_M}</a><a href="https://www.google.com/search?q=${gq(imgq)}" target="_blank" rel="noopener" title="Google search: name + city">${ICON_P}</a></span><div class="sub">${esc(x.address || '—')}</div>${showB && b ? `<div class="bno">Building no.: <b class="${bdiff ? 'dif' : ''}">${esc(b)}</b></div>` : ''}<div class="sub">M${esc(x.masterId)} · ${esc(x.supplier || '')}</div>${'mapper' in x ? `<div class="sub">Mapped by: <b class="${mdiff ? 'mapdif' : ''}">${esc(x.mapper || '—')}</b></div>` : ''}</div>`;
   }).join('');
   const d = A && B ? havM(A, B) : null;
   return cells + (d != null ? `<div class="dist">Distance between the two hotels: <b>${fmtDist(d)}</b> · <button class="link" data-map="${esc(p.unitId)}">Map</button></div>` : '');
