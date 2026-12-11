@@ -913,19 +913,24 @@ async function inspectFile(f) {
   let pairs = null, rows = 0, cols = [];
   try {
     const wb = XLSX.read(buf, { type: 'array', cellDates: false });
-    const aoa = XLSX.utils.sheet_to_json(wb.Sheets[wb.SheetNames[0]], { header: 1, blankrows: true, defval: null });
-    const hdr = aoa[0] || []; const off = hdr[0] == null ? 1 : 0;
-    const H = hdr.slice(off).map(String); cols = H;
+    const ws0 = wb.Sheets[wb.SheetNames[0]], r0 = ws0['!ref'] ? XLSX.utils.decode_range(ws0['!ref']).s.r : 0;   // r0: first used row of the sheet (0-based)
+    const aoa = XLSX.utils.sheet_to_json(ws0, { header: 1, blankrows: true, defval: null });
+    // the header row = the first of the top rows that holds the column names (ExtMasterId or UnicaId, and HotelName).
+    // Rows above it (allocation details) are skipped; the header itself is never a hotel and never counted.
+    const hi = aoa.slice(0, 10).findIndex(r => { const n = new Set((r || []).filter(v => v != null).map(v => String(v).trim().toLowerCase())); return (n.has('extmasterid') || n.has('unicaid')) && n.has('hotelname'); });
+    if (hi < 0) return { hash, pairs: null, rows: 0, cols, noHeader: true, firstRow: (aoa[0] || []).filter(v => v != null).slice(0, 6).map(String) };
+    const hdr = aoa[hi] || []; const off = hdr[0] == null ? 1 : 0;
+    const H = hdr.slice(off).map(v => String(v ?? '')); cols = H;
     let mi = H.indexOf('ExtMasterId'); if (mi < 0) mi = H.indexOf('UnicaId');
     if (mi >= 0) {
-      const rowNo = [], data = [];   // header and blank rows are not counted; rowNo = Excel row number of each hotel row
-      aoa.slice(1).forEach((r, i) => { if (r && r.slice(off).some(v => v != null && v !== '')) { data.push(r); rowNo.push(i + 2); } });
+      const rowNo = [], data = [];   // only data rows below the header; blank rows are not counted; rowNo = Excel row number of each hotel row
+      aoa.slice(hi + 1).forEach((r, i) => { if (r && r.slice(off).some(v => v != null && v !== '')) { data.push(r); rowNo.push(r0 + hi + i + 2); } });
       const ids = data.map(pairIdOf(H, off));
       rows = ids.length;
       const pc = pairCheck(H, off, data, rowNo);   // one pair = exactly two Excel rows, never grouped by name / master ID / UniqueId
       pairs = pc.pairs.length;
       const ui = H.indexOf('UserName'), mapDiff = ui < 0 ? null : pc.pairs.filter(([a, b]) => { const x = normMapper(data[a][ui + off]), y = normMapper(data[b][ui + off]); return x && y && x !== y; }).length;
-      return { hash, pairs, rows, cols, mapDiff, mapCol: ui >= 0, reviews: pairs, odd: rows % 2 === 1, pairErr: pc.problems, sigs: fileSigs(H, data, off, mi, ids, pc.pairs) };
+      return { hash, pairs, rows, cols, mapDiff, mapCol: ui >= 0, headerRow: r0 + hi + 1, skippedAbove: hi, reviews: pairs, odd: rows % 2 === 1, pairErr: pc.problems, sigs: fileSigs(H, data, off, mi, ids, pc.pairs) };
     }
   } catch (e) { /* unreadable here - the audit will report the format problem */ }
   return { hash, pairs, rows, cols };
@@ -1010,8 +1015,10 @@ function renderChecks() {
     items.push(...dateWarnings(c.f.name, rdate).map(x => `<div class="chk warn">⚠ ${esc(x)}</div>`));
     if (c.info && c.info.pairs) {
       const n = pairCount(c), est = estMinutes(n);
-      items.push(`<div class="chk ok"><b>${n} pairs</b> · Total rows in file: ${c.info.rows} · about ${est} min${est > 20 ? ' - larger file, progress shown live' : ''}</div>`);
+      items.push(`<div class="chk ok"><b>${n} pairs</b> · Hotel (data) rows: ${c.info.rows}, header not counted · about ${est} min${est > 20 ? ' - larger file, progress shown live' : ''}</div>`);
     }
+    if (c.info && c.info.noHeader) items.push(`<div class="chk bad">✕ <b>No header row found - this file will not be uploaded.</b> The first row should hold the column names (ExtMasterId / UnicaId, HotelName, …), but it looks like a hotel record${(c.info.firstRow || []).length ? `: <i>${esc(c.info.firstRow.join(' · '))}</i>` : ''}. Add the header row at the top (or check that this is the right file) and choose it again. Nothing is skipped silently.</div>`);
+    if (c.info && c.info.pairs) items.push(`<div class="chk">Header (column names) on Excel row ${c.info.headerRow}${c.info.skippedAbove ? `; ${c.info.skippedAbove} row${c.info.skippedAbove > 1 ? 's' : ''} above it (allocation details) skipped` : ''}. Pairs start from the first data row below it: data rows 1+2 = pair 1, 3+4 = pair 2, …</div>`);
     if (c.info && c.info.mapDiff) items.push(`<div class="chk warn">⚠ ${c.info.mapDiff} pair${c.info.mapDiff > 1 ? 's have' : ' has'} two different mappers (Excel column UserName). They are uploaded and shown with the badge "Different mappers in pair".</div>`);
     if (c.info && (c.info.pairErr || []).length) items.push(`<div class="chk bad">✕ <b>Pair check failed - this file will not be uploaded.</b> Every pair must be exactly 2 hotel rows (rows 1+2, 3+4, …).<ul>${c.info.pairErr.slice(0, 12).map(x => `<li>${esc(x)}</li>`).join('')}</ul>Fix the file and choose it again.</div>`);
     else if (!c.info) items.push('<div class="chk">checking…</div>');
@@ -1113,6 +1120,7 @@ async function doUpload(f, ftype, rdate, opts = {}) {
   const ext = extOf(f.name);
   if (!MIME[ext]) throw new Error(`"${f.name}" is not supported. Upload an Excel (.xlsx) or CSV (.csv) file.`);
   const info = opts.info || await inspectFile(f);
+  if (info.noHeader) throw new Error('No header row found - the first row looks like a hotel record, not column names. Add the header row and upload again.');
   if ((info.pairErr || []).length) throw new Error('Pair check failed - ' + info.pairErr.slice(0, 5).join('; ') + '. Every pair must be exactly 2 hotel rows. Fix the file and upload it again.');
   // validation: dates
   const warns = dateWarnings(f.name, rdate);
