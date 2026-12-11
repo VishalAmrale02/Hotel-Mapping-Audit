@@ -174,6 +174,9 @@
   .pst { font-size: 11px; padding: 1px 7px; border-radius: 999px; font-weight: 600; } .pst.auto { background: #dcfce7; color: #166534; } .pst.manual { background: #ffedd5; color: #9a3412; } .pst.disabled { background: #f2f4f7; color: #475467; }
   .mapdif { color: #b42318; } .tag-map { background: #fef3f2; color: #b42318; border: 1px solid #fecdca; }
   .hno { display: inline-grid; place-items: center; min-width: 18px; height: 18px; padding: 0 4px; margin-right: 5px; border-radius: 999px; background: #e0e7ff; color: #3730a3; font-size: 11px; font-weight: 700; vertical-align: 1px; }
+  .selhelp { display: flex; gap: 12px; align-items: center; flex-wrap: wrap; font-size: 12.5px; margin: 4px 0 8px; }
+  .ranote { margin-top: 6px; font-size: 12px; padding: 5px 8px; border-radius: 8px; background: #fffaeb; border: 1px solid #fedf89; color: #93370d; } .ranote .sm { height: 24px; padding: 0 8px; font-size: 11.5px; margin-left: 4px; }
+  .rerun { display: inline-flex; } #rreaudit { margin-left: 4px; }
   .corr { margin-top: 6px; font-size: 12px; padding: 6px 9px; border-radius: 9px; background: #eef4ff; border: 1px solid #c7d7fe; color: #1e3a8a; }
   .hidden { display: none !important; }
   footer { color: var(--muted); font-size: 12.5px; padding: 0 0 36px; }
@@ -722,7 +725,7 @@ body.mode-rej .uico:hover { border-color: #dc2626; color: #b91c1c; background: #
   </section>
 
   <section class="card hidden" id="results" data-page="files">
-    <div class="rbar" id="rbar"><span class="nm" id="rbarName">Audit results</span><span id="rmstat"></span><button class="btn" id="rtop" title="Go to the top of the results">↑ Go to top</button><button class="btn" id="rclose2" title="Close these results (Esc or X)">✕ Close results (X)</button></div>
+    <div class="rbar" id="rbar"><span class="nm" id="rbarName">Audit results</span><span id="rmstat"></span><button class="btn" id="rreaudit" title="Run the audit again for pending, all or selected pairs of this file">↻ Re-audit</button><button class="btn" id="rtop" title="Go to the top of the results">↑ Go to top</button><button class="btn" id="rclose2" title="Close these results (Esc or X)">✕ Close results (X)</button></div>
     <div class="card-h">
       <div><h2 id="rtitle">Audit results</h2><p id="rsub"></p></div>
       <div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap"><button class="sm ghost hidden" id="reaudit1">Re-audit with new rules</button><span class="partial" id="dlnote"></span><div class="dls"><button class="btn" id="dlx" data-dlx="all">Download audited Excel</button><button class="btn ghost" data-dlx="err">Only Error rows</button><button class="btn ghost" data-dlx="man">Only Manual Check rows</button></div><button class="btn ghost" id="rclose" title="Close these results (Esc)" aria-label="Close results">✕ Close</button>
@@ -739,9 +742,10 @@ body.mode-rej .uico:hover { border-color: #dc2626; color: #b91c1c; background: #
         <label class="sub">Reviewer <select id="rrev"><option value="">All reviewers</option></select></label>
       </div>
       <div class="viewbar" id="viewbar"></div>
+      <div class="selhelp" id="selhelp"><b>Select:</b><button type="button" class="link" id="selAll">All pairs in this file</button><button type="button" class="link" id="selShown">All filtered pairs</button><button type="button" class="link" id="selPend">All pending pairs</button><span class="sub">(pending = no person's decision yet)</span></div>
       <div class="errbar" id="errbar"><b>Error filter:</b><input type="search" id="errq" list="errlist" placeholder="Type to search errors, e.g. rebrand, address, insufficient…" aria-label="Search errors"><datalist id="errlist"></datalist><span id="errchips" style="display:contents"></span></div>
       <div class="keys">Shortcuts: <kbd>Esc</kbd> close · <kbd>J</kbd>/<kbd>↓</kbd> next pair · <kbd>K</kbd>/<kbd>↑</kbd> previous · <kbd>A</kbd> accept suggestion · <kbd>N</kbd> change suggestion · <kbd>P</kbd> open photos · <kbd>F</kbd> flag · <kbd>?</kbd> how it works</div>
-      <div class="actbar rowbar hidden" id="rowbar"><b id="rowcount"></b><button class="sm" id="rowWrong">Mark wrong</button><button class="sm ghost" id="rowReaudit">Re-audit selected rows</button><button class="sm ghost" id="rowClear">Clear selection</button></div>
+      <div class="actbar rowbar hidden" id="rowbar"><b id="rowcount"></b><span class="sub" id="rowfiles"></span><button class="sm" id="rowWrong">Mark wrong</button><button class="sm ghost" id="rowReaudit">Re-audit selected</button><button class="sm ghost" id="rowClear">Clear selection</button></div>
       <div class="res-scroll">
         <table id="rtable">
           <thead><tr><th style="width:30px"><input type="checkbox" class="rowchk" id="rchkall" title="Select all rows shown" aria-label="Select all rows shown"></th><th>Pair</th><th>Hotel name &amp; address</th><th>Decision</th><th class="c-rs">Reason</th><th class="c-dw">Double web</th><th class="c-lk">Links</th><th></th></tr></thead>
@@ -1560,7 +1564,7 @@ function replaceJob(j) {
 }
 
 // ---------- results ----------
-let currentJob = null, current = null, corrections = [], decisions = [], history_ = new Map(), filter = null, openMore = new Set(); const selRows = new Set();
+let currentJob = null, current = null, corrections = [], decisions = [], history_ = new Map(), filter = null, openMore = new Set(); let selRows = new Set(); const SEL = new Map(), SELNAME = new Map();   // selection per file: job id -> Set(unit ids), kept when switching files
 async function loadPairs(job) {
   if (job.summary && !job.summary.version && job.result_json_path) {   // audits made before the update
     const { data, error } = await sb.storage.from(BUCKET).download(job.result_json_path);
@@ -1586,7 +1590,7 @@ async function loadCorrections(job) {
 }
 async function viewJob(job) {
   if (!currentJob || currentJob.id !== job.id) focusU = null;
-  currentJob = job; filter = null; openMore = new Set(); selRows.clear(); history_ = new Map(); $('search').value = ''; $('rrev').value = '';
+  currentJob = job; filter = null; openMore = new Set(); selRows = SEL.get(job.id) || new Set(); SEL.set(job.id, selRows); SELNAME.set(job.id, job.file_name); history_ = new Map(); $('search').value = ''; $('rrev').value = '';
   saveResume();
   showPage('files');
   $('results').classList.remove('hidden');
@@ -1777,6 +1781,9 @@ const badLink = (root, id) => [...root.querySelectorAll(`#${id} input`)].map(i =
 const readLinks = (root, id) => [...new Set([...root.querySelectorAll(`#${id} input`)].map(i => i.value.trim()).filter(Boolean))].slice(0, 30).map(url => ({ url, site: siteOfUrl(url) }));
 const rowsTxt = r => { r = (r || []).map(Number).sort((a, b) => a - b); return !r.length ? '' : r.length === 2 && r[1] === r[0] + 1 ? `Rows ${r[0]}-${r[1]}` : `Excel rows ${r.join(', ')}`; };   // Excel row numbers of the pair (header row not counted)
 const pairBad = p => !p.provisional && Array.isArray(p.excelRows) && p.excelRows.length > 0 && p.excelRows.length !== 2;
+const BUILD = '2026-12-11-reaudit';
+async function checkBuild() { try { const h = await fetch(location.pathname + '?v=' + Date.now(), { cache: 'no-store' }).then(r => r.text()); const m = h.match(/const BUILD = '([^']+)'/); if (m && m[1] !== BUILD && !document.getElementById('newver')) document.body.insertAdjacentHTML('afterbegin', `<div id="newver" style="position:fixed;top:8px;left:50%;transform:translateX(-50%);z-index:9999;background:#1d4ed8;color:#fff;padding:8px 14px;border-radius:10px;font-size:13px;box-shadow:0 6px 18px rgba(0,0,0,.2)">A newer version of the portal is available. <button type="button" onclick="location.reload()" style="margin-left:8px;background:#fff;color:#1d4ed8;border:0;border-radius:7px;padding:3px 10px;font-weight:700;cursor:pointer">Reload</button></div>`); } catch (e) {} }
+setTimeout(checkBuild, 15000); setInterval(checkBuild, 10 * 60 * 1000);
 const unitNum = u => String(parseInt(String(u || '').replace(/\D/g, ''), 10));
 // ---------- names / addresses: differences in red, building numbers, distance ----------
 const foldW = w => String(w || '').normalize('NFKD').replace(/[̀-ͯ]/g, '').toLowerCase().replace(/[^\p{L}\p{N}]+/gu, '');
@@ -1956,7 +1963,29 @@ function paintViewbar() {
 }
 function paintCols() { COLS.forEach(([k]) => $('rtable').classList.toggle('hide-' + k, VIEW.hideCols.includes(k))); }
 let flags = [], notes = new Map(), allHuman = [], verifs = new Map();
+let RA = { units: new Map(), last: null, ignored: new Set() };   // latest re-audit batch of the open file
+async function loadReaudit(job) {
+  RA = { units: new Map(), last: null, ignored: new Set() };
+  try {
+    const { data } = await sb.from(T('audit_log')).select('unit_id,actor,created_at,details,action').eq('job_id', job.id).in('action', ['Rows re-audit requested', 'Re-audit suggestion ignored']).order('created_at', { ascending: false }).limit(5000);
+    const l = data || [], first = l.find(x => x.action === 'Rows re-audit requested' && x.details && x.details.batch);
+    l.filter(x => x.action === 'Rows re-audit requested').forEach(x => { if (!RA.units.has(x.unit_id)) RA.units.set(x.unit_id, { at: x.created_at, previous: (x.details || {}).previous, batch: (x.details || {}).batch, by: x.actor }); });
+    l.filter(x => x.action === 'Re-audit suggestion ignored').forEach(x => { const u = RA.units.get(x.unit_id); if (u && x.created_at > u.at) RA.ignored.add(x.unit_id); });
+    if (first) RA.last = { batch: first.details.batch, at: first.created_at, by: first.actor };
+  } catch (e) {}
+}
+function reauditBanner(pairs) {
+  if (!RA.last) return '';
+  const l = pairs.filter(p => (RA.units.get(p.unitId) || {}).batch === RA.last.batch), run = l.filter(p => p.provisional), done = l.filter(p => !p.provisional), ch = done.filter(p => RA.units.get(p.unitId).previous && RA.units.get(p.unitId).previous !== p.verdict);
+  return l.length ? `<div class="msg" style="margin-bottom:10px">Last re-audit ${fmtDT(RA.last.at)} IST by ${esc(RA.last.by || '')}: <b>${l.length}</b> pair${l.length === 1 ? '' : 's'}${run.length ? ` · <b>${run.length}</b> still running` : ''} · <b>${ch.length}</b> changed suggestion · <b>${done.length - ch.length}</b> stayed the same</div>` : '';
+}
+function raNote(p, hv, table, id) {   // a person decided, then a re-audit suggested something else: keep the decision, show the new suggestion
+  const u = RA.units.get(p.unitId); if (!u || p.provisional || RA.ignored.has(p.unitId) || !hv || p.verdict === hv) return '';
+  const rec = table === 'corrections' ? corrections.find(x => x.id === id) : decisions.find(x => x.id === id); if (!rec || String(rec.created_at) > String(u.at)) return '';
+  return `<div class="ranote">New audit suggests: <b>${esc(shortV(p.verdict))}</b><button type="button" class="sm" data-raacc="${esc(table + ':' + id)}" data-v="${esc(p.verdict)}">Accept</button><button type="button" class="sm ghost" data-raign="${esc(p.unitId)}">Ignore</button></div>`;
+}
 async function loadExtras(job) {
+  await loadReaudit(job);
   const [f, n, vr] = await Promise.all([
     sb.from(T('pair_flags')).select('*').eq('job_id', job.id).is('removed_at', null).order('created_at'),
     sb.from(T('audit_log')).select('unit_id,reason,actor,actor_email,created_at').eq('job_id', job.id).eq('action', 'Pair note').order('created_at'),
@@ -2022,7 +2051,8 @@ function render() {
   pairs.forEach(p => counts[finalVerdict(p)] = (counts[finalVerdict(p)] || 0) + 1);
   for (const u of [...selRows]) if (!pairs.some(p => p.unitId === u)) selRows.delete(u);
   const badP = pairs.filter(pairBad);
-  $('pairchk').innerHTML = badP.length ? `<div class="msg bad" style="margin-bottom:10px"><b>Pair check: ${badP.length} of ${pairs.length} pair${badP.length > 1 ? 's' : ''} in this file ${badP.length > 1 ? 'are' : 'is'} not exactly 2 hotels.</b> They were built by the old grouping (same master ID / UniqueId merged into one pair): ${esc(badP.slice(0, 15).map(p => `${p.unitId} (rows ${(p.excelRows || []).slice(0, 8).join(', ')}${(p.excelRows || []).length > 8 ? ', …' : ''})`).join('; '))}${badP.length > 15 ? '; …' : ''}.<br>To rebuild every pair as exactly 2 hotels in Excel row order: upload the same file again and choose <b>Audit all pairs again</b>. This file and its saved decisions stay in the history.</div>` : '';
+  $('pairchk').dataset.ra = '1';
+  $('pairchk').innerHTML = reauditBanner(pairs) + (badP.length ? `<div class="msg bad" style="margin-bottom:10px"><b>Pair check: ${badP.length} of ${pairs.length} pair${badP.length > 1 ? 's' : ''} in this file ${badP.length > 1 ? 'are' : 'is'} not exactly 2 hotels.</b> They were built by the old grouping (same master ID / UniqueId merged into one pair): ${esc(badP.slice(0, 15).map(p => `${p.unitId} (rows ${(p.excelRows || []).slice(0, 8).join(', ')}${(p.excelRows || []).length > 8 ? ', …' : ''})`).join('; '))}${badP.length > 15 ? '; …' : ''}.<br>To rebuild every pair as exactly 2 hotels in Excel row order: upload the same file again and choose <b>Audit all pairs again</b>. This file and its saved decisions stay in the history.</div>` : '');
   const ncorr = pairs.filter(p => corrOf(p)).length, nsim = pairs.filter(p => (p.similar || []).length).length;
   const nconf = pairs.filter(conflictOf).length, nflag = pairs.filter(flagOf).length, nver = pairs.filter(verifOf).length;
   const cards = [['All pairs', pairs.length, null, '#64748b'], [L(V[0]), counts[V[0]], V[0], '#d92d20'], [L(V[1]), counts[V[1]], V[1], '#12b76a'], [V[2], counts[V[2]], V[2], '#f79009'], ['Corrected by you', ncorr, 'corrected', '#2563eb'], ['Similar to past correction', nsim, 'similar', '#ea580c'], ['Conflict', nconf, 'conflict', '#ca8a04'], ['Flagged for senior review', nflag, 'flagged', '#b42318'], ['Manually verified (Done)', nver, 'verified', '#059669'], ['Different mappers in pair', pairs.filter(mapperDiff).length, 'mapper', '#b42318'], ['Not verified yet', pairs.length - nver, 'unverified', '#475467']];
@@ -2040,6 +2070,8 @@ function render() {
   document.querySelectorAll('[data-more]').forEach(b => b.onclick = () => { const u = b.dataset.more; openMore.has(u) ? openMore.delete(u) : openMore.add(u); render(); });
   document.querySelectorAll('[data-rm]').forEach(b => b.onclick = e => { e.stopPropagation(); const k = b.dataset.rm, y = window.scrollY; openRm.has(k) ? openRm.delete(k) : openRm.add(k); render(); window.scrollTo(0, y); });
   document.querySelectorAll('[data-edit]').forEach(b => b.onclick = () => { const [t, id] = b.dataset.edit.split(':'), row = (t === 'corrections' ? corrections : t === 'pair_decisions' ? decisions : [...verifs.values()]).find(x => x.id === id); if (row) editEntry(t, row); });
+  document.querySelectorAll('[data-raacc]').forEach(b => b.onclick = () => { const [t, id] = b.dataset.raacc.split(':'), row = (t === 'corrections' ? corrections : decisions).find(x => x.id === id); if (row) editEntry(t, row, { preset: b.dataset.v }); });
+  document.querySelectorAll('[data-raign]').forEach(b => b.onclick = async () => { const p = current.find(x => x.unitId === b.dataset.raign); await logAct('Re-audit suggestion ignored', { job_id: currentJob.id, file_name: currentJob.file_name, unit_id: p.unitId, details: { suggested: p.verdict } }); RA.ignored.add(p.unitId); render(); });
   document.querySelectorAll('[data-hist]').forEach(b => b.onclick = () => { const [t, id] = b.dataset.hist.split(':'); showHistory(t, id); });
   document.querySelectorAll('[data-lpat]').forEach(b => b.onclick = () => showPatternRecords(b.dataset.lpat));
   document.querySelectorAll('[data-corr]').forEach(b => b.onclick = () => correctPair(pairs.find(p => p.unitId === b.dataset.corr)));
@@ -2078,7 +2110,7 @@ function pairBlock(p, i) {
     <td class="c-chk"><input type="checkbox" class="rowchk" data-rsel="${esc(p.unitId)}" ${selRows.has(p.unitId) ? 'checked' : ''} ${p.provisional ? 'disabled' : ''} aria-label="Select ${esc(p.unitId)}"></td>
     <td class="c-pair"><div class="pair">Pair ${p.pairNo || i + 1}</div><div class="sub">${esc(p.unitId)}</div><div class="sub">Masters ${esc((p.masters || []).join(' / '))}</div><div class="sub">${esc(rowsTxt(p.excelRows))}</div><div class="sub">${esc((p.reviewers || []).join(', '))}</div>${pairFolders(p).length ? `<div class="sub">📁 ${esc(pairFolders(p).map(folderPath).join(', '))}</div>` : ''}</td>
     <td class="names">${hotelCell(p)}</td>
-    <td class="c-dec"><div class="dflow"><div class="dstat"><span class="pill ${VCLS[v] || 'p-neutral'}">${esc(L(v))}</span>${vf ? `<br><span class="donetag" title="Manually verified by ${esc(vf.verified_by || '')} on ${fmtDT(vf.created_at)} IST">✓ Done <span class="sub">· ${esc(shortWho(vf.verified_by))}</span></span> <button type="button" class="link" data-edit="pair_verify:${esc(vf.id)}" title="Change the decision, manual reason, proof links or verified status">${vf.decision_id && d && vf.decision_id === d.id ? 'Change decision' : 'Edit'}</button>${vf.reason && !(d && vf.decision_id === d.id) ? `<div class="sub">${moreTxt('v' + vf.id, vf.reason, decLinks(vf))}</div>` : ''}` : ''}<br>${p.provisional ? '<div class="sub" style="margin-top:6px">Provisional - online check running</div>' : c || d ? `<div class="sub" style="margin-top:6px" title="What the audit decided before the person's decision">Audit: ${esc(shortV(p.verdict))}</div><span class="conf High" title="Checked by a person">Confidence: <i>High</i></span>` : `<span class="conf ${confOf(p)}">Confidence: <i>${confOf(p)}</i></span>`}${bothProofs(p) ? '<div class="both">Both proofs found, please review</div>' : ''}${tags ? `<div>${tags}</div>` : ''}</div>${d && !c ? `<div class="corr"><b>Decided: ${esc(L(d.verdict))}</b> <span class="sub" title="${esc(d.decided_by || '')} · ${fmtDT(d.created_at)} IST">· ${esc(shortWho(d.decided_by))}</span><div>${moreTxt('d' + d.id, d.no_reason ? 'No reason (monthly error / not an error)' : d.reason || '', `<div class="sub">by ${esc(d.decided_by || '')} · ${fmtDT(d.created_at)} IST</div>${decLinks(d)}${d.edited_at ? `<div class="sub">Edited by ${esc(d.edited_by || '')} (${fmtDT(d.edited_at)}) · <button type="button" class="link" data-hist="pair_decisions:${esc(d.id)}">History</button></div>` : ''}`, 7)}</div><div class="edrow"><button type="button" class="sm" data-edit="pair_decisions:${esc(d.id)}" title="Switch the decision (either way), change the reason and proof links">Change decision</button></div></div>` : ''}${!c && !d && (p.similar || []).length ? learnBox(p) : ''}${s ? `<div class="sugg"><div>Suggested: <b>${esc(shortV(s.v))}</b></div><div class="sub" style="margin-top:2px">${moreTxt('s' + p.unitId, s.why, '', 7)}</div><div class="b"><button class="sm" data-acc="${esc(p.unitId)}" data-v="${esc(s.v)}">Accept</button><button class="sm ghost" data-acc="${esc(p.unitId)}" data-v="${esc(other)}">Change to ${esc(L(other))}</button></div></div>` : ''}${seenNote(p)}${nt ? `<div class="pnote"><b>Note</b> (${esc(nt.actor_email || nt.actor || '')}, ${esc(fmtDT(nt.created_at))}): ${esc(nt.reason)}</div>` : ''}</div></td>
+    <td class="c-dec"><div class="dflow"><div class="dstat"><span class="pill ${VCLS[v] || 'p-neutral'}">${esc(L(v))}</span>${vf ? `<br><span class="donetag" title="Manually verified by ${esc(vf.verified_by || '')} on ${fmtDT(vf.created_at)} IST">✓ Done <span class="sub">· ${esc(shortWho(vf.verified_by))}</span></span> <button type="button" class="link" data-edit="pair_verify:${esc(vf.id)}" title="Change the decision, manual reason, proof links or verified status">${vf.decision_id && d && vf.decision_id === d.id ? 'Change decision' : 'Edit'}</button>${vf.reason && !(d && vf.decision_id === d.id) ? `<div class="sub">${moreTxt('v' + vf.id, vf.reason, decLinks(vf))}</div>` : ''}` : ''}<br>${p.provisional ? '<div class="sub" style="margin-top:6px">Provisional - online check running</div>' : c || d ? `<div class="sub" style="margin-top:6px" title="What the audit decided before the person's decision">Audit: ${esc(shortV(p.verdict))}</div><span class="conf High" title="Checked by a person">Confidence: <i>High</i></span>` : `<span class="conf ${confOf(p)}">Confidence: <i>${confOf(p)}</i></span>`}${bothProofs(p) ? '<div class="both">Both proofs found, please review</div>' : ''}${tags ? `<div>${tags}</div>` : ''}</div>${d && !c ? `<div class="corr"><b>Decided: ${esc(L(d.verdict))}</b> <span class="sub" title="${esc(d.decided_by || '')} · ${fmtDT(d.created_at)} IST">· ${esc(shortWho(d.decided_by))}</span><div>${moreTxt('d' + d.id, d.no_reason ? 'No reason (monthly error / not an error)' : d.reason || '', `<div class="sub">by ${esc(d.decided_by || '')} · ${fmtDT(d.created_at)} IST</div>${decLinks(d)}${d.edited_at ? `<div class="sub">Edited by ${esc(d.edited_by || '')} (${fmtDT(d.edited_at)}) · <button type="button" class="link" data-hist="pair_decisions:${esc(d.id)}">History</button></div>` : ''}`, 7)}</div><div class="edrow"><button type="button" class="sm" data-edit="pair_decisions:${esc(d.id)}" title="Switch the decision (either way), change the reason and proof links">Change decision</button></div></div>` : ''}${c ? raNote(p, c.corrected_verdict, 'corrections', c.id) : d ? raNote(p, d.verdict, 'pair_decisions', d.id) : ''}${!c && !d && (p.similar || []).length ? learnBox(p) : ''}${s ? `<div class="sugg"><div>Suggested: <b>${esc(shortV(s.v))}</b></div><div class="sub" style="margin-top:2px">${moreTxt('s' + p.unitId, s.why, '', 7)}</div><div class="b"><button class="sm" data-acc="${esc(p.unitId)}" data-v="${esc(s.v)}">Accept</button><button class="sm ghost" data-acc="${esc(p.unitId)}" data-v="${esc(other)}">Change to ${esc(L(other))}</button></div></div>` : ''}${seenNote(p)}${nt ? `<div class="pnote"><b>Note</b> (${esc(nt.actor_email || nt.actor || '')}, ${esc(fmtDT(nt.created_at))}): ${esc(nt.reason)}</div>` : ''}</div></td>
     <td class="c-rs">${reasonCell(p)}</td>
     <td class="c-dw">${dwCell(p)}</td>
     <td class="c-lk">${linksCell(p)}</td>
@@ -2090,16 +2122,25 @@ function setFocus(u, scroll = true, quiet) {
   if (scroll) { const tb = document.querySelector(`#rtable tbody.pg[data-u="${CSS.escape(u)}"]`); if (tb) tb.scrollIntoView({ block: 'nearest', behavior: 'smooth' }); }
   if (!quiet) saveResume();
 }
+const selTotal = () => [...SEL.values()].reduce((a, x) => a + x.size, 0);
+const shortFile = f => { const d = dateInName(f || ''); return d ? `${d.slice(8, 10)}-${d.slice(5, 7)}` : String(f || '').slice(0, 18); };
 function paintRowbar(pick) {
-  const n = selRows.size, j = currentJob || {};
+  const n = selRows.size, tot = selTotal();
   $('rchkall').checked = pick.length > 0 && pick.every(p => selRows.has(p.unitId));
-  $('rowbar').classList.toggle('hidden', !n); $('rowcount').textContent = `${n} row${n > 1 ? 's' : ''} selected`;
-  const legacy = (current || []).some(p => p.legacy), can = j.status === 'done' && !legacy;
-  $('rowReaudit').disabled = !can; $('rowReaudit').title = can ? '' : legacy ? 'This file was audited with the old rules: re-audit the whole file once first' : 'Possible once the running audit has finished';
+  $('rowbar').classList.toggle('hidden', !tot);
+  $('rowcount').textContent = `${tot} pair${tot === 1 ? '' : 's'} selected`;
+  $('rowfiles').textContent = [...SEL.entries()].filter(([, x]) => x.size).map(([id, x]) => `${x.size} in ${shortFile(SELNAME.get(id))}`).join(', ');
+  $('rowWrong').disabled = !n; $('rowWrong').title = n ? '' : 'Mark wrong works on the pairs selected in this file';
+  $('rowReaudit').textContent = `Re-audit selected (${tot})`;
 }
-$('rowClear').onclick = () => { selRows.clear(); render(); };
+function selectPairs(list) { list.filter(p => !p.provisional).forEach(p => selRows.add(p.unitId)); render(); }
+$('selAll').onclick = () => selectPairs(current || []);
+$('selShown').onclick = () => selectPairs(shown || []);
+$('selPend').onclick = () => selectPairs((current || []).filter(p => !corrOf(p) && !decOf(p)));
+$('rowClear').onclick = () => { SEL.forEach(x => x.clear()); render(); };
+$('rreaudit').onclick = () => reauditDialog(selTotal() ? 'selected' : 'pending');
 $('rowWrong').onclick = () => correctPairs(current.filter(p => selRows.has(p.unitId)));
-$('rowReaudit').onclick = () => reauditRows(current.filter(p => selRows.has(p.unitId)));
+$('rowReaudit').onclick = () => reauditDialog('selected');
 
 
 // ---------- toast, audit log ----------
@@ -2258,7 +2299,7 @@ async function editEntry(table, row, o = {}) {   // Edit a decision / correction
   const res = await modal({ title: `${onlyV ? 'Edit' : 'Change decision'} - ${x.unit_id}${onlyV ? ' (Manually verified)' : ''}`,
     body: `<div class="sub">${esc(x.file_name || (job || {}).file_name || '')} · ${onlyV ? `verified by ${esc(x.verified_by || '')} ${fmtDT(x.created_at)}` : `${esc(table === 'corrections' ? 'Marked wrong' : 'Decided')} by ${esc(x.decided_by || x.corrected_by || '')} ${fmtDT(x.created_at)}`}</div>
       <label class="opt" style="margin-top:8px"><input type="checkbox" id="emist"> <span><b>Entered by mistake</b><br><span class="sub">${onlyV ? 'Removes the manual verification' : 'Removes this entry'}${vf ? ' and its Manually verified mark' : ''}, and takes it out of learning completely. The pair goes back to ${onlyV ? 'not verified' : 'pending / Manual Check'}. No reason needed.</span></span></label>
-      <div id="efields">${onlyV ? '' : `<label class="f">Decision <span class="sub" style="font-weight:400">(now: <b>${esc(L(cur))}</b> - choose the correct one)</span><select id="ev">${V.map(v => `<option value="${esc(v)}" ${v === cur ? 'selected' : ''}>${esc(L(v))}</option>`).join('')}</select></label>`}
+      <div id="efields">${onlyV ? '' : `<label class="f">Decision <span class="sub" style="font-weight:400">(now: <b>${esc(L(cur))}</b> - choose the correct one)</span><select id="ev">${V.map(v => `<option value="${esc(v)}" ${v === (o.preset || cur) ? 'selected' : ''}>${esc(L(v))}</option>`).join('')}</select></label>`}
       <label class="f">${onlyV ? 'Manual reason' : 'Reason'} <textarea id="er" style="height:70px">${esc(x.no_reason ? '' : x.reason || '')}</textarea></label>
       ${linkRows('elinks', x.links || [])}${onlyV ? '' : mistakeSel('emt', x.mistake_type)}
       ${vf || onlyV ? `<label class="opt"><input type="checkbox" id="ever" checked> <span>Manually verified (Done)</span></label>` : ''}</div>
@@ -2397,7 +2438,7 @@ paintUndo();
 // ---------- resume review ----------
 function closeResults() {
   if ($('results').classList.contains('hidden')) return;
-  $('results').classList.add('hidden'); currentJob = null; focusU = null; selRows.clear(); filter = null;
+  $('results').classList.add('hidden'); currentJob = null; focusU = null; filter = null;   // the selection is kept for multi-file re-audit
   try { localStorage.removeItem('auditResume' + (cfg.suffix || '')); } catch (e) {}
   const f = document.getElementById('files') || document.querySelector('#jobs'); if (f) f.scrollIntoView({ behavior: 'smooth', block: 'start' });
 }
@@ -2504,6 +2545,52 @@ $('setbtn').onclick = async () => {
   await loadSettings(); await loadPresets(true); renderJobs();
 };
 // ---------- re-audit only the selected rows ----------
+// ---------- re-audit (pending / all / selected pairs, several files at once) ----------
+// Only the audit's own result is refreshed. Decisions, corrections, reasons, links, Manually verified marks and edit history are never touched.
+async function reauditDialog(scope0) {
+  const job = currentJob, pairs = current || [], decided = p => !!(corrOf(p) || decOf(p));
+  const nPend = pairs.filter(p => !p.provisional && !decided(p)).length, nAll = pairs.filter(p => !p.provisional).length, nSel = selTotal();
+  const r = await modal({ title: 'Re-audit', body: `<div class="rsel">
+      ${job ? `<label class="opt"><input type="radio" name="rasc" value="pending" ${scope0 !== 'all' && scope0 !== 'selected' ? 'checked' : ''}><span><b>Pending pairs only</b> - ${nPend} pair${nPend === 1 ? '' : 's'} of this file without a person's decision</span></label>
+      <label class="opt"><input type="radio" name="rasc" value="all" ${scope0 === 'all' ? 'checked' : ''}><span><b>All pairs</b> of this file (${nAll})</span></label>` : ''}
+      <label class="opt"><input type="radio" name="rasc" value="selected" ${scope0 === 'selected' || !job ? 'checked' : ''} ${nSel ? '' : 'disabled'}><span><b>Selected pairs</b> - ${nSel} pair${nSel === 1 ? '' : 's'}${nSel ? ': ' + esc([...SEL.entries()].filter(([, x]) => x.size).map(([id, x]) => `${x.size} in ${shortFile(SELNAME.get(id))}`).join(', ')) : ''}</span></label></div>
+      <label class="opt" style="margin-top:8px"><input type="checkbox" id="radec"> <span>Also re-audit pairs that already have a decision<br><span class="sub">Off by default. Even when ticked, the person's decision, reason, links, Manually verified mark and edit history stay exactly as they are; if the new audit suggests something else, a note "New audit suggests: …" is shown next to the decision.</span></span></label>
+      <div class="sub" style="margin-top:8px">The pairs are checked online again with the same audit rules. Pairing is not changed (Excel row order, 2 hotels per pair); a pair or file that fails the pair check is skipped. Learning never counts a re-audit result as a person's confirmation.</div><div class="msg bad merr"></div>`,
+    buttons: [{ label: 'Cancel', cls: 'ghost', value: null }, { label: 'Re-audit', validate: m => m.querySelector('input[name=rasc]:checked') ? '' : 'Choose which pairs.', value: m => ({ scope: m.querySelector('input[name=rasc]:checked').value, dec: m.querySelector('#radec').checked }) }] });
+  if (!r) return;
+  if (r.scope === 'all' && !await confirmBox('Re-audit all pairs of this file?', `All ${nAll} pairs of <b>${esc(job.file_name)}</b> will be checked online again${r.dec ? ', including pairs that already have a decision' : `; the ${nAll - nPend} pair${nAll - nPend === 1 ? '' : 's'} that already have a person's decision are skipped`}. No person's decision, reason, link, Manually verified mark or edit history is changed or removed.`, 'Re-audit all', 'Cancel')) return;
+  const by = new Map();
+  if (r.scope === 'selected') SEL.forEach((x, id) => { if (x.size) by.set(id, [...x]); });
+  else by.set(job.id, pairs.filter(p => r.scope === 'all' || !decided(p)).map(p => p.unitId));
+  await reauditUnits(by, r.dec);
+}
+async function reauditUnits(by, inclDecided) {
+  const who = ME ? (ME.name || ME.email) : myName(), batch = crypto.randomUUID(), res = [];
+  for (const [jid, ids0] of by) {
+    const job = jobsData.find(j => j.id === jid), name = job ? job.file_name : SELNAME.get(jid) || jid, row = { file: name, queued: 0, skippedDecided: 0, skippedBad: [], note: '' }; res.push(row);
+    if (!job) { row.note = 'file not found (removed?)'; continue; }
+    if (job.status !== 'done') { row.note = 'the audit of this file is still running - try again when it has finished'; continue; }
+    const pr = await fetchAll(() => sb.from(T('audit_pairs')).select('unit_id,verdict,provisional,rows:data->excelRows,legacy:data->legacy').eq('job_id', jid).order('unit_id'));
+    if (pr.some(x => x.legacy)) { row.note = 'audited with the old rules - re-audit the whole file from the Files list'; continue; }
+    const bad = pr.filter(x => Array.isArray(x.rows) && x.rows.length !== 2);
+    if (bad.length) { row.note = `${bad.length} pair(s) were built by the old grouping (not exactly 2 hotels) - upload the file again and choose "Audit all pairs again"`; row.skippedBad = bad.map(x => x.unit_id); continue; }
+    const [c, d] = await Promise.all([fetchAll(() => sb.from(T('corrections')).select('unit_id').eq('job_id', jid).is('removed_at', null).order('unit_id')), fetchAll(() => sb.from(T('pair_decisions')).select('unit_id').eq('job_id', jid).is('removed_at', null).is('hotel_key', null).order('unit_id'))]);
+    const dec = new Set([...c, ...d].map(x => unitNum(x.unit_id))), byU = new Map(pr.map(x => [x.unit_id, x]));
+    const ids = ids0.filter(u => { const x = byU.get(u); if (!x || x.provisional) return false; if (!inclDecided && dec.has(unitNum(u))) { row.skippedDecided++; return false; } return true; });
+    if (!ids.length) { row.note = row.note || 'nothing to re-audit'; continue; }
+    const flag = async v => { for (let i = 0; i < ids.length; i += 100) { const r = await sb.from(T('audit_pairs')).update({ provisional: v }).eq('job_id', jid).in('unit_id', ids.slice(i, i + 100)); if (r.error) return r.error; } return null; };
+    let err = await flag(true);
+    if (!err) { const u = await sb.from(T('audit_jobs')).update({ status: 'queued', env: ENV, progress_done: Math.max(0, pr.filter(x => !x.provisional).length - ids.length), attempt: 0, heartbeat_at: null, started_at: null, cancel_requested: false, est_minutes: estMinutes(ids.length), notes: `Re-audit of ${ids.length} pair(s) requested by ${who} on ${fmtDT(new Date())} IST` }).eq('id', jid).eq('status', 'done').select('id'); err = u.error || (u.data.length ? null : { message: 'the file is being audited right now' }); if (err) await flag(false); }
+    if (err) { row.note = 'could not start: ' + err.message; continue; }
+    row.queued = ids.length;
+    await logAct('Rows re-audit requested', ids.map(u => ({ job_id: jid, file_name: name, unit_id: u, details: { batch, previous: (byU.get(u) || {}).verdict, include_decided: inclDecided } })));
+    const st = SEL.get(jid); if (st) ids.forEach(u => st.delete(u));
+  }
+  await logAct('Re-audit requested', { details: { batch, include_decided: inclDecided, files: res } });
+  const tot = res.reduce((a, x) => a + x.queued, 0);
+  await modal({ title: tot ? `Re-audit started: ${tot} pair${tot === 1 ? '' : 's'}` : 'Nothing was re-audited', body: `<div class="tbl-wrap"><table><thead><tr><th>File</th><th class="num">Queued</th><th class="num">Skipped (has a decision)</th><th>Note</th></tr></thead><tbody>${res.map(x => `<tr><td>${esc(x.file)}</td><td class="num">${x.queued}</td><td class="num">${x.skippedDecided}</td><td>${esc(x.note)}${x.skippedBad.length ? `<div class="sub">${esc(x.skippedBad.slice(0, 20).join(', '))}${x.skippedBad.length > 20 ? ', …' : ''}</div>` : ''}</td></tr>`).join('')}</tbody></table></div><div class="sub" style="margin-top:8px">Progress shows on each file as usual. When it has finished, the file shows how many pairs changed their suggestion and how many stayed the same.</div>`, buttons: [{ label: 'OK', value: null }] });
+  await loadJobs(); if (currentJob) refreshResults();
+}
 async function reauditRows(list) {
   list = list.filter(p => !p.provisional); const job = currentJob; if (!list.length || !job) return;
   const name = await askName(`Re-audit ${list.length} row${list.length > 1 ? 's' : ''}?`, `Only ${esc(list.map(p => p.unitId).join(', '))} will be checked online again; all other rows keep their result. Your corrections are kept.`);
