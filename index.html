@@ -309,6 +309,7 @@
   .phrow td { padding-top: 0; } .phgrid { display: grid; grid-template-columns: 1fr 1fr; gap: 14px; padding: 12px; border: 1px solid var(--line); border-radius: 10px; }
   .phgrid .imgs { display: flex; gap: 8px; margin: 6px 0; flex-wrap: wrap; } .phgrid img { height: 130px; max-width: 220px; object-fit: cover; border-radius: 8px; border: 1px solid var(--line); background: var(--neutral-bg); }
   .phnone { font-size: 12.5px; color: var(--muted); margin: 6px 0; }
+  .phstrip { display: flex; flex-wrap: wrap; gap: 6px; padding: 0 10px 8px 42px; } .phstrip img { height: 72px; max-width: 140px; object-fit: cover; border-radius: 6px; border: 1px solid var(--line); display: block; }
   .rowbar { border: 1px solid var(--line); border-radius: 10px; margin-bottom: 10px; flex-wrap: wrap; }
   tr.sel td { background: var(--blue-50); }
   .toast { position: fixed; left: 50%; bottom: 26px; transform: translateX(-50%); background: #0f172a; color: #fff; border-radius: 10px; padding: 12px 16px; display: flex; gap: 14px; align-items: center; z-index: 60; box-shadow: 0 10px 30px rgba(0,0,0,.35); font-size: 13.5px; max-width: 92vw; }
@@ -492,7 +493,7 @@ body.mode-rej .uico:hover { border-color: #dc2626; color: #b91c1c; background: #
   #rtable > thead > tr { display: flex; align-items: center; } #rtable > thead th { display: none; }
   #rtable > thead th:first-child { display: flex; align-items: center; gap: 8px; width: auto !important; padding: 6px 12px; border: 0; }
   #rtable > thead th:first-child::after { content: 'Select all shown'; font-size: 12px; font-weight: 600; color: var(--muted); text-transform: none; letter-spacing: 0; }
-  #rtable tr.pglabel, #rtable tr.phrow, #rbody > tr { display: block; } #rtable tr.pglabel > td, #rtable tr.phrow > td, #rbody > tr > td { display: block; }
+  #rtable tr.pglabel, #rtable tr.phrow, #rbody > tr { display: block; } #rtable.hide-ph tr.phrow { display: none; } #rtable tr.pglabel > td, #rtable tr.phrow > td, #rbody > tr > td { display: block; }
   #rtable tr.prow { display: flex; flex-wrap: wrap; align-items: flex-start; }
   #rtable tr.prow > td { box-sizing: border-box; min-width: 0; border: 0; padding: 8px 10px; vertical-align: top; }
   #rtable td.c-chk { order: 0; flex: 0 0 32px; padding: 8px 2px 8px 10px !important; } #rtable td.c-pair { order: 1; flex: 0 0 118px; } #rtable td.names { order: 2; flex: 1 1 190px; }
@@ -1669,15 +1670,12 @@ function fillReviewers() {
   sel.innerHTML = '<option value="">All reviewers</option>' + names.map(n => `<option>${esc(n)}</option>`).join(''); if (names.includes(keep)) sel.value = keep;
 }
 $('rrev').onchange = () => render();
-function photoRow(p) {   // both hotels side by side, only for manual checks
+function photoRow(p) {   // only real photos, in a compact strip; nothing at all when no photo was captured
   if (p.verdict !== 'Needs Manual Check' || p.provisional) return '';
   const byM = new Map(); (p.props || []).forEach(x => { if (!byM.has(String(x.masterId))) byM.set(String(x.masterId), x); });
-  const cols = [...byM.entries()].slice(0, 2).map(([m, x]) => {
-    const ph = (p.photos || []).filter(f => String(f.forMaster) === m && /^https:\/\//.test(f.url)).slice(0, 3);
-    const pages = (p.listings || []).filter(l => [m, 'M' + m].includes(String(l.forMaster)) || l.forMaster === 'both').slice(0, 3);
-    return `<div><b>${esc(x.hotelName)}</b>${ph.length ? `<div class="imgs">${ph.map(f => `<a href="${esc(/^https?:/.test(f.pageUrl) ? f.pageUrl : f.url)}" target="_blank" rel="noopener"><img src="${esc(f.url)}" loading="lazy" referrerpolicy="no-referrer" alt="Photo of ${esc(x.hotelName)}"></a>`).join('')}</div>` : '<div class="phnone">No photo could be captured.</div>'}<div class="sub">Open photos: ${pages.map(l => `<a href="${esc(l.url)}" target="_blank" rel="noopener">${esc(l.site)}</a>`).concat(`<a href="https://www.google.com/search?q=${gq([x.hotelName, x.city || x.address].filter(Boolean).join(' '))}" target="_blank" rel="noopener">Google search</a>`).join(' · ')}</div></div>`;
-  });
-  return cols.length ? `<tr class="phrow"><td></td><td colspan="7"><div class="phgrid">${cols.join('')}</div></td></tr>` : '';
+  const imgs = [...byM.entries()].slice(0, 2).flatMap(([m, x]) => (p.photos || []).filter(f => String(f.forMaster) === m && /^https:\/\//.test(f.url)).slice(0, 3)
+    .map(f => `<a href="${esc(/^https?:/.test(f.pageUrl) ? f.pageUrl : f.url)}" target="_blank" rel="noopener" title="${esc(x.hotelName)}"><img src="${esc(f.url)}" loading="lazy" referrerpolicy="no-referrer" alt="Photo of ${esc(x.hotelName)}"></a>`));
+  return imgs.length ? `<tr class="phrow"><td colspan="8"><div class="phstrip">${imgs.join('')}</div></td></tr>` : '';
 }
 const gq = s => encodeURIComponent(s);
 const OTAS = ['Booking.com', 'Expedia', 'Hotels.com'];
@@ -1928,9 +1926,10 @@ function linksCell(p) {
   const isAka = l => (p.aka || []).some(a => a.url === l.url);
   const akL = (p.links || []).filter(isAka).filter(uniq).map(l => ({ url: l.url, site: l.site, tip: l.whatItShows || '' }));
   const exL = (p.links || []).filter(uniq).map(l => ({ url: l.url, site: l.site, tip: l.whatItShows || '' }));
-  if (!otaL.length && !akL.length && !exL.length) return '<span class="sub">—</span>';
+  const g0 = twoHotels(p)[0], gL = g0 ? [{ url: `https://www.google.com/search?q=${gq([g0.hotelName, g0.address].filter(Boolean).join(', '))}`, site: 'Google search', tip: 'Google search: ' + [g0.hotelName, g0.address].filter(Boolean).join(', ') }] : [];
+  if (!otaL.length && !akL.length && !exL.length && !gL.length) return '<span class="sub">—</span>';
   const grp = (h, l) => l.length ? `<div class="lkh">${h}</div><div class="lkc">${linkChips(l)}</div>` : '';
-  return `<div class="links">${grp('Booking.com / Expedia / Hotels.com', otaL)}${grp('Also / formerly known as', akL)}${grp('Extra proof', exL)}</div>`;
+  return `<div class="links">${grp('Booking.com / Expedia / Hotels.com', otaL)}${grp('Also / formerly known as', akL)}${grp('Extra proof', exL)}<div class="lkc" style="margin-top:4px">${linkChips(gL)}</div></div>`;
 }
 function reasonCell(p) {
   const c = corrOf(p);
@@ -2054,7 +2053,7 @@ function render() {
   document.querySelectorAll('[data-map]').forEach(b => b.onclick = () => showMap(pairs.find(p => p.unitId === b.dataset.map)));
   document.querySelectorAll('[data-case]').forEach(b => b.onclick = () => linkPairToCase(pairs.find(p => p.unitId === b.dataset.case)));
   document.querySelectorAll('#rtable tbody.pg').forEach(tb => tb.onclick = e => { if (!e.target.closest('button,a,input,select,textarea')) setFocus(tb.dataset.u, false); });
-  document.querySelectorAll('.phgrid img').forEach(i => i.onerror = () => { const a = i.closest('a'); a.outerHTML = '<span class="phnone">Photo could not be loaded.</span>'; });
+  document.querySelectorAll('.phstrip img').forEach(i => i.onerror = () => { const st = i.closest('.phstrip'), tr = i.closest('tr'); i.closest('a').remove(); if (st && !st.querySelector('img') && tr) tr.remove(); });
   const pick = rows.filter(p => !p.provisional);
   document.querySelectorAll('[data-rsel]').forEach(b => b.onchange = () => { b.checked ? selRows.add(b.dataset.rsel) : selRows.delete(b.dataset.rsel); b.closest('tr').classList.toggle('sel', b.checked); paintRowbar(pick); });
   $('rchkall').onchange = () => { pick.forEach(p => $('rchkall').checked ? selRows.add(p.unitId) : selRows.delete(p.unitId)); render(); };
