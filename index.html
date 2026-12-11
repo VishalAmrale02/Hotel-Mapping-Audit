@@ -413,6 +413,9 @@
   .setp section { display: grid; gap: 12px; align-content: start; } .setp section[hidden] { display: none; } .setp h3 { margin: 0; font-size: 16px; color: var(--ink); }
   .setm .simlist { max-height: 46vh; }
   @media (max-width: 720px) { .setw { grid-template-columns: minmax(0, 1fr); min-height: 0; } .setnav { flex-direction: row; overflow-x: auto; border-right: 0; border-bottom: 1px solid var(--line); padding: 0 0 8px; } .setnav button { white-space: nowrap; } .setnav button small { display: none; } }
+  .esconn { border: 1px solid var(--line); border-radius: 10px; padding: 10px 12px; display: grid; gap: 8px; } .esconn .acts { display: flex; gap: 8px; }
+  .esrow { display: flex; gap: 8px; align-items: center; margin-bottom: 6px; } .esrow [data-ey] { width: 72px; height: 34px; } .esrow [data-ep], .esrow [data-eu] { flex: 1; min-width: 0; height: 34px; } .esconn code { font-size: 12px; word-break: break-all; }
+  .errsh { margin-left: 6px; vertical-align: middle; height: 24px !important; min-height: 0; padding: 0 8px !important; font-size: 11.5px !important; }
   .simlist { max-height: 320px; overflow: auto; border: 1px solid var(--line); border-radius: 9px; padding: 6px 10px; } .simlist label { display: flex; gap: 8px; padding: 5px 0; border-bottom: 1px solid var(--line-2); font-size: 13px; }
   .archive { border-top: 1px solid var(--line-2); } .archive > .card-b { padding-top: 12px; }
   .dupq { display: flex; gap: 14px; flex-wrap: wrap; margin-top: 6px; } .dupq label { display: inline-flex; gap: 5px; align-items: center; font-weight: 600; }
@@ -1290,7 +1293,7 @@ function jobRow(j) {
   const canView = j.status === 'done' || j.status === 'processing' || j.status === 'cancelled' || j.status === 'failed';
   return `<tr>
     <td><input type="checkbox" class="rowchk" data-sel="${j.id}" ${selected.has(j.id) ? 'checked' : ''} aria-label="Select ${esc(j.file_name)}"></td>
-    <td><div class="file"><div class="x ${esc(ext)}">${esc(ext.toUpperCase())}</div><div><a href="#" data-dl="${esc(j.storage_path)}" title="Download the original file">${esc(j.file_name)}</a>${j.env !== 'live' ? ' <span class="count p-warn">test</span>' : ''}<div class="sub"><b>${countsLine(j)}</b></div>${j.notes && j.status !== 'failed' ? `<div class="sub">${esc(j.notes)}</div>` : ''}</div></div></td>
+    <td><div class="file"><div class="x ${esc(ext)}">${esc(ext.toUpperCase())}</div><div><a href="#" data-dl="${esc(j.storage_path)}" title="Download the original file">${esc(j.file_name)}</a>${j.status === 'done' && (!MYEFF || MYEFF.download) ? `<button type="button" class="ghost errsh" data-errsh="${j.id}" title="Add this file's Error pairs to the error sheet of its year on OneDrive">Update errors</button>` : ''}${j.env !== 'live' ? ' <span class="count p-warn">test</span>' : ''}<div class="sub"><b>${countsLine(j)}</b></div>${j.notes && j.status !== 'failed' ? `<div class="sub">${esc(j.notes)}</div>` : ''}</div></div></td>
     <td>${typeBadge(j.file_type)}</td>
     <td class="nowrap">${fmtDate(up)}<div class="sub">${fmtTime(up)} IST</div></td>
     <td>${(n => n.length ? n.map(x => `<div class="mrname">${esc(x)}</div>`).join('') : '<span class="sub">Not reviewed yet</span>')(manualReviewers(j))}${manStatus(j)}</td>
@@ -1450,6 +1453,7 @@ function renderJobs() {
   $('removedList').innerHTML = removed.map(j => `<div style="display:flex;gap:10px;align-items:center;padding:6px 0;border-bottom:1px solid var(--line-2)"><span style="flex:1"><b>${esc(j.file_name)}</b> <span class="sub">removed ${fmtDate(ts(j.removed_at))} ${fmtTime(ts(j.removed_at))}${j.removed_by ? ' by ' + esc(j.removed_by) : ''} · restorable until ${fmtDate(new Date(+ts(j.removed_at) + 864e5))} ${fmtTime(new Date(+ts(j.removed_at) + 864e5))}</span></span><button class="sm ghost" data-restore="${j.id}">Restore</button></div>`).join('');
   document.querySelectorAll('[data-dl]').forEach(a => a.onclick = async e => { e.preventDefault(); location.href = await signedUrl(a.dataset.dl); });
   document.querySelectorAll('[data-view]').forEach(b => b.onclick = () => viewJob(jobsData.find(j => j.id === b.dataset.view)));
+  document.querySelectorAll('[data-errsh]').forEach(b => b.onclick = () => updateErrors(jobsData.find(j => j.id === b.dataset.errsh)));
   wireMstat($('jobs'));
   document.querySelectorAll('[data-sel]').forEach(c => c.onchange = () => { c.checked ? selected.add(c.dataset.sel) : selected.delete(c.dataset.sel); renderActbar(); });
   $('chkall').checked = list.length > 0 && list.every(j => selected.has(j.id));
@@ -2476,6 +2480,14 @@ function paintErrType(pairs) {
 let errTimer = null; $('errq').addEventListener('input', () => { clearTimeout(errTimer); errTimer = setTimeout(() => render(), 250); });
 document.addEventListener('keydown', e => { if (e.key === 'Escape' && !$('modalRoot').innerHTML && !/^(input|select|textarea)$/i.test(e.target.tagName)) closeResults(); });
 function saveResume() { if (!currentJob) return; try { localStorage.setItem('auditResume' + (cfg.suffix || ''), JSON.stringify({ job: currentJob.id, filter, unit: focusU })); } catch (e) {} }
+async function openPairFromUrl() {
+  let u; try { u = new URL(location.href); } catch (e) { return false; }
+  const jid = u.searchParams.get('job'), pid = u.searchParams.get('pair'); if (!jid) return false;
+  u.searchParams.delete('job'); u.searchParams.delete('pair'); try { history.replaceState(history.state, '', u.href); } catch (e) {}
+  const j = jobsData.find(x => x.id === jid && !x.removed_at); if (!j) { toast('That file is not in the files list (removed, or not in your sections).'); return true; }
+  if (!inMode(j)) setMode(modeOf(j));
+  focusU = pid || null; await viewJob(j); if (pid) setFocus(pid, true, true); return true;
+}
 async function resumeReview() {
   let r = null; try { r = JSON.parse(localStorage.getItem('auditResume' + (cfg.suffix || '')) || 'null'); } catch (e) {}
   if (!r || currentJob) return; const j = jobsData.find(x => x.id === r.job && !x.removed_at); if (!j) return;
@@ -2521,29 +2533,126 @@ $('helpbtn').onclick = showHelp;
 const isAdmin = () => !!(ME && ME.admin);
 $('setbtn').onclick = async () => {
   const pr = await loadPresets(true), on = pr.filter(x => x.active !== false).length;
-  const SECS = [['gen', 'General', `Archive after ${esc(SETTINGS.archive_days ?? 30)} days`], ['pr', 'Preset reasons', `${on} shown of ${pr.length}`], ['notif', 'Notifications', 'Teams / Slack']];
+  const SECS = [['gen', 'General', `Archive after ${esc(SETTINGS.archive_days ?? 30)} days`], ['pr', 'Preset reasons', `${on} shown of ${pr.length}`], ['es', 'Error sheets', esSheets().length ? esSheets().map(x => x.year).join(', ') : 'Not set up'], ['notif', 'Notifications', 'Teams / Slack']];
+  const esRow = (y, pa, u) => `<div class="esrow"><input type="text" inputmode="numeric" data-ey value="${esc(y)}" placeholder="Year" aria-label="Year"><input type="text" data-ep value="${esc(pa)}" placeholder="Path in your OneDrive, e.g. /Error sheets/Errors ${esc(y || 2026)}.xlsx" aria-label="Path of the file in OneDrive"><input type="text" data-eu value="${esc(u)}" placeholder="Link to open it (optional)" aria-label="OneDrive link to open the file"><button type="button" class="sm ghost" data-ex>Remove</button></div>`;
   const ask = modal({ title: 'Settings (admin)', body: `<div class="setw"><nav class="setnav" aria-label="Settings sections">${SECS.map(([k, l, d], i) => `<button type="button" data-sp="${k}" aria-current="${i ? 'false' : 'true'}"><b>${l}</b><small>${d}</small></button>`).join('')}</nav>
     <div class="setp">
       <section data-spp="gen"><h3>General</h3><label class="f">Move files to the Archive after (days) <input type="text" inputmode="numeric" id="sday" value="${esc(SETTINGS.archive_days ?? 30)}"></label><div class="sub">Archived files still count in Reports.</div></section>
       <section data-spp="pr" hidden><h3>Preset reasons</h3><div class="sub">The reasons offered when a decision is marked wrong or changed. Untick to hide; order = number.</div>
         <div class="simlist">${pr.map((x, i) => `<label style="align-items:center"><input type="checkbox" data-pa="${i}" ${x.active !== false ? 'checked' : ''}><input type="text" data-pl="${i}" value="${esc(x.label)}" style="flex:1;height:32px"><input type="text" data-ps="${i}" value="${esc(x.sort ?? i + 1)}" style="width:56px;height:32px"></label>`).join('')}</div>
         <label class="f">Add a preset reason <input type="text" id="snew" placeholder="e.g. Different floor / tower"></label></section>
+      <section data-spp="es" hidden><h3>Error sheets</h3><div class="sub">One Excel file on OneDrive per year. <b>Update errors</b> (next to a file name in Files &amp; audit status) adds the file's Error pairs to the file of its year, in a tab per task and month, for example "Add New Dec-2026". Rows already in the tab are skipped; nothing in the sheet is deleted or changed.</div>
+        <div class="sub">Per year: the file's <b>path in the OneDrive of the flow's owner</b> (used by the automatic flow) and, optionally, a link that opens it.</div>
+        <div id="eslist">${(esSheets().length ? esSheets() : [{ year: new Date().getFullYear(), path: '', url: '' }]).map(x => esRow(x.year, x.path || '', x.url || '')).join('')}</div>
+        <div><button type="button" class="sm ghost" id="esadd">+ Add a year</button></div>
+        <h3 style="font-size:14px;margin-top:6px">Automatic flow</h3><div class="sub"><b>Update errors</b> puts the rows in a queue. A Power Automate flow checks the queue every 30 minutes and runs the Excel script "Add error rows" in the file, so nobody signs in to Microsoft from the portal.</div>
+        <div id="esconn" class="esconn"><span class="sub">Checking…</span></div></section>
       <section data-spp="notif" hidden><h3>Notifications</h3><div class="sub">Weekly summary to Teams / Slack: <b>Not connected</b> (coming later).</div></section>
     </div></div><div class="msg bad merr"></div>`,
-    buttons: [{ label: 'Cancel', cls: 'ghost', value: null }, { label: 'Save', validate: m => { const ok = /^\d{1,4}$/.test(m.querySelector('#sday').value.trim()) && +m.querySelector('#sday').value > 0; if (!ok) setSec('gen'); return ok ? '' : 'Days must be a whole number above 0.'; },
-      value: m => ({ days: +m.querySelector('#sday').value.trim(), rows: pr.map((x, i) => ({ id: x.id, label: m.querySelector(`[data-pl="${i}"]`).value.trim() || x.label, active: m.querySelector(`[data-pa="${i}"]`).checked, sort: +m.querySelector(`[data-ps="${i}"]`).value || 0 })), add: m.querySelector('#snew').value.trim() }) }] });
+    buttons: [{ label: 'Cancel', cls: 'ghost', value: null }, { label: 'Save', validate: m => { const ok = /^\d{1,4}$/.test(m.querySelector('#sday').value.trim()) && +m.querySelector('#sday').value > 0; if (!ok) { setSec('gen'); return 'Days must be a whole number above 0.'; } const e = esCheck(m); if (e) setSec('es'); return e; },
+      value: m => ({ days: +m.querySelector('#sday').value.trim(), rows: pr.map((x, i) => ({ id: x.id, label: m.querySelector(`[data-pl="${i}"]`).value.trim() || x.label, active: m.querySelector(`[data-pa="${i}"]`).checked, sort: +m.querySelector(`[data-ps="${i}"]`).value || 0 })), add: m.querySelector('#snew').value.trim(), sheets: esRead(m) }) }] });
   const box = document.querySelector('.modal'); box.classList.add('wide', 'setm');
   const setSec = k => { box.querySelectorAll('[data-sp]').forEach(b => b.setAttribute('aria-current', b.dataset.sp === k ? 'true' : 'false')); box.querySelectorAll('[data-spp]').forEach(x => x.hidden = x.dataset.spp !== k); };
   box.querySelectorAll('[data-sp]').forEach(b => b.onclick = () => setSec(b.dataset.sp));
+  const esWire = () => box.querySelectorAll('[data-ex]').forEach(b => b.onclick = () => b.closest('.esrow').remove());
+  paintEsConn(box.querySelector('#esconn'));
+  box.querySelector('#esadd').onclick = () => { const ys = [...box.querySelectorAll('[data-ey]')].map(i => +i.value).filter(Boolean); box.querySelector('#eslist').insertAdjacentHTML('beforeend', esRow(ys.length ? Math.max(...ys) + 1 : new Date().getFullYear(), '', '')); esWire(); }; esWire();
   const r = await ask;
   if (!r) return;
   const who = myName() || 'admin';
   const a = await sb.from(T('portal_settings')).upsert({ key: 'archive_days', value: r.days, updated_by: who, updated_at: new Date().toISOString() });
   for (const x of r.rows) { const o = pr.find(y => y.id === x.id); if (o.label !== x.label || (o.active !== false) !== x.active || (o.sort ?? 0) !== x.sort) await sb.from(T('reason_presets')).update({ label: x.label, active: x.active, sort: x.sort, updated_by: who, updated_at: new Date().toISOString() }).eq('id', x.id); }
+  if (JSON.stringify(r.sheets) !== JSON.stringify(esSheets())) { const e2 = (await sb.from(T('portal_settings')).upsert({ key: 'error_sheets', value: JSON.stringify(r.sheets), updated_by: who, updated_at: new Date().toISOString() })).error; if (e2) alert('Could not save the error sheets: ' + e2.message); }
   if (r.add) await sb.from(T('reason_presets')).insert({ label: r.add, sort: Math.max(0, ...r.rows.map(x => x.sort)) + 1, created_by: who });
   if (a.error) alert('Could not save: ' + a.error.message); else { await logAct('Settings changed', { details: { archive_days: r.days, preset_added: r.add || null } }); toast('Settings saved.'); }
   await loadSettings(); await loadPresets(true); renderJobs();
 };
+// ---------- error sheets: add a file's Error pairs to the year's Excel file on OneDrive ----------
+// Columns of the error sheet. Comment, Status and Links are left empty for the reviewer; Reviewer Link opens the pair in the portal; the rest comes from the audit file.
+const ES_COLS = ['UserName', 'CreatedOn', 'ModifiedOn', 'UnicaId', 'SupplierName', 'SupplierHotelId', 'HotelName', 'Line1', 'Line2', 'CityName', 'StateName', 'StateCode', 'ZipCode', 'CountryCode', 'CountryName', 'StarRating', 'Lat', 'Long', 'Phones', 'Fax', 'Email', 'Website', 'NumberOfRooms', 'CheckInEndTime', 'CheckInBeginTime', 'CheckOutTime', 'PropertyType', 'MasterPropertyType', 'MasterChainName', 'GooglePlusCode'];
+const ES_HEAD = ['Comment', 'Status', 'Links', 'Reviewer Link', ...ES_COLS];
+const MONTHS = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
+const jsonSet = v => { if (typeof v !== 'string') return v; try { return JSON.parse(v); } catch (e) { return null; } };
+const esSheets = () => (jsonSet(SETTINGS.error_sheets) || []).filter(x => x && x.year && (x.path || x.url)).sort((a, b) => a.year - b.year);
+const esPath = v => { v = String(v || '').trim().replace(/\\/g, '/').replace(/\/{2,}/g, '/'); return v && !v.startsWith('/') ? '/' + v : v; };
+const esWhen = j => { const d = j.report_date || ymd(j.created_at); return { y: d.slice(0, 4), tab: `${taskName(j.file_type)} ${MONTHS[+d.slice(5, 7) - 1]}-${d.slice(0, 4)}` }; };
+const pairLink = (j, u) => `${location.origin}/?page=files&job=${encodeURIComponent(j.id)}&pair=${encodeURIComponent(u)}`;
+function esRead(m) { return [...m.querySelectorAll('.esrow')].map(r => ({ year: +r.querySelector('[data-ey]').value.trim(), path: esPath(r.querySelector('[data-ep]').value), url: r.querySelector('[data-eu]').value.trim() })).filter(x => x.year || x.path || x.url); }
+function esCheck(m) {
+  const l = esRead(m), ys = new Set();
+  for (const x of l) {
+    if (!/^20\d\d$/.test(String(x.year))) return 'Error sheets: each row needs a year like 2026.';
+    if (!/^\/[^<>:"|?*]+\.xlsx$/i.test(x.path)) return `Error sheets: the ${x.year} path must be the Excel file's place in OneDrive, like /Error sheets/Errors ${x.year}.xlsx.`;
+    if (x.url && !/^https:\/\/([\w-]+\.)*(sharepoint\.com|onedrive\.live\.com|1drv\.ms)\//i.test(x.url)) return `Error sheets: the ${x.year} link must be a OneDrive / SharePoint link (https://…sharepoint.com/… or 1drv.ms/…), or left empty.`;
+    if (ys.has(x.year)) return `Error sheets: ${x.year} is listed twice.`; ys.add(x.year);
+  }
+  return '';
+}
+// rows of the error sheet for the chosen pairs, in file order
+async function esRows(job, pairs, withMan) {
+  const errV = MODES[modeOf(job)].verdicts.find(v => v === 'Error' || v === 'Different');
+  const take = pairs.filter(p => !p.provisional).filter(p => { const v = finalVerdict(p); return v === errV || (withMan && v === 'Needs Manual Check'); });
+  if (!take.length) return { take, rows: [] };
+  const { data, error } = await sb.storage.from(BUCKET).download(job.storage_path); if (error) throw error;
+  const wb = XLSX.read(await data.arrayBuffer(), { type: 'array' });
+  const aoa = XLSX.utils.sheet_to_json(wb.Sheets[wb.SheetNames[0]], { header: 1, defval: '', blankrows: true, raw: false });
+  const H = (aoa[0] || []).map(h => String(h).trim().toLowerCase()), rows = [];
+  take.map(p => ({ p, r: (p.excelRows || []).slice().sort((a, b) => a - b) })).sort((a, b) => (a.r[0] || 0) - (b.r[0] || 0)).forEach(({ p, r }) => r.forEach(n => {
+    const src = aoa[n - 1] || [], o = { comment: '', status: '', links: '', 'reviewer link': pairLink(job, p.unitId) };   // excelRows are Excel row numbers (row 1 = headings)
+    ES_COLS.forEach(c => { const i = H.indexOf(c.toLowerCase()); o[c.toLowerCase()] = i < 0 ? '' : src[i] ?? ''; });
+    rows.push(o);
+  }));
+  return { take, rows };
+}
+// The queue (Supabase function in the Audit Files project). A Power Automate flow reads its feed and runs the Excel script "Add error rows".
+const ES_API = cfg.errorSheetApi || 'https://nwnsvymiipbbevyhikrb.supabase.co/functions/v1/error-sheet-writer';
+async function esApi(path, body) {
+  const r = await fetch(ES_API + path, { method: body ? 'POST' : 'GET', headers: { 'x-portal-token': TOKEN() || '', ...(body ? { 'content-type': 'application/json' } : {}) }, body: body ? JSON.stringify(body) : undefined });
+  const d = await r.json().catch(() => ({})); if (!r.ok) throw new Error(d.error || `The error-sheet queue answered ${r.status}`); return d;
+}
+async function esStatus() { try { return await esApi('/status'); } catch (e) { return { error: e.message || String(e) }; } }
+const esAgo = t => { if (!t) return ''; const m = Math.round((Date.now() - new Date(t)) / 60000); return m < 1 ? 'just now' : m < 60 ? `${m} min ago` : m < 1440 ? `${Math.round(m / 60)} h ago` : `${Math.round(m / 1440)} days ago`; };
+const esFlowOk = st => !!(st && st.feed_last_read_at && Date.now() - new Date(st.feed_last_read_at) < 90 * 60000);
+async function paintEsConn(el) {
+  if (!el) return; const st = await esStatus();
+  if (st.error) { el.innerHTML = `<span class="sub" style="color:var(--err)">Could not reach the error-sheet queue: ${esc(st.error)}</span>`; return; }
+  const seen = st.feed_last_read_at ? `${esFlowOk(st) ? '<b style="color:var(--ok)">Running</b>' : '<b style="color:var(--warn)">Not seen lately</b>'} · the flow last checked the queue ${esAgo(st.feed_last_read_at)} (${fmtDT(st.feed_last_read_at)} IST)` : '<b style="color:var(--warn)">Not set up yet</b> · no flow has read the queue';
+  const last = st.last_queued ? `<div class="sub">Last queued: ${esc(st.last_queued.row_count)} rows for "${esc(st.last_queued.tab)}" by ${esc(prettyWho(st.last_queued.queued_by || ''))}, ${fmtDT(st.last_queued.created_at)} IST</div>` : '';
+  el.innerHTML = `<div>${seen}</div>${last}${st.feed_url ? `<div class="sub">Feed address for the flow's RSS trigger (keep it private; it gives the queued rows):</div><code>${esc(st.feed_url)}</code><div class="acts"><button type="button" class="sm ghost" data-escp="1">Copy feed address</button></div>` : ''}`;
+  const c = el.querySelector('[data-escp]'); if (c) c.onclick = async () => { await navigator.clipboard.writeText(st.feed_url); toast('Feed address copied'); };
+}
+async function updateErrors(j) {
+  if (!j || j.status !== 'done') return;
+  if (!currentJob || currentJob.id !== j.id) { if (!inMode(j)) setMode(modeOf(j)); await viewJob(j); }
+  if (!current || !currentJob || currentJob.id !== j.id) return;
+  const w = esWhen(j), sh = esSheets().find(x => String(x.year) === w.y), st = sh && sh.path ? await esStatus() : {}, app = !!(sh && sh.path && !st.error), errV = MODES[modeOf(j)].verdicts.find(v => v === 'Error' || v === 'Different');
+  const fin = current.filter(p => !p.provisional), nE = fin.filter(p => finalVerdict(p) === errV).length, nM = fin.filter(p => finalVerdict(p) === 'Needs Manual Check').length;
+  const can = app, link = sh && (sh.url || '');
+  const r = await modal({ title: 'Update errors in the error sheet', body: `<div class="profgrid"><span>File</span><b>${esc(j.file_name)}</b><span>Error sheet</span><span>${sh ? `${esc(w.y)} · ${esc(sh.path || '')}${link ? ` · <a href="${esc(link)}" target="_blank" rel="noopener">open</a>` : ''}` : `<b style="color:var(--err)">No error sheet for ${esc(w.y)}</b>`}</span><span>Tab</span><b>${esc(w.tab)}</b><span>Error pairs</span><b>${nE}</b></div>
+    <label class="sub" style="display:flex;gap:8px;align-items:center"><input type="checkbox" id="esman"> Also add Manual Check pairs (${nM})</label>
+    <div class="sub">Each pair adds one row per hotel. ${app ? 'The rows go into a queue; the automatic flow adds them to the sheet within about 30 minutes, and you don\'t sign in to Microsoft.' : ''} Comment, Status and Links stay empty for the reviewer; Reviewer Link opens the pair in the portal. A row already in the tab (same UnicaId, SupplierName and SupplierHotelId) is skipped; nothing is deleted or changed.</div>
+    ${!sh ? `<div class="msg bad">An admin can add the ${esc(w.y)} file in Settings → Error sheets.</div>` : ''}${sh && !app ? `<div class="msg">${st.error ? 'The error-sheet queue could not be reached' : `The ${esc(w.y)} file has no OneDrive path yet (Settings → Error sheets)`}, so the rows cannot be added automatically now. Use <b>Copy rows</b> and paste them under the last row of the tab.</div>` : ''}${app && !esFlowOk(st) ? `<div class="msg">The automatic flow ${st.feed_last_read_at ? `last checked the queue ${esAgo(st.feed_last_read_at)}` : 'has not read the queue yet'}, so the rows may wait until it runs again.</div>` : ''}<div class="msg bad merr"></div>`,
+    buttons: [{ label: 'Cancel', cls: 'ghost', value: null }, { label: 'Copy rows', cls: can ? 'ghost' : '', value: m => ({ act: 'copy', man: m.querySelector('#esman').checked }) }, ...(can ? [{ label: 'Update sheet', value: m => ({ act: 'write', man: m.querySelector('#esman').checked }) }] : [])] });
+  if (!r) return;
+  const root = $('modalRoot'), step = t => { root.innerHTML = `<div class="modal-bg"><div class="modal" role="dialog" aria-modal="true"><div class="mh">Update errors</div><div class="mb"><div class="sub">${esc(t)}</div></div></div></div>`; };
+  try {
+    step('Reading the audit file…');
+    const { take, rows } = await esRows(j, current, r.man);
+    if (!rows.length) { root.innerHTML = ''; toast(r.man ? 'No Error or Manual Check pairs in this file.' : 'No Error pairs in this file.'); return; }
+    if (r.act === 'copy') {
+      const tsv = [ES_HEAD, ...rows.map(o => ES_HEAD.map(h => String(o[h.toLowerCase()] ?? '').replace(/[\t\r\n]+/g, ' ')))].map(l => l.join('\t')).join('\n');
+      await navigator.clipboard.writeText(tsv); root.innerHTML = '';
+      await logAct('Error rows copied', { job_id: j.id, file_name: j.file_name, details: { tab: w.tab, rows: rows.length, pairs: take.length, manual: r.man } });
+      await modal({ title: 'Rows copied', body: `<p>${rows.length} row${rows.length > 1 ? 's' : ''} (${take.length} pair${take.length > 1 ? 's' : ''}) ${rows.length > 1 ? 'are' : 'is'} copied, with the heading row first. In the ${esc(w.y)} error sheet, open the tab <b>${esc(w.tab)}</b> and paste. If the tab already has headings, paste below the last row and delete the pasted heading row.</p>${link ? `<p><a href="${esc(link)}" target="_blank" rel="noopener">Open the ${esc(w.y)} error sheet</a></p>` : ''}`, buttons: [{ label: 'Close', value: null }] });
+      return;
+    }
+    step(`Queuing ${rows.length} rows for "${w.tab}"…`);
+    const res = await esApi('/queue', { year: +w.y, path: sh.path, tab: w.tab, file_name: j.file_name, job_id: j.id, head: ES_HEAD, rows: rows.map(o => ES_HEAD.map(h => String(o[h.toLowerCase()] ?? ''))) }); root.innerHTML = '';
+    await logAct('Errors queued for error sheet', { job_id: j.id, file_name: j.file_name, details: { year: w.y, tab: w.tab, rows: rows.length, pairs: take.length, manual: r.man, queue_id: res.id } });
+    const ok = esFlowOk({ feed_last_read_at: res.feed_last_read_at });
+    await modal({ title: 'Rows sent to the error sheet', body: `<p><b>${rows.length}</b> row${rows.length > 1 ? 's' : ''} (${take.length} pair${take.length > 1 ? 's' : ''}) ${rows.length > 1 ? 'are' : 'is'} queued for the tab <b>${esc(w.tab)}</b> of the ${esc(w.y)} error sheet. ${ok ? 'The automatic flow adds them within about 30 minutes.' : `The automatic flow ${res.feed_last_read_at ? `last checked ${esAgo(res.feed_last_read_at)}` : 'has not run yet'}, so they are added when it next runs.`} Rows already in the tab are skipped; nothing in the sheet is deleted or changed.</p>${link ? `<p><a href="${esc(link)}" target="_blank" rel="noopener">Open the error sheet</a></p>` : ''}`, buttons: [{ label: 'Close', value: null }] });
+  } catch (e) { root.innerHTML = ''; alert('Could not update the error sheet: ' + (e.message || e)); }
+}
 // ---------- re-audit only the selected rows ----------
 // ---------- re-audit (pending / all / selected pairs, several files at once) ----------
 // Only the audit's own result is refreshed. Decisions, corrections, reasons, links, Manually verified marks and edit history are never touched.
@@ -3041,7 +3150,7 @@ function paintUser() {
 function start() {
   if (!ME && !openEntry()) { showLogin('Please sign in to use the portal.'); return; }
   $('login').classList.add('hidden'); paintUser();
-  if (!started) { started = true; paintNotify(); loadSettings().then(() => loadJobs()).then(resumeReview); } else loadJobs();
+  if (!started) { started = true; paintNotify(); loadSettings().then(() => loadJobs()).then(async () => { if (!await openPairFromUrl()) await resumeReview(); }); } else loadJobs();
 }
 function watchSession() {
   clearInterval(meTimer);
