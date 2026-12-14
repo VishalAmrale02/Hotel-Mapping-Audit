@@ -1875,7 +1875,7 @@ const badLink = (root, id) => [...root.querySelectorAll(`#${id} input`)].map(i =
 const readLinks = (root, id) => [...new Set([...root.querySelectorAll(`#${id} input`)].map(i => i.value.trim()).filter(Boolean))].slice(0, 30).map(url => ({ url, site: siteOfUrl(url) }));
 const rowsTxt = r => { r = (r || []).map(Number).sort((a, b) => a - b); return !r.length ? '' : r.length === 2 && r[1] === r[0] + 1 ? `Rows ${r[0]}-${r[1]}` : `Excel rows ${r.join(', ')}`; };   // Excel row numbers of the pair (header row not counted)
 const pairBad = p => !p.provisional && Array.isArray(p.excelRows) && p.excelRows.length > 0 && p.excelRows.length !== 2;
-const BUILD = '2026-12-14-compare-demo-3';
+const BUILD = '2026-12-14-compare-demo-4';
 async function checkBuild() { try { const h = await fetch(location.pathname + '?v=' + Date.now(), { cache: 'no-store' }).then(r => r.text()); const m = h.match(/const BUILD = '([^']+)'/); if (m && m[1] !== BUILD && !document.getElementById('newver')) document.body.insertAdjacentHTML('afterbegin', `<div id="newver" style="position:fixed;top:8px;left:50%;transform:translateX(-50%);z-index:9999;background:#1d4ed8;color:#fff;padding:8px 14px;border-radius:10px;font-size:13px;box-shadow:0 6px 18px rgba(0,0,0,.2)">A newer version of the portal is available. <button type="button" onclick="location.reload()" style="margin-left:8px;background:#fff;color:#1d4ed8;border:0;border-radius:7px;padding:3px 10px;font-weight:700;cursor:pointer">Reload</button></div>`); } catch (e) {} }
 setTimeout(checkBuild, 15000); setInterval(checkBuild, 10 * 60 * 1000);
 const unitNum = u => String(parseInt(String(u || '').replace(/\D/g, ''), 10));
@@ -3413,6 +3413,8 @@ const CMP_VAR = { penzion: 'pension', pensione: 'pension', pensao: 'pension', pe
   hostel: 'hostel', ostello: 'hostel', albergue: 'hostel', guesthouse: 'guest house', gasthaus: 'guest house', pousada: 'pousada' };
 const cmpWords = s => String(s || '').toLowerCase().normalize('NFKD').replace(/[̀-ͯ]/g, '').replace(/[^a-z0-9]+/g, ' ').trim();
 const cmpCanon = n => cmpWords(n).split(' ').map(t => CMP_VAR[t] || t).join(' ');
+const CMP_TYPEW = new Set(['pension', 'hotel', 'hostel', 'guest', 'house', 'guest house', 'apartment', 'apartments', 'villa', 'residence', 'inn', 'motel', 'resort', 'b', 'bb', 'lodge', 'pousada']);
+const cmpCore = n => cmpCanon(n).split(' ').filter(t => t && !CMP_TYPEW.has(t)).join(' ');   // name without type words (Pension, Hotel ...)
 function cmpAddr(h, bno) {   // the parts of an entered address, for the side-by-side view
   const st = cmpWords(h.Line1 || '').split(' ').filter(t => t && !/\d/.test(t)).join(' ');
   return { street: st, num: String(bno || ((h.Line1 || '').match(/\b\d+[a-z]?\b/i) || [''])[0]).toLowerCase(), zip: cmpDigits(h.ZipCode), city: cmpFold(h.CityName) };
@@ -3494,7 +3496,7 @@ async function cmpLookup(h, signal) {
         const cityOk = !!h.CityName && [ad.city, ad.town, ad.village, ad.municipality, ad.suburb, ad.hamlet].some(c => c && cmpFold(c) === cmpFold(h.CityName));
         const zipOk = !!(h.ZipCode && ad.postcode) && cmpDigits(ad.postcode) === cmpDigits(h.ZipCode);
         const iso = CMP_ISO.get(h.CountryName || ''), ctryOk = !h.CountryName || (iso && ad.country_code ? iso === String(ad.country_code).toUpperCase() : !ad.country || cmpFold(ad.country) === cmpFold(h.CountryName));
-        const nameOk = cmpCanon(nm) === cmpCanon(h.HotelName) || (rel.relation !== 'differ' && rel.sim >= .85);
+        const nameOk = cmpCanon(nm) === cmpCanon(h.HotelName) || (cmpCore(nm).length >= 3 && cmpCore(nm) === cmpCore(h.HotelName)) || (rel.relation !== 'differ' && rel.sim >= .85);
         return { x, nm, rel, ok: nameOk && (cityOk || zipOk) && ctryOk, score: rel.sim + (CMP_KIND.test(x.type) ? .15 : 0) }; })
       .filter(o => o.ok).sort((a, b) => b.score - a.score);
     if (sc.length) { best = sc[0]; break; }
