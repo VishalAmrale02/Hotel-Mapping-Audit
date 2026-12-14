@@ -174,6 +174,8 @@
   .pst { font-size: 11px; padding: 1px 7px; border-radius: 999px; font-weight: 600; } .pst.auto { background: #dcfce7; color: #166534; } .pst.manual { background: #ffedd5; color: #9a3412; } .pst.disabled { background: #f2f4f7; color: #475467; }
   .mapdif { color: #b42318; } .tag-map { background: #fef3f2; color: #b42318; border: 1px solid #fecdca; }
   .hno { display: inline-grid; place-items: center; min-width: 18px; height: 18px; padding: 0 4px; margin-right: 5px; border-radius: 999px; background: #e0e7ff; color: #3730a3; font-size: 11px; font-weight: 700; vertical-align: 1px; }
+  .tag-g3 { background: #eef4ff; color: #3538cd; border: 1px solid #c7d7fe; }
+  .dlopt .opt { display: flex; gap: 8px; align-items: flex-start; margin: 4px 0; } .dlfiles { max-height: 220px; overflow: auto; border: 1px solid var(--line, #e4e7ec); border-radius: 8px; padding: 6px 8px; margin-top: 4px; }
   .selhelp { display: flex; gap: 12px; align-items: center; flex-wrap: wrap; font-size: 12.5px; margin: 4px 0 8px; }
   .ranote { margin-top: 6px; font-size: 12px; padding: 5px 8px; border-radius: 8px; background: #fffaeb; border: 1px solid #fedf89; color: #93370d; } .ranote .sm { height: 24px; padding: 0 8px; font-size: 11.5px; margin-left: 4px; }
   .rerun { display: inline-flex; } #rreaudit { margin-left: 4px; }
@@ -458,7 +460,44 @@ body.mode-rej .uico:hover { border-color: #dc2626; color: #b91c1c; background: #
   /* Three pages: Upload file / Files & audit status / Reports & audit log - one shown at a time */
   body[data-page="upload"] main > [data-page]:not([data-page="upload"]),
   body[data-page="files"] main > [data-page]:not([data-page="files"]),
-  body[data-page="reports"] main > [data-page]:not([data-page="reports"]) { display: none !important; }
+  body[data-page="reports"] main > [data-page]:not([data-page="reports"]),
+  body[data-page="compare"] main > [data-page]:not([data-page="compare"]),
+  body:not([data-page="compare"]) main > [data-page="compare"] { display: none !important; }
+  body[data-page="compare"] .hero .steps, body[data-page="compare"] #heroText, body[data-page="compare"] #heroTitle { display: none; }
+  body[data-page="compare"] .hero { padding-bottom: 80px !important; }
+  #cmp { padding: 18px 20px; } @media (max-width: 640px) { #cmp { padding: 14px 12px; } }
+  .demotag { display: inline-block; margin-left: 6px; padding: 1px 6px; border-radius: 6px; background: #fef0c7; color: #93370d; font-size: 10.5px; font-weight: 700; letter-spacing: .02em; vertical-align: 1px; }
+  #cmp .cmphead { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; justify-content: space-between; }
+  #cmp .cmphead h2 { margin: 0; }
+  #cmp .nosave { display: inline-block; padding: 2px 8px; border-radius: 7px; background: var(--neutral-bg, #f1f5f9); color: var(--ink-2); font-size: 12px; font-weight: 600; border: 1px dashed var(--line); }
+  #cmp .hrow { display: flex; gap: 8px; align-items: flex-start; margin: 8px 0; }
+  #cmp .hrow .hn { flex: 0 0 auto; width: 26px; height: 26px; border-radius: 50%; background: #eef4ff; color: #3538cd; font-weight: 700; font-size: 12.5px; display: grid; place-items: center; margin-top: 7px; }
+  #cmp .hrow .hin { flex: 1 1 auto; min-width: 0; }
+  #cmp .hrow input { width: 100%; box-sizing: border-box; }
+  #cmp .hrow .parsed { font-size: 11.5px; color: var(--muted); margin-top: 3px; overflow-wrap: anywhere; }
+  #cmp .hrow .parsed b { color: var(--ink-2); font-weight: 600; }
+  #cmp .cmpbar { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; margin: 10px 0 4px; }
+  #cmp .engine { font-size: 12px; color: var(--muted); }
+  #cmp .webprog { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; font-size: 12.5px; margin: 8px 0; }
+  #cmp .webprog .bar { flex: 1 1 160px; height: 6px; border-radius: 4px; background: var(--line-2); overflow: hidden; min-width: 120px; }
+  #cmp .webprog .bar i { display: block; height: 100%; background: #2563eb; width: 0; transition: width .3s; }
+  #cmp .pcard { border: 1px solid var(--line); border-radius: 12px; padding: 12px; margin: 10px 0; background: var(--card); }
+  #cmp .ptitle { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; font-weight: 600; }
+  #cmp .verd { display: inline-block; padding: 3px 10px; border-radius: 8px; font-weight: 700; font-size: 13px; }
+  #cmp .v-same { background: var(--ok-bg); color: var(--ok); border: 1px solid var(--ok-line); }
+  #cmp .v-diff { background: var(--err-bg); color: var(--err); border: 1px solid var(--err-line); }
+  #cmp .v-unsure { background: var(--warn-bg); color: var(--warn); border: 1px solid var(--warn-line); }
+  #cmp .why { margin: 6px 0 8px; font-size: 13px; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; }
+  #cmp .kp { width: 100%; border-collapse: collapse; font-size: 12.5px; }
+  #cmp .kp th, #cmp .kp td { text-align: left; padding: 5px 6px; border-top: 1px solid var(--line-2); vertical-align: top; overflow-wrap: anywhere; }
+  #cmp .kp th { width: 120px; color: var(--muted); font-weight: 600; }
+  #cmp .src { display: inline-block; font-size: 10.5px; font-weight: 700; padding: 0 5px; border-radius: 5px; margin-right: 4px; vertical-align: 1px; }
+  #cmp .src-r { background: #eef4ff; color: #3538cd; } #cmp .src-w { background: #ecfdf3; color: #067647; }
+  html[data-theme="dark"] #cmp .src-r { background: #1e2a4a; color: #a9c2ff; } html[data-theme="dark"] #cmp .src-w { background: #0d2f22; color: #75e0a7; }
+  #cmp .hcard { border: 1px solid var(--line); border-radius: 12px; padding: 10px 12px; margin: 8px 0; }
+  #cmp .chips { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 6px; }
+  #cmp .groups { margin: 8px 0; padding: 8px 10px; border-radius: 10px; background: var(--line-2); font-size: 13px; }
+  @media (max-width: 640px) { #cmp .kp th { width: 92px; } #cmp .cmpbar .btn { flex: 1 1 auto; } }
   body:not([data-page="upload"]) .hero .steps, body:not([data-page="upload"]) #heroText { display: none; }
   body:not([data-page="upload"]) .hero { padding-bottom: 18px; }
   body[data-page="reports"] .hero .modes { display: none; }
@@ -606,6 +645,7 @@ body.mode-rej .uico:hover { border-color: #dc2626; color: #b91c1c; background: #
     <button type="button" class="ni hidden" id="accessbtn" title="Users &amp; access"><svg class="ic" viewBox="0 0 24 24"><circle cx="9" cy="8" r="3.5"/><path d="M2.5 20a6.5 6.5 0 0 1 13 0M16 4.5a3.5 3.5 0 0 1 0 7M18 14a6 6 0 0 1 3.5 6"/></svg><span class="lb">Users &amp; access</span><span class="badge hidden" id="accbadge">0</span></button>
     <button type="button" class="ni hidden" id="signinsbtn" title="Sign-in notifications"><svg class="ic" viewBox="0 0 24 24"><path d="M10 17l5-5-5-5M15 12H3"/><path d="M14 4h5a1 1 0 0 1 1 1v14a1 1 0 0 1-1 1h-5"/></svg><span class="lb">Sign-ins</span><span class="badge hidden" id="notifbadge">0</span></button>
     <button type="button" class="ni hidden" id="setbtn" title="Settings"><svg class="ic" viewBox="0 0 24 24"><path d="M4 6h9M17 6h3M4 12h3M11 12h9M4 18h11M19 18h1"/><circle cx="15" cy="6" r="2"/><circle cx="9" cy="12" r="2"/><circle cx="17" cy="18" r="2"/></svg><span class="lb">Settings</span></button>
+    <button type="button" class="ni hidden" id="nav-compare" data-navgo="compare" title="Compare hotels (demo)"><svg class="ic" viewBox="0 0 24 24"><rect x="3" y="5" width="7" height="14" rx="1.5"/><rect x="14" y="5" width="7" height="14" rx="1.5"/><path d="M10 12h4"/></svg><span class="lb">Compare hotels <span class="demotag">Demo</span></span></button>
   </nav>
   <div class="snav-foot">
     <div class="nconn" id="nconn" title="Connection to the audit database"><span class="dot" id="conndot"></span><span class="lb" id="conn">Connecting…</span></div>
@@ -733,7 +773,7 @@ body.mode-rej .uico:hover { border-color: #dc2626; color: #b91c1c; background: #
     <div class="rbar" id="rbar"><span class="nm" id="rbarName">Audit results</span><span id="rmstat"></span><button class="btn" id="rreaudit" title="Run the audit again for pending, all or selected pairs of this file">↻ Re-audit</button><button class="btn" id="rtop" title="Go to the top of the results">↑ Go to top</button><button class="btn" id="rclose2" title="Close these results (Esc or X)">✕ Close results (X)</button></div>
     <div class="card-h">
       <div><h2 id="rtitle">Audit results</h2><p id="rsub"></p></div>
-      <div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap"><button class="sm ghost hidden" id="reaudit1">Re-audit with new rules</button><span class="partial" id="dlnote"></span><div class="dls"><button class="btn" id="dlx" data-dlx="all">Download audited Excel</button><button class="btn ghost" data-dlx="err">Only Error rows</button><button class="btn ghost" data-dlx="man">Only Manual Check rows</button></div><button class="btn ghost" id="rclose" title="Close these results (Esc)" aria-label="Close results">✕ Close</button>
+      <div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap"><button class="sm ghost hidden" id="reaudit1">Re-audit with new rules</button><span class="partial" id="dlnote"></span><div class="dls"><button class="btn" id="dlx" data-dlx="all">Download audited Excel</button><button class="btn ghost" data-dlx="err">Only Error rows</button><button class="btn ghost" data-dlx="man">Only Manual Check rows</button><button class="btn" id="dlopts" title="Download Error / Not an Error / Manual Check, for this file or several files, together or one category">⬇ Download options…</button></div><button class="btn ghost" id="rclose" title="Close these results (Esc)" aria-label="Close results">✕ Close</button>
 </div>
     </div>
     <div class="card-b">
@@ -758,6 +798,22 @@ body.mode-rej .uico:hover { border-color: #dc2626; color: #b91c1c; background: #
         </table>
       </div>
     </div>
+  </section>
+  <section class="card" id="cmp" data-page="compare">
+    <div class="cmphead"><h2>Compare hotels <span class="demotag">Demo</span></h2><span class="nosave">Manual check - not saved</span></div>
+    <p class="sub" style="margin:6px 0 2px">One hotel per line: name, address, city / state, country, postal code, in any order (a row copied from Excel works too). Uses the rules of the <b id="cmpmode"></b> tab. Nothing is saved to any file, decision or learning.</p>
+    <div id="cmphotels"></div>
+    <div class="cmpbar">
+      <button type="button" class="btn ghost" id="cmpadd">+ Add hotel</button>
+      <button type="button" class="btn" id="cmpgo">Compare</button>
+      <button type="button" class="btn ghost" id="cmpweb">Check on web</button>
+      <button type="button" class="btn ghost hidden" id="cmpstop">Stop</button>
+      <button type="button" class="btn ghost" id="cmpcopy" disabled>Copy result</button>
+      <button type="button" class="btn ghost" id="cmpclear">Clear</button>
+      <span class="engine" id="cmpeng"></span>
+    </div>
+    <div class="webprog hidden" id="cmpprog"><span id="cmpprogt"></span><span class="bar"><i id="cmpprogb"></i></span></div>
+    <div id="cmpout"></div>
   </section>
   <section class="card" id="reports" data-page="reports">
     <div class="card-h"><div><h2>Reports &amp; audit log</h2><p id="repSub">Pick a task, or All. Dates are the file dates (the date in the file name, e.g. 03_12_2026); files without a date in the name show under All dates only.</p><div class="jtype rtask" id="rtask" role="group" aria-label="Task"></div></div>
@@ -1788,7 +1844,7 @@ const badLink = (root, id) => [...root.querySelectorAll(`#${id} input`)].map(i =
 const readLinks = (root, id) => [...new Set([...root.querySelectorAll(`#${id} input`)].map(i => i.value.trim()).filter(Boolean))].slice(0, 30).map(url => ({ url, site: siteOfUrl(url) }));
 const rowsTxt = r => { r = (r || []).map(Number).sort((a, b) => a - b); return !r.length ? '' : r.length === 2 && r[1] === r[0] + 1 ? `Rows ${r[0]}-${r[1]}` : `Excel rows ${r.join(', ')}`; };   // Excel row numbers of the pair (header row not counted)
 const pairBad = p => !p.provisional && Array.isArray(p.excelRows) && p.excelRows.length > 0 && p.excelRows.length !== 2;
-const BUILD = '2026-12-11-reaudit';
+const BUILD = '2026-12-14-compare-demo';
 async function checkBuild() { try { const h = await fetch(location.pathname + '?v=' + Date.now(), { cache: 'no-store' }).then(r => r.text()); const m = h.match(/const BUILD = '([^']+)'/); if (m && m[1] !== BUILD && !document.getElementById('newver')) document.body.insertAdjacentHTML('afterbegin', `<div id="newver" style="position:fixed;top:8px;left:50%;transform:translateX(-50%);z-index:9999;background:#1d4ed8;color:#fff;padding:8px 14px;border-radius:10px;font-size:13px;box-shadow:0 6px 18px rgba(0,0,0,.2)">A newer version of the portal is available. <button type="button" onclick="location.reload()" style="margin-left:8px;background:#fff;color:#1d4ed8;border:0;border-radius:7px;padding:3px 10px;font-weight:700;cursor:pointer">Reload</button></div>`); } catch (e) {} }
 setTimeout(checkBuild, 15000); setInterval(checkBuild, 10 * 60 * 1000);
 const unitNum = u => String(parseInt(String(u || '').replace(/\D/g, ''), 10));
@@ -2111,6 +2167,8 @@ function pairBlock(p, i) {
     /^Auto-adopted/.test(p.scenario || '') ? `<span class="tagx tag-learn">Auto-adopted from ${(p.learnedPattern || {}).count || 2} manual confirmations</span> <button class="link" data-lpat="${esc((p.learnedPattern || {}).pattern || '')}">learning records</button>` : '',
     mapperDiff(p) ? `<span class="tagx tag-map" title="Both hotels of a pair should be mapped by the same person (Excel column UserName)">Different mappers in pair${mappersOf(p) ? '' : `: ${esc((p.reviewers || []).join(' / '))}`}</span>` : '',
     pairBad(p) ? `<span class="tagx tag-flag" title="Excel rows ${esc((p.excelRows || []).join(', '))}">Pair check: ${(p.excelRows || []).length} hotel rows, not 2</span>` : '',
+    p.pairGroup3 ? `<span class="tagx tag-g3" title="Same reviewer, date and time on 6 rows: the 3 pairs were separated by hotel (Excel rows ${esc((p.excelRows || []).join(' + '))})">Auto-detected 3-pair group</span>` : '',
+    p.pairingCheck ? `<span class="tagx tag-flag" title="Same reviewer, date and time on 6 rows, but the hotels did not split into 3 clear pairs, so the normal 2-row pairing was kept (Excel rows ${esc((p.excelRows || []).join(' + '))})">Pairing needs manual check</span>` : '',
     p.reusedFrom ? '<span class="tagx tag-reuse">Unchanged - earlier result kept</span>' : ''].join('');
   const vf = verifOf(p);
   return `<tbody class="pg${focusU === p.unitId ? ' focus' : ''}${vf ? ' verified' : ''}" data-u="${esc(p.unitId)}"><tr class="pglabel"><td colspan="8">Pair ${p.pairNo || i + 1}<span class="sub">${esc(p.unitId)} · ${esc(L(v))}</span></td></tr><tr class="prow${selRows.has(p.unitId) ? ' sel' : ''}">
@@ -2824,6 +2882,103 @@ async function downloadExcel(kind, btn) {
 }
 document.querySelectorAll('[data-dlx]').forEach(b => b.onclick = () => downloadExcel(b.dataset.dlx, b));
 
+// ---------- download options: categories (Error / Not an Error / Manual Check), one file or several, together or one category ----------
+const CATS = ['Error', 'Not an Error', 'Manual Check'];
+const catOf = v => { const x = L(v); return x === 'Needs Manual Check' ? 'Manual Check' : x; };
+async function sheetOf(job) {   // original rows of the uploaded file, keyed by real Excel row number
+  const { data, error } = await sb.storage.from(BUCKET).download(job.storage_path); if (error) throw error;
+  const wb = XLSX.read(await data.arrayBuffer(), { type: 'array', cellDates: true }), ws = wb.Sheets[wb.SheetNames[0]];
+  const r0 = ws['!ref'] ? XLSX.utils.decode_range(ws['!ref']).s.r : 0;
+  const aoa = XLSX.utils.sheet_to_json(ws, { header: 1, defval: null, blankrows: true, raw: true });
+  let hi = aoa.slice(0, 10).findIndex(r => { const n = new Set((r || []).filter(v => v != null).map(v => String(v).trim().toLowerCase())); return (n.has('extmasterid') || n.has('unicaid')) && n.has('hotelname'); });
+  if (hi < 0) hi = 0;
+  const raw = aoa[hi] || [], off = raw.length && raw[0] == null ? 1 : 0, head = raw.slice(off).map((h, i) => h == null || h === '' ? `Column ${i + 1}` : String(h));
+  const rows = new Map(); for (let i = hi + 1; i < aoa.length; i++) rows.set(r0 + i + 1, (aoa[i] || []).slice(off));
+  return { head, rows };
+}
+async function exportSet(job, onlyUnits) {   // pairs + people's decisions of one file
+  const isCur = currentJob && currentJob.id === job.id && current;
+  const pairs = isCur ? current : await loadPairs(job), cs = isCur ? corrections : await loadCorrections(job), ds = isCur ? decisions : await loadDecisions(job);
+  return { job, pairs: pairs.filter(p => !p.provisional && (!onlyUnits || onlyUnits.has(p.unitId))), cs, ds };
+}
+function exportLine(p, cs, ds) {
+  const c = cs.filter(x => x.unit_id === p.unitId || unitNum(x.unit_id) === unitNum(p.unitId)).slice(-1)[0], d = ds.filter(x => x.unit_id === p.unitId).slice(-1)[0];
+  const who = c && d ? (ts(c.created_at) > ts(d.created_at) ? 'c' : 'd') : c ? 'c' : d ? 'd' : '';
+  const v = who === 'c' ? c.corrected_verdict : who === 'd' ? d.verdict : p.verdict, x = who === 'c' ? c : who === 'd' ? d : null;
+  const real = l => l && l.url && /^https?:\/\//i.test(l.url);
+  const pl = ((x && x.links) || []).filter(real).map(l => `${l.site || l.label || 'Link'}: ${l.url}`);
+  const al = [...(p.listings || []).filter(l => real(l) && isPropertyPage(l.url)).map(l => `${l.site}: ${l.url}`), ...(p.links || []).filter(real).map(l => `${l.site || 'Other'}: ${l.url}`)];
+  const links = [...new Set([...pl, ...al])].join('\n').slice(0, 32000);
+  const reason = x ? (x.reason || (x.no_reason ? 'No reason (monthly error / not an error)' : '')) : shortReason(p.reasonShort || p.reasonDetail || '');
+  return { cat: catOf(v), decision: catOf(v), reason: String(reason || '').slice(0, 32000), links, by: x ? (who === 'c' ? x.corrected_by : x.decided_by) || '' : 'Audit (automatic)', at: x ? fmtDT(x.created_at) : p.checkedAt ? fmtDT(p.checkedAt) : '' };
+}
+async function buildDownload(sets, cat, multi, step) {
+  const files = [];
+  for (const [i, st] of sets.entries()) { await step(`Reading ${i + 1}/${sets.length}: ${st.job.file_name.slice(0, 30)}…`); files.push({ ...st, sheet: await sheetOf(st.job) }); }
+  const head = []; files.forEach(f => f.sheet.head.forEach(h => { if (!head.includes(h)) head.push(h); }));
+  const portal = ['Decision', 'Reason', 'Links', 'Decided by', 'Decision date (IST)', 'Audit pair', 'Excel row'];
+  const out = [['Category', ...(multi ? ['Source file'] : []), ...head, ...portal]], counts = new Map();
+  for (const f of files) {
+    const idx = head.map(h => f.sheet.head.indexOf(h));
+    const list = f.pairs.map(p => ({ p, e: exportLine(p, f.cs, f.ds) })).filter(x => !cat || x.e.cat === cat);
+    list.sort((a, b) => cat ? 0 : CATS.indexOf(a.e.cat) - CATS.indexOf(b.e.cat));
+    for (const { p, e } of list) {
+      const k = f.job.file_name + '|' + e.cat; counts.set(k, (counts.get(k) || 0) + 1);
+      for (const r of (p.excelRows || []).slice().sort((a, b) => a - b)) {
+        const row = f.sheet.rows.get(r) || [];
+        out.push([e.cat, ...(multi ? [f.job.file_name] : []), ...idx.map(i => i < 0 ? null : row[i] ?? null), e.decision, e.reason, e.links, e.by, e.at, p.unitId, r]);
+      }
+    }
+  }
+  return { out, counts, files };
+}
+async function downloadOptions() {
+  if (!currentJob) return;
+  const job = currentJob, filtered = (shown || []).length !== (current || []).length;
+  const others = jobsData.filter(j => !j.removed_at && inMode(j) && (j.pairs_total || j.progress_done)).sort((a, b) => String(dateInName(b.file_name) || b.created_at).localeCompare(String(dateInName(a.file_name) || a.created_at)));
+  const r = await modal({ title: 'Download options', body: `<div class="dlopt">
+      <b>Which pairs</b>
+      <label class="opt"><input type="radio" name="dlcat" value="" checked><span><b>All categories in one Excel</b> (Error + Not an Error + Manual Check) with a "Category" column</span></label>
+      <label class="opt"><input type="radio" name="dlcat" value="one"><span>Only one category: <select id="dlone"><option>Error</option><option>Not an Error</option><option>Manual Check</option></select></span></label>
+      <b style="display:block;margin-top:10px">Which files</b>
+      <label class="opt"><input type="radio" name="dlf" value="this" checked><span>This file only: ${esc(job.file_name)}</span></label>
+      <label class="opt" style="margin-left:24px"><input type="checkbox" id="dlflt" ${filtered ? 'checked' : ''} ${filtered ? '' : 'disabled'}><span>Only the pairs shown with the current filter / search (${(shown || []).length} of ${(current || []).length})${filtered ? '' : ' - no filter is applied now'}</span></label>
+      <label class="opt"><input type="radio" name="dlf" value="multi"><span>Several files together in one Excel, with a "Source file" column</span></label>
+      <div class="dlfiles" id="dlfl">${others.map(j => `<label class="opt"><input type="checkbox" data-dlj="${esc(j.id)}" ${j.id === job.id ? 'checked' : ''}><span>${esc(j.file_name)} <span class="sub">${esc(TYPE[j.file_type] || '')}${j.status !== 'done' ? ' · audit still running' : ''}</span></span></label>`).join('') || '<span class="sub">No other files.</span>'}</div>
+      <div class="sub" style="margin-top:6px"><a href="#" id="dlall">Select all</a> · <a href="#" id="dlnone">Select none</a></div>
+      <div class="sub" style="margin-top:8px">Every download keeps the original Excel columns (both rows of each pair) and adds: Decision, Reason, Links, Decided by, Decision date. The person's decision is used where there is one, otherwise the audit's decision. Only pairs audited so far are included.</div>
+      <div class="msg bad merr"></div></div>`,
+    onOpen: m => { const sync = () => { const multi = m.querySelector('input[name=dlf]:checked').value === 'multi'; m.querySelector('#dlfl').style.opacity = multi ? 1 : .5; m.querySelectorAll('[data-dlj]').forEach(c => c.disabled = !multi); m.querySelector('#dlflt').disabled = multi || !filtered; };
+      m.querySelectorAll('input[name=dlf]').forEach(x => x.onchange = sync); m.querySelector('#dlone').onchange = () => { m.querySelector('input[name=dlcat][value=one]').checked = true; };
+      m.querySelector('#dlall').onclick = e => { e.preventDefault(); m.querySelector('input[name=dlf][value=multi]').checked = true; sync(); m.querySelectorAll('[data-dlj]').forEach(c => c.checked = true); };
+      m.querySelector('#dlnone').onclick = e => { e.preventDefault(); m.querySelectorAll('[data-dlj]').forEach(c => c.checked = false); };
+      m.querySelectorAll('[data-dlj]').forEach(c => c.onchange = () => { m.querySelector('input[name=dlf][value=multi]').checked = true; sync(); }); sync(); },
+    buttons: [{ label: 'Cancel', cls: 'ghost', value: null }, { label: 'Download Excel',
+      validate: m => m.querySelector('input[name=dlf]:checked').value === 'multi' && !m.querySelector('[data-dlj]:checked') ? 'Tick at least one file.' : '',
+      value: m => ({ cat: m.querySelector('input[name=dlcat]:checked').value === 'one' ? m.querySelector('#dlone').value : '', multi: m.querySelector('input[name=dlf]:checked').value === 'multi', flt: m.querySelector('#dlflt').checked, ids: [...m.querySelectorAll('[data-dlj]:checked')].map(c => c.dataset.dlj) }) }] });
+  if (!r) return;
+  const btn = $('dlopts'), label = btn.innerHTML, step = async t => { btn.innerHTML = esc(t); await new Promise(z => setTimeout(z, 20)); };
+  btn.disabled = true;
+  try {
+    const sets = [];
+    if (r.multi) { for (const id of r.ids) { const j = jobsData.find(x => x.id === id); if (j) { await step(`Loading ${j.file_name.slice(0, 30)}…`); sets.push(await exportSet(j)); } } }
+    else sets.push(await exportSet(job, r.flt ? new Set((shown || []).map(p => p.unitId)) : null));
+    const { out, counts } = await buildDownload(sets, r.cat, r.multi, step);
+    if (out.length < 2) { toast(`No ${r.cat ? `"${r.cat}" ` : ''}pairs to download${r.flt && !r.multi ? ' with the current filter' : ''}.`); return; }
+    await step('Writing Excel…');
+    const ws = XLSX.utils.aoa_to_sheet(out, { cellDates: true }); ws['!autofilter'] = { ref: XLSX.utils.encode_range({ s: { r: 0, c: 0 }, e: { r: out.length - 1, c: out[0].length - 1 } }) };
+    const sum = [['Download', r.cat || 'All categories'], ['Files', sets.length], ['Filter on screen', !r.multi && r.flt ? 'Yes (only pairs shown)' : 'No'], ['Generated', fmtDT(new Date()) + ' IST'], [], ['File', ...CATS, 'Total pairs'],
+      ...sets.map(st => { const n = CATS.map(c => counts.get(st.job.file_name + '|' + c) || 0); return [st.job.file_name, ...n, n.reduce((a, b) => a + b, 0)]; })];
+    const wb = XLSX.utils.book_new(); XLSX.utils.book_append_sheet(wb, ws, r.cat ? r.cat.slice(0, 31) : 'All categories'); XLSX.utils.book_append_sheet(wb, XLSX.utils.aoa_to_sheet(sum), 'Summary');
+    const tag = r.cat ? r.cat.toUpperCase() : 'ALL CATEGORIES', base = r.multi ? `${sets.length} files - ${TAB_NAME()}` : job.file_name.replace(/\.[^.]+$/, '');
+    XLSX.writeFile(wb, `${base} - ${tag}${!r.multi && r.flt ? ' - FILTERED' : ''} - ${ymd(new Date())}.xlsx`, { compression: true });
+    logAct('Results downloaded', { job_id: r.multi ? null : job.id, file_name: r.multi ? null : job.file_name, details: { category: r.cat || 'all', files: sets.map(st => st.job.file_name), filtered: !r.multi && r.flt, rows: out.length - 1 } });
+  } catch (e) { alert('Could not build the Excel file: ' + (e.message || e)); }
+  finally { btn.innerHTML = label; btn.disabled = false; }
+}
+const TAB_NAME = () => MODE === 'rej' ? 'Rejected and Add New' : 'Duplicate and Mapping';
+$('dlopts').onclick = downloadOptions;
+
 // ---------- reports ----------
 let repTab = null, repData = null, repReady = false;
 // The Reports page opens on Summary by itself once the person's access is known.
@@ -3060,9 +3215,296 @@ document.querySelectorAll('[data-navtoggle]').forEach(b => b.onclick = () => isP
 $('snavback').onclick = closeMobileNav;
 (() => { let v = null; try { v = localStorage.getItem('auditNav'); } catch (e) {} setNav(v === null ? window.innerWidth >= 1280 : v === '1'); })();
 // Pages: 'upload' (first page), 'files', 'reports'. The page is kept in the address (?page=files) so Back/Forward and links work.
-const PAGES = ['upload', 'files', 'reports'];
+// ---------- Compare hotels (DEMO, admins only) ----------
+// Step 1 runs the auditor's own Python rule functions (common.py, learn.py, prep_rej.py from kit_files, unchanged) in the browser
+// with Pyodide (free, loaded once from jsDelivr). Step 2 uses only free, open data: OpenStreetMap (Nominatim) and Wikidata.
+// Nothing is written anywhere: no file, decision, correction, learning or log.
+const CMP_GLUE = String.raw`# Compare hotels (demo): calls the auditor's own rule functions, loaded unchanged from kit_files. No rule of its own.
+import sys, types, json, re
+def _load(src):   # src: {'common.py': text, 'learn.py': text, 'prep_rej.py': text}; DATA: tables for the sbapi stand-in
+    S = types.ModuleType('sbapi'); S.get = lambda table, q='': list(DATA.get(table, [])); sys.modules['sbapi'] = S
+    for name in ('common', 'learn'):
+        m = types.ModuleType(name); m.__file__ = name + '.py'; sys.modules[name] = m
+        exec(compile(src[name + '.py'], name + '.py', 'exec'), m.__dict__)
+    c = sys.modules['common']
+    h = dict(c.__dict__)   # exact-text checks of the Rejected Duplicate / Add New rules, taken from prep_rej.py as written
+    for fn in ('raw', 'same_name', 'same_addr'):
+        line = next(l for l in src['prep_rej.py'].splitlines() if l.startswith(f'def {fn}('))
+        exec(line, h)
+    return c, sys.modules['learn'], h
+DATA = {}
+def init(src, data):
+    global C, L, H, ITEMS, STATES
+    DATA.clear(); DATA.update(data)
+    C, L, H = _load(src)
+    ITEMS = L.learned_items(); STATES = L.pattern_states(ITEMS)
+    return json.dumps({'items': len(ITEMS), 'patterns': len(STATES)})
+def pair(a, b, mode):
+    a, b = json.loads(a) if isinstance(a, str) else a, json.loads(b) if isinstance(b, str) else b
+    a.setdefault('ExtMasterId', ''); b.setdefault('ExtMasterId', '')
+    revs = [(a, b)]
+    b1, b2 = C.bno(a), C.bno(b)
+    d = C.hav(a, b)
+    unit = {'masters': sorted({str(x.get('ExtMasterId')) for x in (a, b)} - {''}), 'props': C.unit_props(revs)}
+    sim = L.similar_list(unit, ITEMS, None, 0, {})
+    lv, lp = L.learned_verdict(sim, ('Same', 'Different') if mode == 'dup' else ('Error', 'Not an Error'), STATES)
+    return json.dumps({
+        'nameRelation': C.name_relation(a, b), 'addrRelation': C.addr_relation(a, b), 'reviewRule': C.review_rule(a, b),
+        'exactName': H['same_name'](a, b), 'exactAddress': H['same_addr'](a, b),
+        'nameSame': bool(C.name_key(a.get('HotelName'))) and C.name_key(a.get('HotelName')) == C.name_key(b.get('HotelName')),
+        'nameSim': round(C.name_sim(a.get('HotelName'), b.get('HotelName')), 2),
+        'bno1': b1, 'bno2': b2, 'bnoDiffer': C.bno_differ(b1, b2), 'distM': None if d is None else round(d),
+        'addrMissing': [C.addr_missing(x, C.addr_toks(x)) for x in (a, b)],
+        'similar': [{'verdict': s['correctedVerdict'], 'why': s['why'], 'file': s['fileName'], 'unit': s['unitId'], 'names': s['hotelNames'], 'pattern': s.get('pattern')} for s in sim[:5]],
+        'learned': lv, 'learnedPattern': lp})
+def name_match_info(x, y):   # a found / also-known-as name vs a hotel name, with the auditor's own name checks
+    a, b = {'HotelName': x}, {'HotelName': y}
+    return json.dumps({'relation': C.name_relation(a, b), 'sim': round(C.name_sim(x, y), 2)})
+def addr_info(a, b):
+    a, b = json.loads(a) if isinstance(a, str) else a, json.loads(b) if isinstance(b, str) else b
+    return json.dumps({'relation': C.addr_relation(a, b)})
+`;
+const CMP = { py: null, loading: null, hotels: ['', ''], res: null, web: null, stop: false, running: false };
+const CMP_COUNTRY = (() => { const m = new Map(); try { const dn = new Intl.DisplayNames(['en'], { type: 'region' }); for (let a = 65; a <= 90; a++) for (let b = 65; b <= 90; b++) { const c = String.fromCharCode(a, b), n = dn.of(c); if (n && n !== c) { m.set(c.toLowerCase(), n); m.set(n.toLowerCase(), n); } } } catch (e) {} ['usa', 'united states of america', 'uk', 'england', 'scotland', 'wales'].forEach((k, i) => m.set(k, ['United States', 'United States', 'United Kingdom', 'United Kingdom', 'United Kingdom', 'United Kingdom'][i])); return m; })();
+const CMP_STATEW = /\b(department|departamento|province|provincia|state|estado|region|región|county|district|prefecture|oblast|governorate|canton|parish|territory|municipality)\b/i;
+function cmpParse(line) {   // one free-text line -> the supplier-row fields the auditor's functions read
+  const raw = String(line || '').trim(); if (!raw) return null;
+  let parts = (raw.includes('\t') ? raw.split('\t') : raw.split(/\s*[,;|]\s*/)).map(x => x.trim()).filter(Boolean);
+  const h = { HotelName: parts.shift() || '' };
+  const ci = parts.findIndex(x => CMP_COUNTRY.has(x.toLowerCase()));
+  if (ci >= 0) { h.CountryName = CMP_COUNTRY.get(parts[ci].toLowerCase()); parts.splice(ci, 1); }
+  const zi = parts.findIndex(x => /\d/.test(x) && x.length <= 10 && x.split(/\s+/).length <= 2 && /^[A-Za-z]{0,3}[\s-]?\d[\dA-Za-z\s-]*$/.test(x) && !/^\d{1,4}\s+[A-Za-z]{3,}/.test(x));
+  if (zi >= 0) { h.ZipCode = parts[zi]; parts.splice(zi, 1); }
+  const si = parts.findIndex(x => CMP_STATEW.test(x));
+  if (si >= 0) { h.StateName = parts[si]; parts.splice(si, 1); }
+  const streetLike = x => /\d/.test(x) || /\b(street|st\.?|road|rd\.?|avenue|av\.?|avda|calle|rue|via|strasse|straße|str\.|lane|ln|blvd|boulevard|ruta|route|km|camino|carrera|jalan|jl\.?|soi|plaza|piazza|platz|road)\b/i.test(x);
+  // city: the first part after the street ("street, city, state"); with no street, the last part ("state, city")
+  let ls = -1; parts.forEach((x, k) => { if (streetLike(x)) ls = k; });
+  const after = parts.map((x, k) => k).filter(k => k > ls && !streetLike(parts[k]));
+  if (after.length) {
+    const ci = ls >= 0 ? after[0] : after[after.length - 1];
+    h.CityName = parts[ci];
+    if (!h.StateName && ls >= 0 && after.length > 1) h.StateName = parts[after[1]];
+    parts = parts.filter((x, k) => k !== ci && !(ls >= 0 && !h.StateName === false && k === after[1] && h.StateName === parts[after[1]]));
+  } else if (parts.length) { h.CityName = parts.pop(); }
+  if (parts.length) h.Line1 = parts.join(', ');
+  return h;
+}
+const cmpFields = h => h ? [['Name', h.HotelName], ['Street', h.Line1], ['City', h.CityName], ['State', h.StateName], ['Postal', h.ZipCode], ['Country', h.CountryName]].filter(x => x[1]).map(([k, v]) => `${k}: <b>${esc(v)}</b>`).join(' · ') : '';
+function cmpPaintInputs() {
+  $('cmphotels').innerHTML = CMP.hotels.map((v, i) => `<div class="hrow"><span class="hn">${i + 1}</span><div class="hin"><input type="text" data-cmpi="${i}" value="${esc(v)}" placeholder="${i ? 'e.g. the same hotel written differently' : 'e.g. Hosteria Vegetariana, Junín Department, Merlo, AR, 5881'}" aria-label="Hotel ${i + 1}" autocomplete="off"><div class="parsed" id="cmpp${i}">${cmpFields(cmpParse(v))}</div></div>${i >= 2 ? `<button type="button" class="sm ghost" data-cmprm="${i}" title="Remove hotel ${i + 1}" style="margin-top:4px">✕</button>` : ''}</div>`).join('');
+  document.querySelectorAll('[data-cmpi]').forEach(x => { x.oninput = () => { CMP.hotels[+x.dataset.cmpi] = x.value; $('cmpp' + x.dataset.cmpi).innerHTML = cmpFields(cmpParse(x.value)); }; x.onkeydown = e => { if (e.key === 'Enter') cmpRun(); }; });
+  document.querySelectorAll('[data-cmprm]').forEach(b => b.onclick = () => { CMP.hotels.splice(+b.dataset.cmprm, 1); cmpPaintInputs(); });
+  $('cmpadd').disabled = CMP.hotels.length >= 4;
+}
+function cmpOpen() {
+  $('cmpmode').textContent = MODES[MODE] ? MODES[MODE].label || (MODE === 'rej' ? 'Rejected and Add New' : 'Duplicate and Mapping') : '';
+  if (!$('cmphotels').children.length) cmpPaintInputs();
+  cmpEngine().catch(() => {});
+}
+async function cmpEngine() {   // load Pyodide + the auditor's code once
+  if (CMP.py) return CMP.py;
+  if (CMP.loading) return CMP.loading;
+  $('cmpeng').textContent = 'Loading the audit rules… (first time only, a few seconds)';
+  CMP.loading = (async () => {
+    if (!window.loadPyodide) await new Promise((ok, bad) => { const sc = document.createElement('script'); sc.src = 'https://cdn.jsdelivr.net/pyodide/v0.26.4/full/pyodide.js'; sc.onload = ok; sc.onerror = () => bad(new Error('could not load the Python engine')); document.head.appendChild(sc); });
+    const py = await window.loadPyodide({ indexURL: 'https://cdn.jsdelivr.net/pyodide/v0.26.4/full/' });
+    const { data: kf, error } = await sb.from('kit_files').select('name,content').in('name', ['common.py', 'learn.py', 'prep_rej.py']);
+    if (error || !kf || kf.length < 3) throw new Error('could not read the audit rules' + (error ? ': ' + error.message : ''));
+    const src = Object.fromEntries(kf.map(r => [r.name, r.content]));
+    const [c, d, lp] = await Promise.all([
+      fetchAll(() => sb.from(T('corrections')).select('*').is('removed_at', null).order('created_at')).catch(() => []),
+      fetchAll(() => sb.from(T('pair_decisions')).select('*').is('removed_at', null).not('masters', 'is', null).order('created_at')).catch(() => []),
+      sb.from(T('learn_patterns')).select('*').then(r => r.data || []).catch(() => [])]);
+    py.runPython(CMP_GLUE);
+    py.globals.set('SRC_JSON', JSON.stringify(src)); py.globals.set('DATA_JSON', JSON.stringify({ corrections: c, pair_decisions: d, learn_patterns: lp }));
+    const info = JSON.parse(py.runPython('import json\ninit(json.loads(SRC_JSON), json.loads(DATA_JSON))'));
+    CMP.py = py; $('cmpeng').textContent = `Audit rules ready · ${info.items} past corrections / decisions, ${info.patterns} learned patterns`;
+    return py;
+  })();
+  CMP.loading.catch(e => { CMP.loading = null; $('cmpeng').textContent = 'Could not load the audit rules: ' + (e.message || e) + ' - press Compare to try again'; });
+  return CMP.loading;
+}
+const cmpPy = (fn, ...a) => JSON.parse(CMP.py.globals.get(fn)(...a.map(x => typeof x === 'string' ? x : JSON.stringify(x))));
+const CMP_V = { same: ['Same hotel', 'v-same'], diff: ['Different hotels', 'v-diff'], unsure: ['Not sure', 'v-unsure'] };
+const cmpSameV = v => v === 'Same' || v === 'Error';   // Duplicate tab: Same / Different; Rejected tab: Error = same hotel
+function cmpRules(r) {   // the auditor's rule outputs -> result; nothing new is decided here
+  if (r.learned) return { v: cmpSameV(r.learned) ? 'same' : 'diff', why: `Learned pattern: ${(r.learnedPattern || {}).count || 2} manual confirmations said "${L(r.learned)}" for this kind of pair` };
+  if (r.exactName && r.exactAddress) return { v: 'same', why: 'Name and address are exactly the same' };
+  if (r.reviewRule === 'same_both') return { v: 'same', why: 'Name and street address are the same and at the same place' };
+  if (r.reviewRule === 'diff_both') return { v: 'diff', why: 'Name and address are both clearly different' };
+  const w = [];
+  if (r.bnoDiffer) w.push(`building numbers differ (${r.bno1} vs ${r.bno2})`);
+  if (r.nameRelation === 'same') w.push('same name'); else if (r.nameRelation === 'differ') w.push('names clearly differ'); else w.push('names are similar');
+  if (r.addrMissing.some(Boolean)) w.push('a street address is missing'); else if (r.addrRelation === 'differ') w.push('addresses differ'); else w.push('address could not be confirmed');
+  if (r.similar.length) w.push('similar to a past correction');
+  return { v: 'unsure', why: w.join(', ').replace(/^./, c => c.toUpperCase()) };
+}
+const cmpPairs = n => { const o = []; for (let i = 0; i < n; i++) for (let j = i + 1; j < n; j++) o.push([i, j]); return o; };
+async function cmpRun(withWeb) {
+  const hs = CMP.hotels.map(cmpParse);
+  const n = hs.filter(Boolean).length;
+  if (n < 2 || hs.slice(0, n).some(h => !h)) { toast('Enter at least 2 hotels, one per line.'); return; }
+  try { await cmpEngine(); } catch (e) { $('cmpout').innerHTML = `<div class="msg bad">Could not load the audit rules: ${esc(e.message || e)}</div>`; return; }
+  const mode = MODE === 'rej' ? 'rej' : 'dup';
+  CMP.res = { hs: hs.slice(0, n), mode, at: new Date(), pairs: cmpPairs(n).map(([i, j]) => { const r = cmpPy('pair', hs[i], hs[j], mode); return { i, j, r, rule: cmpRules(r), web: null }; }) };
+  CMP.web = null; cmpPaint();
+  if (withWeb || CMP.res.pairs.some(p => p.rule.v === 'unsure')) cmpWeb();
+}
+// ---------- web check: free, open data only ----------
+const CMP_LIMIT = 20000;   // per hotel
+let cmpLastCall = 0;
+async function cmpFetch(url, signal) {   // OpenStreetMap asks for at most 1 request per second
+  const wait = Math.max(0, cmpLastCall + 1100 - Date.now()); if (wait) await new Promise(r => setTimeout(r, wait));
+  cmpLastCall = Date.now();
+  const r = await fetch(url, { signal, headers: { 'Accept-Language': 'en' } }); if (!r.ok) throw new Error('HTTP ' + r.status); return r.json();
+}
+const CMP_KIND = /^(hotel|hostel|guest_house|motel|apartment|chalet|camp_site|caravan_site|alpine_hut|resort|wilderness_hut)$/;
+async function cmpLookup(h, signal) {
+  const q1 = [h.HotelName, h.Line1, h.CityName, h.StateName, h.CountryName].filter(Boolean).join(', ');
+  const qs = [...new Set([q1, [h.HotelName, h.CityName, h.CountryName].filter(Boolean).join(', '), [h.HotelName, h.CountryName].filter(Boolean).join(', ')])];
+  let best = null;
+  for (const q of qs) {
+    const list = await cmpFetch(`https://nominatim.openstreetmap.org/search?format=jsonv2&addressdetails=1&extratags=1&namedetails=1&limit=8&q=${encodeURIComponent(q)}`, signal);
+    const sc = list.map(x => { const nm = (x.namedetails || {}).name || x.name || ''; const rel = cmpPy('name_match_info', h.HotelName, nm); return { x, nm, rel, score: rel.sim + (CMP_KIND.test(x.type) ? .15 : 0) }; })
+      .filter(o => o.rel.relation !== 'differ' && o.rel.sim >= .5).sort((a, b) => b.score - a.score);
+    if (sc.length) { best = sc[0]; break; }
+  }
+  if (!best) return { found: false };
+  const x = best.x, nd = x.namedetails || {}, et = x.extratags || {}, ad = x.address || {};
+  const aka = new Set(Object.entries(nd).filter(([k]) => /^(alt_name|old_name|official_name|short_name|loc_name|int_name|name:[a-z]{2,3})$/.test(k)).flatMap(([, v]) => String(v).split(';')).map(v => v.trim()).filter(v => v && v !== best.nm));
+  let photo = et.image && /^https?:/.test(et.image) ? et.image : et.wikimedia_commons && /^File:/.test(et.wikimedia_commons) ? 'https://commons.wikimedia.org/wiki/' + encodeURIComponent(et.wikimedia_commons) : null;
+  let website = et.website || et['contact:website'] || null; const phone = et.phone || et['contact:phone'] || null;
+  if (et.wikidata && /^Q\d+$/.test(et.wikidata)) {
+    try {
+      const wd = await cmpFetch(`https://www.wikidata.org/w/api.php?action=wbgetentities&ids=${et.wikidata}&props=aliases|labels|claims&format=json&origin=*`, signal);
+      const e = (wd.entities || {})[et.wikidata] || {};
+      Object.values(e.aliases || {}).flat().forEach(a => a.value && a.value !== best.nm && aka.add(a.value));
+      Object.values(e.labels || {}).forEach(a => a.value && a.value !== best.nm && aka.add(a.value));
+      const cl = e.claims || {}, val = p => (((cl[p] || [])[0] || {}).mainsnak || {}).datavalue;
+      const p18 = val('P18'); if (!photo && p18) photo = 'https://commons.wikimedia.org/wiki/File:' + encodeURIComponent(p18.value);
+      const p856 = val('P856'); if (!website && p856) website = p856.value;
+    } catch (e) { if (signal.aborted) throw e; }
+  }
+  const street = [ad.house_number, ad.road].filter(Boolean).join(' ');
+  const row = { HotelName: best.nm, Line1: street, CityName: ad.city || ad.town || ad.village || ad.municipality || ad.county || '', StateName: ad.state || '', ZipCode: ad.postcode || '', CountryName: ad.country || '', Lat: x.lat, Long: x.lon };
+  const f = s => String(s || '').toLowerCase().normalize('NFKD').replace(/[̀-ͯ]/g, '').replace(/[^a-z0-9]+/g, '');
+  const zipOk = h.ZipCode && row.ZipCode ? (f(row.ZipCode).includes(f(h.ZipCode).replace(/^[a-z]+/, '')) || f(h.ZipCode).includes(f(row.ZipCode))) : null;
+  const cityOk = h.CityName ? [row.CityName, ad.town, ad.village, ad.city, ad.municipality, ad.suburb].some(c => c && f(c) === f(h.CityName)) || f(x.display_name).includes(f(h.CityName)) : null;
+  const streetOk = h.Line1 && street ? cmpPy('addr_info', h, row).relation !== 'differ' && f(h.Line1).includes(f(ad.road || '').slice(0, 8)) : null;
+  return { found: true, osm: `${x.osm_type}/${x.osm_id}`, url: `https://www.openstreetmap.org/${x.osm_type}/${x.osm_id}`, name: best.nm, kind: x.type, display: x.display_name, row, aka: [...aka].slice(0, 12), photo, website, phone, zipOk, cityOk, streetOk };
+}
+function cmpProg(t, pct) { $('cmpprog').classList.remove('hidden'); $('cmpprogt').textContent = t; $('cmpprogb').style.width = Math.round(pct) + '%'; }
+async function cmpWeb() {
+  if (!CMP.res || CMP.running) return;
+  CMP.running = true; CMP.stop = false; const ctl = new AbortController(); CMP.ctl = ctl;
+  $('cmpstop').classList.remove('hidden'); $('cmpweb').disabled = true;
+  const hs = CMP.res.hs, out = hs.map(() => ({ state: 'waiting' })); CMP.web = out; cmpPaint();
+  for (let i = 0; i < hs.length && !CMP.stop; i++) {
+    out[i].state = 'checking'; const t0 = Date.now(); cmpPaint();
+    const tick = setInterval(() => cmpProg(`Web check: hotel ${i + 1} of ${hs.length} · ${Math.round((Date.now() - t0) / 1000)} s (max ${CMP_LIMIT / 1000} s)`, (i + Math.min(1, (Date.now() - t0) / CMP_LIMIT)) / hs.length * 100), 500);
+    const one = new AbortController(), kill = () => one.abort(); ctl.signal.addEventListener('abort', kill);
+    const timer = setTimeout(kill, CMP_LIMIT);
+    try { Object.assign(out[i], await cmpLookup(hs[i], one.signal), { state: 'done' }); }
+    catch (e) { Object.assign(out[i], { state: CMP.stop ? 'stopped' : one.signal.aborted ? 'timeout' : 'error', err: String(e.message || e) }); }
+    clearTimeout(timer); clearInterval(tick); ctl.signal.removeEventListener('abort', kill);
+    cmpPaint();
+  }
+  out.forEach(o => { if (o.state === 'waiting' || o.state === 'checking') o.state = 'stopped'; });
+  // pair results from the web data: same map object, also-known-as name match, or the auditor's own rules again with the map position
+  CMP.res.pairs.forEach(p => {
+    const a = out[p.i], b = out[p.j];
+    if (!(a && a.found) && !(b && b.found)) { const cut = [a, b].some(x => x && x.state !== 'done'); p.web = { v: null, why: cut ? 'Web check stopped before it finished' : 'Nothing found on the web' }; return; }
+    if (a.found && b.found && a.osm === b.osm) { p.web = { v: 'same', why: `Both lines are the same place on OpenStreetMap (${a.name})` }; return; }
+    const same = (n, m) => !!m && cmpPy('name_match_info', n, m).relation === 'same';
+    const ak = (w, other, ow) => w && w.found ? w.aka.find(n => same(n, other.HotelName) || (ow && ow.found && same(n, ow.name))) : null;
+    const m1 = ak(a, hs[p.j], b), m2 = ak(b, hs[p.i], a);
+    if (m1 || m2) { p.web = { v: 'same', why: `Also known as: "${m1 || m2}" matches the other hotel` }; return; }
+    if (a.found && b.found) {
+      const ha = { ...hs[p.i], Lat: a.row.Lat, Long: a.row.Long, Line1: hs[p.i].Line1 || a.row.Line1 }, hb = { ...hs[p.j], Lat: b.row.Lat, Long: b.row.Long, Line1: hs[p.j].Line1 || b.row.Line1 };
+      const r = cmpPy('pair', ha, hb, CMP.res.mode), rr = cmpRules(r);
+      if (rr.v !== 'unsure') { p.web = { v: rr.v, why: rr.why + ' (with the map positions found on the web)' }; return; }
+      if (r.distM != null && r.distM > 1000) { p.web = { v: 'diff', why: `Found as two different places ${(r.distM / 1000).toFixed(1)} km apart on OpenStreetMap` }; return; }
+      p.web = { v: null, why: `Both found on OpenStreetMap${r.distM != null ? `, ${r.distM} m apart` : ''}, but that does not prove they are the same or different` }; return;
+    }
+    p.web = { v: null, why: `Only hotel ${a.found ? p.i + 1 : p.j + 1} was found on the web` };
+  });
+  CMP.running = false; $('cmpstop').classList.add('hidden'); $('cmpweb').disabled = false; $('cmpprog').classList.add('hidden');
+  cmpPaint();
+}
+const cmpQ = h => [h.HotelName, h.Line1, h.CityName, h.StateName, h.CountryName].filter(Boolean).join(' ');
+function cmpSearchChips(h) {
+  const q = encodeURIComponent(cmpQ(h)), qn = encodeURIComponent([h.HotelName, h.CityName].filter(Boolean).join(' '));
+  return [['Google', `https://www.google.com/search?q=${q}`], ['Google Maps', `https://www.google.com/maps/search/?api=1&query=${q}`], ['Google Images', `https://www.google.com/search?tbm=isch&q=${q}`],
+    ['Booking', `https://www.booking.com/searchresults.html?ss=${qn}`], ['Expedia', `https://www.expedia.com/Hotel-Search?destination=${qn}`], ['Tripadvisor', `https://www.tripadvisor.com/Search?q=${qn}`],
+    ['"also known as"', `https://www.google.com/search?q=${encodeURIComponent(`"${h.HotelName}" ("formerly" OR "also known as" OR "renamed")`)}`]]
+    .map(([l, u]) => `<a class="lkchip" href="${esc(u)}" target="_blank" rel="noopener">${esc(l)}</a>`).join('');
+}
+const yn = (v, y = '✓ matches', n = '✗ differs') => v === true ? y : v === false ? n : '-';
+function cmpPaint() {
+  const R = CMP.res; $('cmpcopy').disabled = !R;
+  if (!R) { $('cmpout').innerHTML = ''; return; }
+  const W = CMP.web, nm = i => `${i + 1}. ${esc(R.hs[i].HotelName)}`;
+  const fin = p => p.rule.v !== 'unsure' ? { v: p.rule.v, why: p.rule.why, src: 'r' } : p.web && p.web.v ? { v: p.web.v, why: p.web.why, src: 'w' } : { v: 'unsure', why: p.web ? p.web.why + '. ' + p.rule.why : p.rule.why, src: p.web ? 'w' : 'r' };
+  let groups = '';
+  if (R.hs.length > 2) {   // which hotels are one property: join the pairs that came out "Same hotel"
+    const up = R.hs.map((_, i) => i), f = i => up[i] === i ? i : (up[i] = f(up[i]));
+    R.pairs.forEach(p => { if (fin(p).v === 'same') up[f(p.i)] = f(p.j); });
+    const g = new Map(); R.hs.forEach((_, i) => { const k = f(i); g.set(k, [...(g.get(k) || []), i + 1]); });
+    groups = `<div class="groups"><b>Grouped as the same property:</b> ${[...g.values()].map(x => x.length > 1 ? `<b>${x.join(' + ')}</b>` : x[0]).join(' · ')} <span class="sub">(pairs that are not sure stay separate)</span></div>`;
+  }
+  const pairHtml = R.pairs.map(p => {
+    const F = fin(p), r = p.r, [lbl, cls] = CMP_V[F.v], a = R.hs[p.i], b = R.hs[p.j], wa = W && W[p.i], wb = W && W[p.j];
+    const S = x => `<span class="src src-${x}">${x === 'r' ? 'Rules' : 'Web'}</span>`;
+    const rows = [
+      ['Name', `${S('r')}${r.nameRelation === 'same' ? 'Same name' : r.nameRelation === 'differ' ? 'Clearly different' : `Similar (${Math.round(r.nameSim * 100)}%)`}${r.exactName ? ' · exactly the same text' : ''}`],
+      ['Address', `${S('r')}${r.exactAddress ? 'Exactly the same' : r.addrMissing.some(Boolean) ? `Street missing for hotel ${r.addrMissing[0] ? p.i + 1 : p.j + 1}` : { same: 'Same', differ: 'Different', unclear: 'Not clear from the text' }[r.addrRelation]}${r.bno1 || r.bno2 ? ` · building no. ${esc(r.bno1 || '-')} / ${esc(r.bno2 || '-')}${r.bnoDiffer ? ' (differ)' : ''}` : ''}`],
+      ['Postal code', `${S('r')}${a.ZipCode || b.ZipCode ? `${esc(a.ZipCode || '-')} / ${esc(b.ZipCode || '-')}` : 'not given'}`],
+      ['City', `${S('r')}${esc(a.CityName || '-')} / ${esc(b.CityName || '-')}`]];
+    if (r.similar.length) rows.push(['Past corrections', `${S('r')}${r.similar.slice(0, 2).map(x => `${esc(L(x.verdict) || x.verdict)} for ${esc((x.names || []).join(' / '))} <span class="sub">(${esc(x.why.join(', '))})</span>`).join('<br>')}${r.learned ? '' : '<br><span class="sub">Not yet 2 confirmations in a row: check manually</span>'}`]);
+    if (W) {
+      const ws = (w, i) => !w ? '' : w.state === 'checking' || w.state === 'waiting' ? `${i + 1}: checking…` : w.found ? `${i + 1}: found` : `${i + 1}: ${w.state === 'done' ? 'not found' : w.state}`;
+      rows.push(['Web', `${S('w')}${ws(wa, p.i)} · ${ws(wb, p.j)}${p.web ? ` — ${esc(p.web.why)}` : ''}`]);
+      const ph = [wa, wb].map(w => w && w.found ? (w.phone ? esc(w.phone) : '-') : '-'), we = [wa, wb].map(w => w && w.found && w.website ? `<a class="lkchip" href="${esc(w.website)}" target="_blank" rel="noopener">website</a>` : '-');
+      rows.push(['Phone / website', `${S('w')}${ph[0]} ${we[0]} / ${ph[1]} ${we[1]}`]);
+      rows.push(['Also known as', `${S('w')}${[wa, wb].map((w, k) => w && w.found && w.aka.length ? `${k ? p.j + 1 : p.i + 1}: ${esc(w.aka.slice(0, 4).join(', '))}` : `${k ? p.j + 1 : p.i + 1}: none found`).join(' · ')}`]);
+      rows.push(['Photos', `${S('w')}${[wa, wb].map((w, k) => `${k ? p.j + 1 : p.i + 1}: ${w && w.found && w.photo ? 'found' : 'none found'}`).join(' · ')}`]);
+    }
+    return `<div class="pcard"><div class="ptitle">${nm(p.i)} <span class="sub">vs</span> ${nm(p.j)} <span class="verd ${cls}">${lbl}</span> <span class="src src-${F.src}">${F.src === 'r' ? 'from Rules check' : 'from Web check'}</span></div>
+      <div class="why">${esc(F.why)}</div><table class="kp"><tbody>${rows.map(([k, v]) => `<tr><th>${k}</th><td>${v}</td></tr>`).join('')}</tbody></table></div>`;
+  }).join('');
+  const hotelHtml = R.hs.map((h, i) => {
+    const w = W && W[i];
+    const web = !w ? '' : w.state === 'checking' ? '<div class="sub">Checking the web…</div>' : w.state === 'waiting' ? '<div class="sub">Waiting…</div>'
+      : !w.found ? `<div class="sub"><b>${w.state === 'timeout' ? 'Stopped after 20 s' : w.state === 'stopped' ? 'Stopped' : w.state === 'error' ? 'Web check failed (' + esc(w.err || '') + ')' : 'Nothing found on the web'}</b></div>`
+      : `<div class="sub">Best match: <b>${esc(w.name)}</b> (${esc(w.kind || '')}) · ${esc(w.display)}</div>
+         <div class="sub">Address: postcode ${yn(w.zipOk)} · city ${yn(w.cityOk)} · street ${yn(w.streetOk)}${w.phone ? ' · phone ' + esc(w.phone) : ''}</div>
+         <div class="sub">Also known as: ${w.aka.length ? esc(w.aka.join(', ')) : 'none found'} · Photos: ${w.photo ? 'found' : 'none found'}</div>
+         <div class="chips"><a class="lkchip" href="${esc(w.url)}" target="_blank" rel="noopener">OpenStreetMap page</a>${w.website ? `<a class="lkchip" href="${esc(w.website)}" target="_blank" rel="noopener">Hotel website</a>` : ''}${w.photo ? `<a class="lkchip" href="${esc(w.photo)}" target="_blank" rel="noopener">Photo</a>` : ''}</div>`;
+    return `<div class="hcard"><b>${nm(i)}</b> <span class="sub">${cmpFields(h)}</span>${web}<div class="chips">${cmpSearchChips(h)}</div></div>`;
+  }).join('');
+  $('cmpout').innerHTML = `<div class="sub" style="margin:6px 0">Checked ${fmtDT(R.at)} IST with the <b>${R.mode === 'rej' ? 'Rejected and Add New' : 'Duplicate and Mapping'}</b> rules · <span class="nosave">Manual check - not saved</span></div>${groups}${pairHtml}
+    <h3 style="margin:14px 0 4px;font-size:15px">Each hotel</h3><div class="sub">Search links open the sites with the hotel's name and address.${W ? '' : ' Press "Check on web" to look it up on OpenStreetMap and Wikidata.'}</div>${hotelHtml}`;
+  CMP.fin = fin;
+}
+function cmpText() {
+  const R = CMP.res; if (!R) return '';
+  const W = CMP.web, L2 = [`Compare hotels (manual check - not saved) - ${fmtDT(R.at)} IST - ${R.mode === 'rej' ? 'Rejected and Add New' : 'Duplicate and Mapping'} rules`];
+  R.hs.forEach((h, i) => L2.push(`${i + 1}. ${[h.HotelName, h.Line1, h.CityName, h.StateName, h.ZipCode, h.CountryName].filter(Boolean).join(', ')}`));
+  R.pairs.forEach(p => { const F = CMP.fin(p); L2.push(`${p.i + 1} vs ${p.j + 1}: ${CMP_V[F.v][0]} (${F.src === 'r' ? 'rules check' : 'web check'}) - ${F.why}`); });
+  if (W) W.forEach((w, i) => L2.push(`Web ${i + 1}: ${w.found ? `${w.name} - ${w.url}${w.aka.length ? ' - also known as: ' + w.aka.slice(0, 5).join(', ') : ''}${w.photo ? ' - photo found' : ''}` : 'nothing found on the web'}`));
+  return L2.join('\n');
+}
+$('cmpadd').onclick = () => { if (CMP.hotels.length < 4) { CMP.hotels.push(''); cmpPaintInputs(); const x = document.querySelector(`[data-cmpi="${CMP.hotels.length - 1}"]`); if (x) x.focus(); } };
+$('cmpgo').onclick = () => cmpRun(false);
+$('cmpweb').onclick = () => CMP.res ? cmpWeb() : cmpRun(true);
+$('cmpstop').onclick = () => { CMP.stop = true; if (CMP.ctl) CMP.ctl.abort(); };
+$('cmpcopy').onclick = async () => { try { await navigator.clipboard.writeText(cmpText()); toast('Result copied.'); } catch (e) { prompt('Copy the result:', cmpText()); } };
+$('cmpclear').onclick = () => { if (CMP.running) { CMP.stop = true; if (CMP.ctl) CMP.ctl.abort(); } CMP.hotels = ['', '']; CMP.res = null; CMP.web = null; cmpPaintInputs(); cmpPaint(); $('cmpprog').classList.add('hidden'); };
+const PAGES = ['upload', 'files', 'reports', 'compare'];
 function showPage(pg, o = {}) {
-  if (!PAGES.includes(pg)) pg = 'upload';
+  if (!PAGES.includes(pg) || (pg === 'compare' && !isAdmin())) pg = 'upload';
+  if (pg === 'compare') cmpOpen();
   if (document.body.classList.contains('cases-open')) closeCases();
   const same = document.body.dataset.page === pg;
   document.body.dataset.page = pg; paintHero();
@@ -3206,7 +3648,7 @@ function paintUser() {
   $('logoutbtn').classList.toggle('hidden', !ME);
   $('accessbtn').classList.toggle('hidden', !isAdmin()); $('signinsbtn').classList.toggle('hidden', !isAdmin()); $('nav-adminh').classList.toggle('hidden', !isAdmin()); if (isAdmin()) startNotif(); else stopNotif();
   const n = ME && ME.admin ? +ME.pending || 0 : 0; $('accbadge').textContent = n; $('accbadge').classList.toggle('hidden', !n);
-  $('setbtn').classList.toggle('hidden', !isAdmin());
+  $('setbtn').classList.toggle('hidden', !isAdmin()); $('nav-compare').classList.toggle('hidden', !isAdmin());
   document.body.classList.toggle('notadmin', !isAdmin());
   applyPerms();
 }
