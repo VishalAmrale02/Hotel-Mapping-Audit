@@ -496,6 +496,22 @@ body.mode-rej .uico:hover { border-color: #dc2626; color: #b91c1c; background: #
   html[data-theme="dark"] #cmp .src-r { background: #1e2a4a; color: #a9c2ff; } html[data-theme="dark"] #cmp .src-w { background: #0d2f22; color: #75e0a7; }
   #cmp .hcard { border: 1px solid var(--line); border-radius: 12px; padding: 10px 12px; margin: 8px 0; }
   #cmp .chips { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 6px; }
+  #cmp .conf { display: inline-block; padding: 2px 8px; border-radius: 7px; font-size: 12px; font-weight: 700; border: 1px solid var(--line); }
+  #cmp .conf-high { background: #eef4ff; color: #3538cd; border-color: #c7d7fe; } #cmp .conf-medium { background: var(--line-2); color: var(--ink-2); } #cmp .conf-low { background: var(--warn-bg); color: var(--warn); border-color: var(--warn-line); }
+  #cmp .lowhint { font-size: 12px; color: var(--warn); font-weight: 600; margin: -4px 0 6px; }
+  #cmp .mis { color: var(--err); font-weight: 600; } #cmp .okm { color: var(--ok); font-weight: 600; }
+  #cmp .src-l { background: #fef0c7; color: #93370d; } html[data-theme="dark"] #cmp .src-l { background: #352409; color: #fdc96b; }
+  #cmp .legend { font-size: 12px; color: var(--muted); margin: 4px 0 8px; display: flex; flex-wrap: wrap; gap: 6px; align-items: center; }
+  #cmp .dtog, #cmp .lktog { font-size: 12.5px; padding: 2px 0; }
+  #cmp .lkbox { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 6px 12px; margin: 6px 0 4px; padding: 8px; border: 1px dashed var(--line); border-radius: 10px; }
+  #cmp .lkin { display: flex; flex-direction: column; gap: 2px; font-size: 12px; min-width: 0; } #cmp .lkin span { font-weight: 600; color: var(--ink-2); }
+  #cmp .lkin input { width: 100%; box-sizing: border-box; height: 32px; font-size: 12.5px; } #cmp .lkid { color: var(--muted); overflow-wrap: anywhere; }
+  #cmp .notfound { margin-top: 4px; font-size: 12.5px; color: var(--ink-2); }
+  #cmp .cmptabs { display: inline-flex; gap: 4px; padding: 3px; border: 1px solid var(--line); border-radius: 10px; margin: 8px 0 2px; }
+  #cmp .cmptabs button { border: 0; background: transparent; padding: 6px 14px; border-radius: 8px; font-weight: 600; cursor: pointer; color: var(--ink-2); }
+  #cmp .cmptabs button[aria-pressed="true"] { background: #2563eb; color: #fff; }
+  #cmp .cmpmap { height: 380px; border-radius: 12px; border: 1px solid var(--line); margin-top: 8px; overflow: hidden; }
+  @media (max-width: 640px) { #cmp .lkbox { grid-template-columns: 1fr; } #cmp .cmpmap { height: 300px; } }
   #cmp .groups { margin: 8px 0; padding: 8px 10px; border-radius: 10px; background: var(--line-2); font-size: 13px; }
   @media (max-width: 640px) { #cmp .kp th { width: 92px; } #cmp .cmpbar .btn { flex: 1 1 auto; } }
   body:not([data-page="upload"]) .hero .steps, body:not([data-page="upload"]) #heroText { display: none; }
@@ -806,14 +822,16 @@ body.mode-rej .uico:hover { border-color: #dc2626; color: #b91c1c; background: #
     <div class="cmpbar">
       <button type="button" class="btn ghost" id="cmpadd">+ Add hotel</button>
       <button type="button" class="btn" id="cmpgo">Compare</button>
-      <button type="button" class="btn ghost" id="cmpweb">Check on web</button>
+      <button type="button" class="btn ghost" id="cmpweb">Check on web again</button>
       <button type="button" class="btn ghost hidden" id="cmpstop">Stop</button>
       <button type="button" class="btn ghost" id="cmpcopy" disabled>Copy result</button>
       <button type="button" class="btn ghost" id="cmpclear">Clear</button>
       <span class="engine" id="cmpeng"></span>
     </div>
     <div class="webprog hidden" id="cmpprog"><span id="cmpprogt"></span><span class="bar"><i id="cmpprogb"></i></span></div>
+    <div class="cmptabs hidden" id="cmptabs" role="group" aria-label="View"><button type="button" data-cmptab="result" aria-pressed="true">Result</button><button type="button" data-cmptab="map" aria-pressed="false">Map</button></div>
     <div id="cmpout"></div>
+    <div id="cmpmapw" class="hidden"><div id="cmpmap" class="cmpmap"></div><div id="cmpmapinfo" class="sub" style="margin-top:6px"></div><div class="sub">Map © OpenStreetMap contributors. Dashed line = at least one pin is only approximate (city level).</div></div>
   </section>
   <section class="card" id="reports" data-page="reports">
     <div class="card-h"><div><h2>Reports &amp; audit log</h2><p id="repSub">Pick a task, or All. Dates are the file dates (the date in the file name, e.g. 03_12_2026); files without a date in the name show under All dates only.</p><div class="jtype rtask" id="rtask" role="group" aria-label="Task"></div></div>
@@ -1844,7 +1862,7 @@ const badLink = (root, id) => [...root.querySelectorAll(`#${id} input`)].map(i =
 const readLinks = (root, id) => [...new Set([...root.querySelectorAll(`#${id} input`)].map(i => i.value.trim()).filter(Boolean))].slice(0, 30).map(url => ({ url, site: siteOfUrl(url) }));
 const rowsTxt = r => { r = (r || []).map(Number).sort((a, b) => a - b); return !r.length ? '' : r.length === 2 && r[1] === r[0] + 1 ? `Rows ${r[0]}-${r[1]}` : `Excel rows ${r.join(', ')}`; };   // Excel row numbers of the pair (header row not counted)
 const pairBad = p => !p.provisional && Array.isArray(p.excelRows) && p.excelRows.length > 0 && p.excelRows.length !== 2;
-const BUILD = '2026-12-14-compare-demo';
+const BUILD = '2026-12-14-compare-demo-2';
 async function checkBuild() { try { const h = await fetch(location.pathname + '?v=' + Date.now(), { cache: 'no-store' }).then(r => r.text()); const m = h.match(/const BUILD = '([^']+)'/); if (m && m[1] !== BUILD && !document.getElementById('newver')) document.body.insertAdjacentHTML('afterbegin', `<div id="newver" style="position:fixed;top:8px;left:50%;transform:translateX(-50%);z-index:9999;background:#1d4ed8;color:#fff;padding:8px 14px;border-radius:10px;font-size:13px;box-shadow:0 6px 18px rgba(0,0,0,.2)">A newer version of the portal is available. <button type="button" onclick="location.reload()" style="margin-left:8px;background:#fff;color:#1d4ed8;border:0;border-radius:7px;padding:3px 10px;font-weight:700;cursor:pointer">Reload</button></div>`); } catch (e) {} }
 setTimeout(checkBuild, 15000); setInterval(checkBuild, 10 * 60 * 1000);
 const unitNum = u => String(parseInt(String(u || '').replace(/\D/g, ''), 10));
@@ -3216,9 +3234,9 @@ $('snavback').onclick = closeMobileNav;
 (() => { let v = null; try { v = localStorage.getItem('auditNav'); } catch (e) {} setNav(v === null ? window.innerWidth >= 1280 : v === '1'); })();
 // Pages: 'upload' (first page), 'files', 'reports'. The page is kept in the address (?page=files) so Back/Forward and links work.
 // ---------- Compare hotels (DEMO, admins only) ----------
-// Step 1 runs the auditor's own Python rule functions (common.py, learn.py, prep_rej.py from kit_files, unchanged) in the browser
-// with Pyodide (free, loaded once from jsDelivr). Step 2 uses only free, open data: OpenStreetMap (Nominatim) and Wikidata.
-// Nothing is written anywhere: no file, decision, correction, learning or log.
+// Rules check: the auditor's own Python rule functions (common.py, learn.py, prep_rej.py from kit_files, unchanged), run in the
+// browser with Pyodide (free). Listing links: only the pasted URL text is read (the auditor's listing_id for Booking.com / Expedia /
+// Hotels.com). Web check (best effort, free, no key): OpenStreetMap (Nominatim), Wikidata, Wikipedia. Nothing is written anywhere.
 const CMP_GLUE = String.raw`# Compare hotels (demo): calls the auditor's own rule functions, loaded unchanged from kit_files. No rule of its own.
 import sys, types, json, re
 def _load(src):   # src: {'common.py': text, 'learn.py': text, 'prep_rej.py': text}; DATA: tables for the sbapi stand-in
@@ -3263,42 +3281,90 @@ def name_match_info(x, y):   # a found / also-known-as name vs a hotel name, wit
 def addr_info(a, b):
     a, b = json.loads(a) if isinstance(a, str) else a, json.loads(b) if isinstance(b, str) else b
     return json.dumps({'relation': C.addr_relation(a, b)})
+def listing_info(url):   # the auditor's own property-page check (Booking.com / Expedia / Hotels.com)
+    s, pid = C.listing_id(url)
+    return json.dumps({'site': s, 'id': pid})
 `;
-const CMP = { py: null, loading: null, hotels: ['', ''], res: null, web: null, stop: false, running: false };
-const CMP_COUNTRY = (() => { const m = new Map(); try { const dn = new Intl.DisplayNames(['en'], { type: 'region' }); for (let a = 65; a <= 90; a++) for (let b = 65; b <= 90; b++) { const c = String.fromCharCode(a, b), n = dn.of(c); if (n && n !== c) { m.set(c.toLowerCase(), n); m.set(n.toLowerCase(), n); } } } catch (e) {} ['usa', 'united states of america', 'uk', 'england', 'scotland', 'wales'].forEach((k, i) => m.set(k, ['United States', 'United States', 'United Kingdom', 'United Kingdom', 'United Kingdom', 'United Kingdom'][i])); return m; })();
+const CMP_SITES = ['Expedia', 'Booking.com', 'Hotels.com', 'Tripadvisor', 'Agoda', 'Google Maps', 'Other'];
+const cmpNew = () => ({ t: '', links: {} });
+const CMP = { py: null, loading: null, hotels: [cmpNew(), cmpNew()], res: null, web: null, stop: false, running: false, tab: 'result', open: {}, lopen: {} };
+const CMP_COUNTRY = (() => { const m = new Map(); try { const dn = new Intl.DisplayNames(['en'], { type: 'region' }); for (let a = 65; a <= 90; a++) for (let b = 65; b <= 90; b++) { const c = String.fromCharCode(a, b), n = dn.of(c); if (n && n !== c) { m.set(c.toLowerCase(), n); m.set(n.toLowerCase(), n); } } } catch (e) {} [['usa', 'United States'], ['united states of america', 'United States'], ['uk', 'United Kingdom'], ['england', 'United Kingdom'], ['scotland', 'United Kingdom'], ['wales', 'United Kingdom'], ['hellas', 'Greece']].forEach(([k, v]) => m.set(k, v)); return m; })();
 const CMP_STATEW = /\b(department|departamento|province|provincia|state|estado|region|región|county|district|prefecture|oblast|governorate|canton|parish|territory|municipality)\b/i;
+// postal codes: whole part, or at the start / end of a part ("847 00 Fira", "Paris 75008", "D5881")
+const CMP_PC = String.raw`(?:\d{3}\s\d{2}|\d{5}-\d{4}|\d{2}-\d{3}|\d{3}-\d{4}|\d{4}\s?[A-Z]{2}|[A-Z]{1,2}\d[A-Z\d]?\s\d[A-Z]{2}|[A-Z]\d[A-Z]\s?\d[A-Z]\d|[A-Z]\d{4}[A-Z]{0,3}|\d{4,6})`;
+const CMP_PC_ALL = new RegExp(`^${CMP_PC}$`, 'i'), CMP_PC_HEAD = new RegExp(`^(${CMP_PC})\\s+([^\\d]{2,})$`, 'i'), CMP_PC_TAIL = new RegExp(`^([^\\d]{2,}?)\\s+(${CMP_PC})$`, 'i');
+const CMP_STREETW = /\b(street|st\.?|road|rd\.?|avenue|ave?\.?|avda\.?|avenida|calle|c\/|carrer|rua|rue|via|viale|strasse|straße|str\.?|gasse|weg|lane|ln\.?|blvd\.?|boulevard|ruta|route|km|camino|carrera|jalan|jl\.?|soi|plaza|piazza|platz|odos|odós|agiou|agias|leoforos|ul\.?|ulica|drive|dr\.?|way|highway|hwy|square|sq\.?|place|pl\.?|quay|marg|nagar)\b/i;
 function cmpParse(line) {   // one free-text line -> the supplier-row fields the auditor's functions read
   const raw = String(line || '').trim(); if (!raw) return null;
-  let parts = (raw.includes('\t') ? raw.split('\t') : raw.split(/\s*[,;|]\s*/)).map(x => x.trim()).filter(Boolean);
+  let parts = (raw.includes('\t') ? raw.split('\t') : raw.split(/\s*[,;|]\s*|\s+\/\s+/)).map(x => x.trim()).filter(Boolean);
   const h = { HotelName: parts.shift() || '' };
-  const ci = parts.findIndex(x => CMP_COUNTRY.has(x.toLowerCase()));
-  if (ci >= 0) { h.CountryName = CMP_COUNTRY.get(parts[ci].toLowerCase()); parts.splice(ci, 1); }
-  const zi = parts.findIndex(x => /\d/.test(x) && x.length <= 10 && x.split(/\s+/).length <= 2 && /^[A-Za-z]{0,3}[\s-]?\d[\dA-Za-z\s-]*$/.test(x) && !/^\d{1,4}\s+[A-Za-z]{3,}/.test(x));
-  if (zi >= 0) { h.ZipCode = parts[zi]; parts.splice(zi, 1); }
-  const si = parts.findIndex(x => CMP_STATEW.test(x));
+  let ci = parts.findIndex(x => CMP_COUNTRY.has(x.toLowerCase()));
+  if (ci < 0) ci = parts.findIndex(x => { const w = x.split(/\s+/); return w.length > 1 && CMP_COUNTRY.has(w[w.length - 1].toLowerCase()) && !/\d/.test(x); });
+  if (ci >= 0) { const x = parts[ci]; if (CMP_COUNTRY.has(x.toLowerCase())) { h.CountryName = CMP_COUNTRY.get(x.toLowerCase()); parts.splice(ci, 1); } else { const w = x.split(/\s+/); h.CountryName = CMP_COUNTRY.get(w.pop().toLowerCase()); parts[ci] = w.join(' '); } }
+  let cityHint = null;
+  for (let k = 0; k < parts.length && !h.ZipCode; k++) {
+    const x = parts[k], m1 = x.match(CMP_PC_HEAD), m2 = x.match(CMP_PC_TAIL);
+    if (CMP_PC_ALL.test(x) && !(/^\d{1,3}$/.test(x))) { h.ZipCode = x; parts.splice(k, 1); }
+    else if (m1 && !CMP_STREETW.test(m1[2])) { h.ZipCode = m1[1]; parts[k] = cityHint = m1[2].trim(); }
+    else if (m2 && !CMP_STREETW.test(m2[1])) { h.ZipCode = m2[2]; parts[k] = cityHint = m2[1].trim(); }
+  }
+  const si = parts.findIndex(x => CMP_STATEW.test(x) && x !== cityHint);
   if (si >= 0) { h.StateName = parts[si]; parts.splice(si, 1); }
-  const streetLike = x => /\d/.test(x) || /\b(street|st\.?|road|rd\.?|avenue|av\.?|avda|calle|rue|via|strasse|straße|str\.|lane|ln|blvd|boulevard|ruta|route|km|camino|carrera|jalan|jl\.?|soi|plaza|piazza|platz|road)\b/i.test(x);
-  // city: the first part after the street ("street, city, state"); with no street, the last part ("state, city")
-  let ls = -1; parts.forEach((x, k) => { if (streetLike(x)) ls = k; });
-  const after = parts.map((x, k) => k).filter(k => k > ls && !streetLike(parts[k]));
-  if (after.length) {
-    const ci = ls >= 0 ? after[0] : after[after.length - 1];
-    h.CityName = parts[ci];
-    if (!h.StateName && ls >= 0 && after.length > 1) h.StateName = parts[after[1]];
-    parts = parts.filter((x, k) => k !== ci && !(ls >= 0 && !h.StateName === false && k === after[1] && h.StateName === parts[after[1]]));
-  } else if (parts.length) { h.CityName = parts.pop(); }
-  if (parts.length) h.Line1 = parts.join(', ');
+  const streetLike = x => x !== cityHint && (/\d/.test(x) || CMP_STREETW.test(x));
+  let city = -1;
+  if (cityHint) city = parts.indexOf(cityHint);
+  else {
+    let ls = -1; parts.forEach((x, k) => { if (streetLike(x)) ls = k; });
+    const non = parts.map((x, k) => k).filter(k => !streetLike(parts[k]));
+    const after = non.filter(k => k > ls), before = non.filter(k => k < ls);
+    city = ls < 0 ? non[non.length - 1] ?? -1 : after.length ? after[0] : before.length ? before[before.length - 1] : -1;
+    if (city >= 0 && ls >= 0 && !h.StateName) { const nx = after.find(k => k > city); if (nx != null) { h.StateName = parts[nx]; parts = parts.map((x, k) => k === nx ? null : x); } }
+  }
+  if (city >= 0 && parts[city] != null) { h.CityName = parts[city]; parts[city] = null; }
+  const rest = parts.filter(x => x != null);
+  if (rest.length) h.Line1 = rest.join(', ');
   return h;
 }
 const cmpFields = h => h ? [['Name', h.HotelName], ['Street', h.Line1], ['City', h.CityName], ['State', h.StateName], ['Postal', h.ZipCode], ['Country', h.CountryName]].filter(x => x[1]).map(([k, v]) => `${k}: <b>${esc(v)}</b>`).join(' · ') : '';
+// ---------- listing links: site + property ID from the pasted URL text only (nothing is fetched) ----------
+function cmpListing(url, box) {
+  const t = String(url || '').trim(); if (!t) return null;
+  let u; try { u = new URL(/^https?:\/\//i.test(t) ? t : 'https://' + t); } catch (e) { return { site: box, id: null, url: t, bad: 'not a link' }; }
+  const host = u.hostname.toLowerCase().replace(/^www\./, ''), path = decodeURIComponent(u.pathname);
+  if (CMP.py) { const r = cmpPy('listing_info', u.href); if (r.site) return { site: r.site, id: r.id, url: u.href, bad: r.id ? null : 'not a property page' }; }
+  let m;
+  if (/(^|\.)tripadvisor\./.test(host)) { m = path.match(/-d(\d+)-/); return { site: 'Tripadvisor', id: m ? 'd' + m[1] : null, url: u.href, bad: m ? null : 'not a property page' }; }
+  if (/(^|\.)agoda\./.test(host)) { const hid = u.searchParams.get('hid') || u.searchParams.get('hotel_id') || u.searchParams.get('selectedproperty'); m = path.match(/^\/(?:[a-z]{2}-[a-z]{2}\/)?([^/]+)\/hotel\//i); const id = hid ? 'hid' + hid : m ? m[1].toLowerCase() : null; return { site: 'Agoda', id, url: u.href, bad: id ? null : 'not a property page' }; }
+  if (/(^|\.)google\.[a-z.]+$/.test(host) && /\/maps/.test(path) || /^maps\.(app\.goo\.gl|google\.)/.test(host) || host === 'goo.gl') {
+    const cid = u.searchParams.get('cid') || u.searchParams.get('ludocid'), pid = u.searchParams.get('query_place_id') || u.searchParams.get('ftid');
+    const ft = (u.href.match(/!1s(0x[0-9a-f]+:0x[0-9a-f]+)/i) || [])[1] || (u.href.match(/[?&!]ftid=(0x[0-9a-f]+:0x[0-9a-f]+)/i) || [])[1];
+    const short = /goo\.gl$/.test(host) ? 'link ' + path.replace(/\//g, '') : null;
+    const id = cid ? 'cid ' + cid : ft ? ft.toLowerCase() : pid ? 'place ' + pid : short;
+    return { site: 'Google Maps', id, url: u.href, bad: id ? null : 'no place ID in this link' };
+  }
+  return { site: host, id: (host + path).replace(/\/+$/, '').toLowerCase(), url: u.href, bad: null, other: true };
+}
+function cmpLinksOf(i) { return CMP_SITES.map(s => cmpListing((CMP.hotels[i] || {}).links[s], s)).filter(Boolean); }
+function cmpListPair(i, j) {   // same site + same ID = same listing; same site + different ID = double listing
+  const A = cmpLinksOf(i).filter(x => x.id), B = cmpLinksOf(j).filter(x => x.id), same = [], dbl = [];
+  A.forEach(a => B.filter(b => b.site === a.site).forEach(b => (a.id === b.id ? same : dbl).push({ site: a.site, a, b })));
+  return { same, dbl };
+}
 function cmpPaintInputs() {
-  $('cmphotels').innerHTML = CMP.hotels.map((v, i) => `<div class="hrow"><span class="hn">${i + 1}</span><div class="hin"><input type="text" data-cmpi="${i}" value="${esc(v)}" placeholder="${i ? 'e.g. the same hotel written differently' : 'e.g. Hosteria Vegetariana, Junín Department, Merlo, AR, 5881'}" aria-label="Hotel ${i + 1}" autocomplete="off"><div class="parsed" id="cmpp${i}">${cmpFields(cmpParse(v))}</div></div>${i >= 2 ? `<button type="button" class="sm ghost" data-cmprm="${i}" title="Remove hotel ${i + 1}" style="margin-top:4px">✕</button>` : ''}</div>`).join('');
-  document.querySelectorAll('[data-cmpi]').forEach(x => { x.oninput = () => { CMP.hotels[+x.dataset.cmpi] = x.value; $('cmpp' + x.dataset.cmpi).innerHTML = cmpFields(cmpParse(x.value)); }; x.onkeydown = e => { if (e.key === 'Enter') cmpRun(); }; });
-  document.querySelectorAll('[data-cmprm]').forEach(b => b.onclick = () => { CMP.hotels.splice(+b.dataset.cmprm, 1); cmpPaintInputs(); });
+  $('cmphotels').innerHTML = CMP.hotels.map((h, i) => {
+    const n = CMP_SITES.filter(s => h.links[s]).length, open = CMP.lopen[i];
+    return `<div class="hrow"><span class="hn">${i + 1}</span><div class="hin"><input type="text" data-cmpi="${i}" value="${esc(h.t)}" placeholder="${i ? 'e.g. the same hotel written differently' : 'e.g. Hosteria Vegetariana, Junín Department, Merlo, AR, 5881'}" aria-label="Hotel ${i + 1}" autocomplete="off"><div class="parsed" id="cmpp${i}">${cmpFields(cmpParse(h.t))}</div>
+      <button type="button" class="link lktog" data-cmplt="${i}" aria-expanded="${open ? 'true' : 'false'}">${open ? '▾' : '▸'} Paste listing links (optional)${n ? ` · ${n} added` : ''}</button>
+      <div class="lkbox${open ? '' : ' hidden'}">${CMP_SITES.map(s => { const L2 = cmpListing(h.links[s], s); return `<label class="lkin"><span>${esc(s)}</span><input type="url" data-cmpl="${i}" data-site="${esc(s)}" value="${esc(h.links[s] || '')}" placeholder="Paste the ${esc(s === 'Other' ? 'property' : s)} page link"><small class="lkid" id="cmpid${i}_${CMP_SITES.indexOf(s)}">${L2 ? (L2.id ? `${esc(L2.site)} ID <b>${esc(L2.id)}</b>` : `<i>${esc(L2.bad || '')}</i>`) : ''}</small></label>`; }).join('')}</div>
+    </div>${i >= 2 ? `<button type="button" class="sm ghost" data-cmprm="${i}" title="Remove hotel ${i + 1}" style="margin-top:4px">✕</button>` : ''}</div>`; }).join('');
+  document.querySelectorAll('[data-cmpi]').forEach(x => { x.oninput = () => { CMP.hotels[+x.dataset.cmpi].t = x.value; $('cmpp' + x.dataset.cmpi).innerHTML = cmpFields(cmpParse(x.value)); }; x.onkeydown = e => { if (e.key === 'Enter') cmpRun(); }; });
+  document.querySelectorAll('[data-cmpl]').forEach(x => x.oninput = () => { const i = +x.dataset.cmpl, s = x.dataset.site; CMP.hotels[i].links[s] = x.value; const L2 = cmpListing(x.value, s); $(`cmpid${i}_${CMP_SITES.indexOf(s)}`).innerHTML = L2 ? (L2.id ? `${esc(L2.site)} ID <b>${esc(L2.id)}</b>` : `<i>${esc(L2.bad || '')}</i>`) : ''; });
+  document.querySelectorAll('[data-cmplt]').forEach(b => b.onclick = () => { CMP.lopen[b.dataset.cmplt] = !CMP.lopen[b.dataset.cmplt]; cmpPaintInputs(); });
+  document.querySelectorAll('[data-cmprm]').forEach(b => b.onclick = () => { CMP.hotels.splice(+b.dataset.cmprm, 1); CMP.lopen = {}; cmpPaintInputs(); });
   $('cmpadd').disabled = CMP.hotels.length >= 4;
 }
 function cmpOpen() {
-  $('cmpmode').textContent = MODES[MODE] ? MODES[MODE].label || (MODE === 'rej' ? 'Rejected and Add New' : 'Duplicate and Mapping') : '';
+  $('cmpmode').textContent = MODE === 'rej' ? 'Rejected and Add New' : 'Duplicate and Mapping';
   if (!$('cmphotels').children.length) cmpPaintInputs();
   cmpEngine().catch(() => {});
 }
@@ -3320,86 +3386,140 @@ async function cmpEngine() {   // load Pyodide + the auditor's code once
     py.globals.set('SRC_JSON', JSON.stringify(src)); py.globals.set('DATA_JSON', JSON.stringify({ corrections: c, pair_decisions: d, learn_patterns: lp }));
     const info = JSON.parse(py.runPython('import json\ninit(json.loads(SRC_JSON), json.loads(DATA_JSON))'));
     CMP.py = py; $('cmpeng').textContent = `Audit rules ready · ${info.items} past corrections / decisions, ${info.patterns} learned patterns`;
+    if (CMP.hotels.some(h => Object.values(h.links).some(Boolean))) cmpPaintInputs();   // listing IDs now read with the auditor's own check
     return py;
   })();
   CMP.loading.catch(e => { CMP.loading = null; $('cmpeng').textContent = 'Could not load the audit rules: ' + (e.message || e) + ' - press Compare to try again'; });
   return CMP.loading;
 }
 const cmpPy = (fn, ...a) => JSON.parse(CMP.py.globals.get(fn)(...a.map(x => typeof x === 'string' ? x : JSON.stringify(x))));
-const CMP_V = { same: ['Same hotel', 'v-same'], diff: ['Different hotels', 'v-diff'], unsure: ['Not sure', 'v-unsure'] };
+const cmpDigits = z => String(z || '').replace(/\D/g, '');
+const cmpFold = s => String(s || '').toLowerCase().normalize('NFKD').replace(/[̀-ͯ]/g, '').replace(/[^a-z0-9]+/g, '');
 const cmpSameV = v => v === 'Same' || v === 'Error';   // Duplicate tab: Same / Different; Rejected tab: Error = same hotel
-function cmpRules(r) {   // the auditor's rule outputs -> result; nothing new is decided here
-  if (r.learned) return { v: cmpSameV(r.learned) ? 'same' : 'diff', why: `Learned pattern: ${(r.learnedPattern || {}).count || 2} manual confirmations said "${L(r.learned)}" for this kind of pair` };
-  if (r.exactName && r.exactAddress) return { v: 'same', why: 'Name and address are exactly the same' };
-  if (r.reviewRule === 'same_both') return { v: 'same', why: 'Name and street address are the same and at the same place' };
-  if (r.reviewRule === 'diff_both') return { v: 'diff', why: 'Name and address are both clearly different' };
-  const w = [];
-  if (r.bnoDiffer) w.push(`building numbers differ (${r.bno1} vs ${r.bno2})`);
-  if (r.nameRelation === 'same') w.push('same name'); else if (r.nameRelation === 'differ') w.push('names clearly differ'); else w.push('names are similar');
-  if (r.addrMissing.some(Boolean)) w.push('a street address is missing'); else if (r.addrRelation === 'differ') w.push('addresses differ'); else w.push('address could not be confirmed');
-  if (r.similar.length) w.push('similar to a past correction');
-  return { v: 'unsure', why: w.join(', ').replace(/^./, c => c.toUpperCase()) };
-}
 const cmpPairs = n => { const o = []; for (let i = 0; i < n; i++) for (let j = i + 1; j < n; j++) o.push([i, j]); return o; };
+function cmpDist(a, b) { if (!a || !b) return null; const p = Math.PI / 180, d = Math.sin((b.lat - a.lat) * p / 2) ** 2 + Math.cos(a.lat * p) * Math.cos(b.lat * p) * Math.sin((b.lon - a.lon) * p / 2) ** 2; return 12742000 * Math.asin(Math.sqrt(d)); }
+function cmpDir(a, b) { if (cmpDist(a, b) < 5) return 'same spot'; const p = Math.PI / 180, y = Math.sin((b.lon - a.lon) * p) * Math.cos(b.lat * p), x = Math.cos(a.lat * p) * Math.sin(b.lat * p) - Math.sin(a.lat * p) * Math.cos(b.lat * p) * Math.cos((b.lon - a.lon) * p); const deg = (Math.atan2(y, x) / p + 360) % 360; return ['north', 'north-east', 'east', 'south-east', 'south', 'south-west', 'west', 'north-west'][Math.round(deg / 45) % 8]; }
+const cmpKm = m => m == null ? '' : m < 5 ? '0 m,' : m < 1000 ? `${Math.round(m)} m` : `${(m / 1000).toFixed(m < 10000 ? 1 : 0)} km`;
+// ---------- the verdict: always Same / Different with a confidence; built from the auditor's rule outputs + listing / web proof ----------
+// A wrong merge is worse than a missed duplicate: without enough evidence for Same the answer is "Different hotels" with Low confidence.
+function cmpVerdict(p, R) {
+  const r = p.r, a = R.hs[p.i], b = R.hs[p.j], lk = p.lk, w = p.web || {};
+  const V = (v, conf, why, src) => ({ v, conf, why, src });
+  if (lk.dbl.length) { const d = lk.dbl[0]; return V('diff', 'High', `Double listing: ${d.site} has a separate page for each hotel (${d.a.id} / ${d.b.id})`, 'Links'); }
+  if (lk.same.length) { const d = lk.same[0]; return V('same', 'High', `Same listing: both links are the same ${d.site} page (${d.a.id})`, 'Links'); }
+  if (r.learned) return V(cmpSameV(r.learned) ? 'same' : 'diff', 'Medium', `Learned pattern: ${(r.learnedPattern || {}).count || 2} manual confirmations in a row for this kind of pair`, 'Rules');
+  if (r.exactName && r.exactAddress) return V('same', 'High', 'Name and address are exactly the same', 'Rules');
+  if (r.reviewRule === 'same_both') return V('same', 'High', 'Same name and same street address at the same place', 'Rules');
+  if (r.reviewRule === 'diff_both') return V('diff', 'High', 'Name and address are both clearly different', 'Rules');
+  // web proof (only real evidence changes the answer)
+  if (w.sameOsm) return V('same', 'High', `Both are the same place on OpenStreetMap (${w.sameOsm})`, 'Web');
+  if (w.aka) return V('same', 'Medium', `Also known as: "${w.aka.name}" (${w.aka.src}) matches hotel ${w.aka.other}`, 'Web');
+  if (w.dist != null && w.dist > 1000) return V('diff', 'Medium', `${cmpKm(w.dist)} apart on the map${r.nameRelation === 'same' ? ' although the names are the same' : ''}`, 'Web');
+  if (w.addrDiffer) return V('diff', 'Medium', 'The addresses found on the web are clearly different', 'Web');
+  if (w.dist != null && w.dist < 200 && r.nameRelation !== 'differ' && !r.bnoDiffer) return V('same', 'Medium', `Similar names and only ${cmpKm(w.dist)} apart on the map`, 'Web');
+  if (r.bnoDiffer) return V('diff', 'Medium', `Building numbers differ (${r.bno1} vs ${r.bno2})`, 'Rules');
+  const zA = cmpDigits(a.ZipCode), zB = cmpDigits(b.ZipCode), city = a.CityName && b.CityName && cmpFold(a.CityName) === cmpFold(b.CityName);
+  if (r.nameRelation === 'same' && r.addrRelation !== 'differ' && city && zA && zA === zB) return V('same', 'Medium', 'Same name, same city and same postal code', 'Rules');
+  if (r.nameRelation === 'differ') return V('diff', 'Medium', 'Names are clearly different and nothing links them', 'Rules');
+  if (r.addrRelation === 'differ') return V('diff', 'Medium', 'Addresses are clearly different', 'Rules');
+  if (zA && zB && zA !== zB) return V('diff', 'Medium', `Postal codes differ (${a.ZipCode} / ${b.ZipCode})`, 'Rules');
+  const thin = h => !h.Line1 && !h.CityName && !h.ZipCode;
+  if (thin(a) && thin(b) && r.nameRelation === 'unclear' && !w.anyFound) return V('manual', null, 'Only the names were given and nothing else could be compared', 'Rules');
+  const what = [r.nameRelation === 'same' ? 'same name' : 'similar names', r.addrMissing.some(Boolean) ? 'a street address is missing' : 'the address could not be confirmed', city ? 'same city' : ''].filter(Boolean).join(', ');
+  return V('diff', 'Low', `Not enough evidence for the same hotel (${what})`, w.done ? 'Web' : 'Rules');
+}
 async function cmpRun(withWeb) {
-  const hs = CMP.hotels.map(cmpParse);
+  const hs = CMP.hotels.map(h => cmpParse(h.t));
   const n = hs.filter(Boolean).length;
   if (n < 2 || hs.slice(0, n).some(h => !h)) { toast('Enter at least 2 hotels, one per line.'); return; }
   try { await cmpEngine(); } catch (e) { $('cmpout').innerHTML = `<div class="msg bad">Could not load the audit rules: ${esc(e.message || e)}</div>`; return; }
+  if (CMP.running) { CMP.stop = true; if (CMP.ctl) CMP.ctl.abort(); for (let k = 0; k < 50 && CMP.running; k++) await new Promise(r => setTimeout(r, 100)); }
   const mode = MODE === 'rej' ? 'rej' : 'dup';
-  CMP.res = { hs: hs.slice(0, n), mode, at: new Date(), pairs: cmpPairs(n).map(([i, j]) => { const r = cmpPy('pair', hs[i], hs[j], mode); return { i, j, r, rule: cmpRules(r), web: null }; }) };
-  CMP.web = null; cmpPaint();
-  if (withWeb || CMP.res.pairs.some(p => p.rule.v === 'unsure')) cmpWeb();
+  CMP.res = { hs: hs.slice(0, n), mode, at: new Date(), pairs: cmpPairs(n).map(([i, j]) => ({ i, j, r: cmpPy('pair', hs[i], hs[j], mode), lk: cmpListPair(i, j), web: null })) };
+  CMP.web = null; CMP.open = {}; cmpPaint();
+  setTimeout(() => cmpWeb(), 50);   // best-effort web check in the background; the verdict above never waits for it
 }
-// ---------- web check: free, open data only ----------
+// ---------- web check: free, open data only, best effort ----------
 const CMP_LIMIT = 20000;   // per hotel
 let cmpLastCall = 0;
-async function cmpFetch(url, signal) {   // OpenStreetMap asks for at most 1 request per second
-  const wait = Math.max(0, cmpLastCall + 1100 - Date.now()); if (wait) await new Promise(r => setTimeout(r, wait));
-  cmpLastCall = Date.now();
+async function cmpFetch(url, signal, osm) {   // OpenStreetMap asks for at most 1 request per second
+  if (osm) { const wait = Math.max(0, cmpLastCall + 1100 - Date.now()); if (wait) await new Promise(r => setTimeout(r, wait)); cmpLastCall = Date.now(); }
   const r = await fetch(url, { signal, headers: { 'Accept-Language': 'en' } }); if (!r.ok) throw new Error('HTTP ' + r.status); return r.json();
 }
 const CMP_KIND = /^(hotel|hostel|guest_house|motel|apartment|chalet|camp_site|caravan_site|alpine_hut|resort|wilderness_hut)$/;
+const nomi = q => `https://nominatim.openstreetmap.org/search?format=jsonv2&addressdetails=1&extratags=1&namedetails=1&limit=8&q=${encodeURIComponent(q)}`;
 async function cmpLookup(h, signal) {
-  const q1 = [h.HotelName, h.Line1, h.CityName, h.StateName, h.CountryName].filter(Boolean).join(', ');
-  const qs = [...new Set([q1, [h.HotelName, h.CityName, h.CountryName].filter(Boolean).join(', '), [h.HotelName, h.CountryName].filter(Boolean).join(', ')])];
+  const out = { found: false, aka: [], loc: null };
+  const qs = [...new Set([[h.HotelName, h.Line1, h.CityName, h.StateName, h.CountryName], [h.HotelName, h.CityName, h.CountryName], [h.HotelName, h.CountryName]].map(x => x.filter(Boolean).join(', ')))];
   let best = null;
   for (const q of qs) {
-    const list = await cmpFetch(`https://nominatim.openstreetmap.org/search?format=jsonv2&addressdetails=1&extratags=1&namedetails=1&limit=8&q=${encodeURIComponent(q)}`, signal);
+    const list = await cmpFetch(nomi(q), signal, true);
     const sc = list.map(x => { const nm = (x.namedetails || {}).name || x.name || ''; const rel = cmpPy('name_match_info', h.HotelName, nm); return { x, nm, rel, score: rel.sim + (CMP_KIND.test(x.type) ? .15 : 0) }; })
       .filter(o => o.rel.relation !== 'differ' && o.rel.sim >= .5).sort((a, b) => b.score - a.score);
     if (sc.length) { best = sc[0]; break; }
   }
-  if (!best) return { found: false };
-  const x = best.x, nd = x.namedetails || {}, et = x.extratags || {}, ad = x.address || {};
-  const aka = new Set(Object.entries(nd).filter(([k]) => /^(alt_name|old_name|official_name|short_name|loc_name|int_name|name:[a-z]{2,3})$/.test(k)).flatMap(([, v]) => String(v).split(';')).map(v => v.trim()).filter(v => v && v !== best.nm));
-  let photo = et.image && /^https?:/.test(et.image) ? et.image : et.wikimedia_commons && /^File:/.test(et.wikimedia_commons) ? 'https://commons.wikimedia.org/wiki/' + encodeURIComponent(et.wikimedia_commons) : null;
-  let website = et.website || et['contact:website'] || null; const phone = et.phone || et['contact:phone'] || null;
-  if (et.wikidata && /^Q\d+$/.test(et.wikidata)) {
-    try {
-      const wd = await cmpFetch(`https://www.wikidata.org/w/api.php?action=wbgetentities&ids=${et.wikidata}&props=aliases|labels|claims&format=json&origin=*`, signal);
-      const e = (wd.entities || {})[et.wikidata] || {};
-      Object.values(e.aliases || {}).flat().forEach(a => a.value && a.value !== best.nm && aka.add(a.value));
-      Object.values(e.labels || {}).forEach(a => a.value && a.value !== best.nm && aka.add(a.value));
-      const cl = e.claims || {}, val = p => (((cl[p] || [])[0] || {}).mainsnak || {}).datavalue;
-      const p18 = val('P18'); if (!photo && p18) photo = 'https://commons.wikimedia.org/wiki/File:' + encodeURIComponent(p18.value);
-      const p856 = val('P856'); if (!website && p856) website = p856.value;
-    } catch (e) { if (signal.aborted) throw e; }
+  const addAka = (name, src, url) => { name = String(name || '').trim(); if (name && name.length < 90 && cmpFold(name) !== cmpFold(best ? best.nm : h.HotelName) && cmpFold(name) !== cmpFold(h.HotelName) && !out.aka.some(a => cmpFold(a.name) === cmpFold(name))) out.aka.push({ name, src, url }); };
+  let wdId = null, wpTitle = null;
+  if (best) {
+    const x = best.x, nd = x.namedetails || {}, et = x.extratags || {}, ad = x.address || {}, osmUrl = `https://www.openstreetmap.org/${x.osm_type}/${x.osm_id}`;
+    Object.entries(nd).filter(([k]) => /^(alt_name|old_name|official_name|short_name|loc_name|int_name|name:[a-z]{2,3})$/.test(k)).forEach(([, v]) => String(v).split(';').forEach(n => addAka(n, 'OpenStreetMap', osmUrl)));
+    const street = [ad.house_number, ad.road].filter(Boolean).join(' ');
+    Object.assign(out, { found: true, osm: `${x.osm_type}/${x.osm_id}`, url: osmUrl, name: best.nm, kind: x.type, display: x.display_name,
+      row: { HotelName: best.nm, Line1: street, CityName: ad.city || ad.town || ad.village || ad.municipality || '', StateName: ad.state || '', ZipCode: ad.postcode || '', CountryName: ad.country || '' },
+      website: et.website || et['contact:website'] || null, phone: et.phone || et['contact:phone'] || null,
+      loc: { lat: +x.lat, lon: +x.lon, level: 'hotel', label: best.nm } });
+    wdId = /^Q\d+$/.test(et.wikidata || '') ? et.wikidata : null;
+    if (et.wikipedia && /^en:/.test(et.wikipedia)) wpTitle = et.wikipedia.slice(3);
+    const f = cmpFold, row = out.row;
+    out.zipOk = h.ZipCode && row.ZipCode ? cmpDigits(row.ZipCode) === cmpDigits(h.ZipCode) : null;
+    out.cityOk = h.CityName ? [row.CityName, ad.town, ad.village, ad.city, ad.municipality, ad.suburb].some(c => c && f(c) === f(h.CityName)) || f(x.display_name).includes(f(h.CityName)) : null;
+    out.streetOk = h.Line1 && street ? cmpPy('addr_info', h, row).relation !== 'differ' && f(h.Line1).includes(f(ad.road || '').slice(0, 8)) : null;
   }
-  const street = [ad.house_number, ad.road].filter(Boolean).join(' ');
-  const row = { HotelName: best.nm, Line1: street, CityName: ad.city || ad.town || ad.village || ad.municipality || ad.county || '', StateName: ad.state || '', ZipCode: ad.postcode || '', CountryName: ad.country || '', Lat: x.lat, Long: x.lon };
-  const f = s => String(s || '').toLowerCase().normalize('NFKD').replace(/[̀-ͯ]/g, '').replace(/[^a-z0-9]+/g, '');
-  const zipOk = h.ZipCode && row.ZipCode ? (f(row.ZipCode).includes(f(h.ZipCode).replace(/^[a-z]+/, '')) || f(h.ZipCode).includes(f(row.ZipCode))) : null;
-  const cityOk = h.CityName ? [row.CityName, ad.town, ad.village, ad.city, ad.municipality, ad.suburb].some(c => c && f(c) === f(h.CityName)) || f(x.display_name).includes(f(h.CityName)) : null;
-  const streetOk = h.Line1 && street ? cmpPy('addr_info', h, row).relation !== 'differ' && f(h.Line1).includes(f(ad.road || '').slice(0, 8)) : null;
-  return { found: true, osm: `${x.osm_type}/${x.osm_id}`, url: `https://www.openstreetmap.org/${x.osm_type}/${x.osm_id}`, name: best.nm, kind: x.type, display: x.display_name, row, aka: [...aka].slice(0, 12), photo, website, phone, zipOk, cityOk, streetOk };
+  try {   // Wikidata: other names (aliases), website, Wikipedia page
+    if (wdId) {
+      const wd = await cmpFetch(`https://www.wikidata.org/w/api.php?action=wbgetentities&ids=${wdId}&props=aliases|labels|claims|sitelinks&sitefilter=enwiki&format=json&origin=*`, signal);
+      const e = (wd.entities || {})[wdId] || {}, wdUrl = `https://www.wikidata.org/wiki/${wdId}`;
+      Object.values(e.aliases || {}).flat().forEach(a => addAka(a.value, 'Wikidata', wdUrl));
+      Object.values(e.labels || {}).forEach(a => addAka(a.value, 'Wikidata', wdUrl));
+      const p856 = ((((e.claims || {}).P856 || [])[0] || {}).mainsnak || {}).datavalue; if (!out.website && p856) out.website = p856.value;
+      if (!wpTitle && e.sitelinks && e.sitelinks.enwiki) wpTitle = e.sitelinks.enwiki.title;
+      out.wikidata = wdUrl;
+    }
+    if (!wpTitle) {   // Wikipedia search by name + city; only a page whose title is the same hotel name counts
+      const s = await cmpFetch(`https://en.wikipedia.org/w/api.php?action=query&list=search&srlimit=3&format=json&origin=*&srsearch=${encodeURIComponent([h.HotelName, h.CityName].filter(Boolean).join(' '))}`, signal);
+      const hit = ((s.query || {}).search || []).find(x => cmpPy('name_match_info', h.HotelName, x.title.replace(/\s*\(.*\)$/, '')).relation === 'same');
+      if (hit) wpTitle = hit.title;
+    }
+    if (wpTitle) {   // Wikipedia: redirects (other names) and "formerly / also known as" in the intro
+      const wp = await cmpFetch(`https://en.wikipedia.org/w/api.php?action=query&prop=redirects|extracts&exintro=1&explaintext=1&rdlimit=50&redirects=1&format=json&origin=*&titles=${encodeURIComponent(wpTitle)}`, signal);
+      const pg = Object.values((wp.query || {}).pages || {})[0] || {}, wpUrl = `https://en.wikipedia.org/wiki/${encodeURIComponent((pg.title || wpTitle).replace(/ /g, '_'))}`;
+      if (pg.pageid) {
+        out.wikipedia = wpUrl;
+        (pg.redirects || []).forEach(rd => addAka(rd.title, 'Wikipedia', wpUrl));
+        const ex = String(pg.extract || ''), rx = /\b(?:formerly(?: known as)?|previously(?: known as)?|originally(?: known as)?|also known as|renamed from|was called|operated as)\s+(?:the\s+)?["“]?([A-Z][^,;.()"”\n]{2,60})/g;
+        let m; while ((m = rx.exec(ex))) addAka(m[1].trim(), 'Wikipedia', wpUrl);
+        if (!out.found) out.found = true;
+      }
+    }
+  } catch (e) { if (signal.aborted) throw e; }
+  if (!out.loc) {   // map position from the address, else the city only
+    const q1 = h.Line1 ? [h.Line1, h.ZipCode, h.CityName, h.StateName, h.CountryName].filter(Boolean).join(', ') : null;
+    const q2 = h.CityName ? [h.CityName, h.StateName, h.CountryName].filter(Boolean).join(', ') : null;
+    for (const [q, level] of [[q1, 'address'], [q2, 'city']]) {
+      if (!q) continue;
+      const g = await cmpFetch(`https://nominatim.openstreetmap.org/search?format=jsonv2&limit=1&q=${encodeURIComponent(q)}`, signal, true);
+      if (g[0]) { out.loc = { lat: +g[0].lat, lon: +g[0].lon, level, label: g[0].display_name }; break; }
+    }
+  }
+  return out;
 }
 function cmpProg(t, pct) { $('cmpprog').classList.remove('hidden'); $('cmpprogt').textContent = t; $('cmpprogb').style.width = Math.round(pct) + '%'; }
 async function cmpWeb() {
   if (!CMP.res || CMP.running) return;
+  const R = CMP.res;
   CMP.running = true; CMP.stop = false; const ctl = new AbortController(); CMP.ctl = ctl;
   $('cmpstop').classList.remove('hidden'); $('cmpweb').disabled = true;
-  const hs = CMP.res.hs, out = hs.map(() => ({ state: 'waiting' })); CMP.web = out; cmpPaint();
+  const hs = R.hs, out = hs.map(() => ({ state: 'waiting' })); CMP.web = out; cmpPaint();
   for (let i = 0; i < hs.length && !CMP.stop; i++) {
     out[i].state = 'checking'; const t0 = Date.now(); cmpPaint();
     const tick = setInterval(() => cmpProg(`Web check: hotel ${i + 1} of ${hs.length} · ${Math.round((Date.now() - t0) / 1000)} s (max ${CMP_LIMIT / 1000} s)`, (i + Math.min(1, (Date.now() - t0) / CMP_LIMIT)) / hs.length * 100), 500);
@@ -3411,96 +3531,128 @@ async function cmpWeb() {
     cmpPaint();
   }
   out.forEach(o => { if (o.state === 'waiting' || o.state === 'checking') o.state = 'stopped'; });
-  // pair results from the web data: same map object, also-known-as name match, or the auditor's own rules again with the map position
-  CMP.res.pairs.forEach(p => {
-    const a = out[p.i], b = out[p.j];
-    if (!(a && a.found) && !(b && b.found)) { const cut = [a, b].some(x => x && x.state !== 'done'); p.web = { v: null, why: cut ? 'Web check stopped before it finished' : 'Nothing found on the web' }; return; }
-    if (a.found && b.found && a.osm === b.osm) { p.web = { v: 'same', why: `Both lines are the same place on OpenStreetMap (${a.name})` }; return; }
-    const same = (n, m) => !!m && cmpPy('name_match_info', n, m).relation === 'same';
-    const ak = (w, other, ow) => w && w.found ? w.aka.find(n => same(n, other.HotelName) || (ow && ow.found && same(n, ow.name))) : null;
-    const m1 = ak(a, hs[p.j], b), m2 = ak(b, hs[p.i], a);
-    if (m1 || m2) { p.web = { v: 'same', why: `Also known as: "${m1 || m2}" matches the other hotel` }; return; }
-    if (a.found && b.found) {
-      const ha = { ...hs[p.i], Lat: a.row.Lat, Long: a.row.Long, Line1: hs[p.i].Line1 || a.row.Line1 }, hb = { ...hs[p.j], Lat: b.row.Lat, Long: b.row.Long, Line1: hs[p.j].Line1 || b.row.Line1 };
-      const r = cmpPy('pair', ha, hb, CMP.res.mode), rr = cmpRules(r);
-      if (rr.v !== 'unsure') { p.web = { v: rr.v, why: rr.why + ' (with the map positions found on the web)' }; return; }
-      if (r.distM != null && r.distM > 1000) { p.web = { v: 'diff', why: `Found as two different places ${(r.distM / 1000).toFixed(1)} km apart on OpenStreetMap` }; return; }
-      p.web = { v: null, why: `Both found on OpenStreetMap${r.distM != null ? `, ${r.distM} m apart` : ''}, but that does not prove they are the same or different` }; return;
-    }
-    p.web = { v: null, why: `Only hotel ${a.found ? p.i + 1 : p.j + 1} was found on the web` };
-  });
   CMP.running = false; $('cmpstop').classList.add('hidden'); $('cmpweb').disabled = false; $('cmpprog').classList.add('hidden');
+  if (CMP.res !== R) return;
+  R.pairs.forEach(p => {   // web proof for each pair: same map object, a proven other name, distance, addresses on the web
+    const a = out[p.i], b = out[p.j], w = { done: true, anyFound: !!((a && a.found) || (b && b.found)) };
+    if (a.found && b.found && a.osm && a.osm === b.osm) w.sameOsm = a.name;
+    const same = (n, m) => !!m && cmpPy('name_match_info', n, m).relation === 'same';
+    const ak = (x, other, ox, k) => x && x.aka ? x.aka.filter(n => same(n.name, other.HotelName) || (ox && ox.name && same(n.name, ox.name))).map(n => ({ ...n, other: k + 1 }))[0] : null;
+    w.aka = ak(a, hs[p.j], b, p.j) || ak(b, hs[p.i], a, p.i) || null;
+    if (a.loc && b.loc) {
+      const d = cmpDist(a.loc, b.loc); w.mapDist = d; w.dir = cmpDir(a.loc, b.loc); w.levels = [a.loc.level, b.loc.level];
+      if (a.loc.level !== 'city' && b.loc.level !== 'city') w.dist = d;   // city-level pins never decide
+    }
+    if (a.found && b.found && a.row && b.row && a.row.Line1 && b.row.Line1 && cmpPy('addr_info', a.row, b.row).relation === 'differ') w.addrDiffer = true;
+    p.web = w;
+  });
   cmpPaint();
 }
-const cmpQ = h => [h.HotelName, h.Line1, h.CityName, h.StateName, h.CountryName].filter(Boolean).join(' ');
-function cmpSearchChips(h) {
-  const q = encodeURIComponent(cmpQ(h)), qn = encodeURIComponent([h.HotelName, h.CityName].filter(Boolean).join(' '));
-  return [['Google', `https://www.google.com/search?q=${q}`], ['Google Maps', `https://www.google.com/maps/search/?api=1&query=${q}`], ['Google Images', `https://www.google.com/search?tbm=isch&q=${q}`],
-    ['Booking', `https://www.booking.com/searchresults.html?ss=${qn}`], ['Expedia', `https://www.expedia.com/Hotel-Search?destination=${qn}`], ['Tripadvisor', `https://www.tripadvisor.com/Search?q=${qn}`],
-    ['"also known as"', `https://www.google.com/search?q=${encodeURIComponent(`"${h.HotelName}" ("formerly" OR "also known as" OR "renamed")`)}`]]
-    .map(([l, u]) => `<a class="lkchip" href="${esc(u)}" target="_blank" rel="noopener">${esc(l)}</a>`).join('');
+// ---------- search chips ----------
+function cmpChips(h, w) {
+  const nm = h.HotelName, q = encodeURIComponent([nm, h.Line1, h.CityName, h.StateName, h.CountryName].filter(Boolean).join(' ')), qn = encodeURIComponent([nm, h.CityName].filter(Boolean).join(' ')), g = s => `https://www.google.com/search?q=${encodeURIComponent(s)}`;
+  const c = [['Google "also known as"', g(`"${nm}" ${h.CityName || ''} ("formerly" OR "also known as" OR "renamed" OR "previously")`)], ['Google Maps', `https://www.google.com/maps/search/?api=1&query=${q}`],
+    ['Booking.com', `https://www.booking.com/searchresults.html?ss=${qn}`], ['Expedia', `https://www.expedia.com/Hotel-Search?destination=${qn}`], ['Hotels.com', `https://www.hotels.com/Hotel-Search?destination=${qn}`],
+    ['Tripadvisor', `https://www.tripadvisor.com/Search?q=${qn}`], ['Agoda', g(`site:agoda.com ${nm} ${h.CityName || ''}`)], ['Facebook', g(`site:facebook.com "${nm}" ${h.CityName || ''}`)], ['Instagram', g(`site:instagram.com "${nm}" ${h.CityName || ''}`)]];
+  if (w && w.website) c.push(['Hotel website', w.website]);
+  c.push(['Wikipedia', w && w.wikipedia ? w.wikipedia : `https://en.wikipedia.org/w/index.php?search=${qn}`], ['Wikidata', w && w.wikidata ? w.wikidata : `https://www.wikidata.org/w/index.php?search=${encodeURIComponent(nm)}`]);
+  return c.map(([l, u]) => `<a class="lkchip" href="${esc(u)}" target="_blank" rel="noopener">${esc(l)}</a>`).join('');
 }
-const yn = (v, y = '✓ matches', n = '✗ differs') => v === true ? y : v === false ? n : '-';
+// ---------- painting ----------
+const CMP_V = { same: ['Same hotel', 'v-same'], diff: ['Different hotels', 'v-diff'], manual: ['Needs manual check', 'v-unsure'] };
+const lk = (u, t) => `<a class="lkchip" href="${esc(u)}" target="_blank" rel="noopener">${esc(t)}</a>`;
 function cmpPaint() {
-  const R = CMP.res; $('cmpcopy').disabled = !R;
-  if (!R) { $('cmpout').innerHTML = ''; return; }
+  const R = CMP.res; $('cmpcopy').disabled = !R; $('cmptabs').classList.toggle('hidden', !R);
+  document.querySelectorAll('[data-cmptab]').forEach(b => b.setAttribute('aria-pressed', b.dataset.cmptab === CMP.tab ? 'true' : 'false'));
+  if (!R) { $('cmpout').innerHTML = ''; $('cmpmapw').classList.add('hidden'); return; }
+  $('cmpout').classList.toggle('hidden', CMP.tab !== 'result'); $('cmpmapw').classList.toggle('hidden', CMP.tab !== 'map');
   const W = CMP.web, nm = i => `${i + 1}. ${esc(R.hs[i].HotelName)}`;
-  const fin = p => p.rule.v !== 'unsure' ? { v: p.rule.v, why: p.rule.why, src: 'r' } : p.web && p.web.v ? { v: p.web.v, why: p.web.why, src: 'w' } : { v: 'unsure', why: p.web ? p.web.why + '. ' + p.rule.why : p.rule.why, src: p.web ? 'w' : 'r' };
+  R.pairs.forEach(p => p.fin = cmpVerdict(p, R));
   let groups = '';
   if (R.hs.length > 2) {   // which hotels are one property: join the pairs that came out "Same hotel"
     const up = R.hs.map((_, i) => i), f = i => up[i] === i ? i : (up[i] = f(up[i]));
-    R.pairs.forEach(p => { if (fin(p).v === 'same') up[f(p.i)] = f(p.j); });
+    R.pairs.forEach(p => { if (p.fin.v === 'same') up[f(p.i)] = f(p.j); });
     const g = new Map(); R.hs.forEach((_, i) => { const k = f(i); g.set(k, [...(g.get(k) || []), i + 1]); });
-    groups = `<div class="groups"><b>Grouped as the same property:</b> ${[...g.values()].map(x => x.length > 1 ? `<b>${x.join(' + ')}</b>` : x[0]).join(' · ')} <span class="sub">(pairs that are not sure stay separate)</span></div>`;
+    groups = `<div class="groups"><b>Grouped as the same property:</b> ${[...g.values()].map(x => x.length > 1 ? `<b>${x.join(' + ')}</b>` : x[0]).join(' · ')}</div>`;
   }
+  const S = x => `<span class="src src-${x === 'Rules' ? 'r' : x === 'Web' ? 'w' : 'l'}">${x}</span>`, bad = t => `<span class="mis">${t}</span>`, good = t => `<span class="okm">${t}</span>`;
   const pairHtml = R.pairs.map(p => {
-    const F = fin(p), r = p.r, [lbl, cls] = CMP_V[F.v], a = R.hs[p.i], b = R.hs[p.j], wa = W && W[p.i], wb = W && W[p.j];
-    const S = x => `<span class="src src-${x}">${x === 'r' ? 'Rules' : 'Web'}</span>`;
+    const F = p.fin, r = p.r, [lbl, cls] = CMP_V[F.v], a = R.hs[p.i], b = R.hs[p.j], wa = W && W[p.i], wb = W && W[p.j], w = p.web || {}, key = p.i + '-' + p.j, open = !!CMP.open[key];
+    const zA = cmpDigits(a.ZipCode), zB = cmpDigits(b.ZipCode);
     const rows = [
-      ['Name', `${S('r')}${r.nameRelation === 'same' ? 'Same name' : r.nameRelation === 'differ' ? 'Clearly different' : `Similar (${Math.round(r.nameSim * 100)}%)`}${r.exactName ? ' · exactly the same text' : ''}`],
-      ['Address', `${S('r')}${r.exactAddress ? 'Exactly the same' : r.addrMissing.some(Boolean) ? `Street missing for hotel ${r.addrMissing[0] ? p.i + 1 : p.j + 1}` : { same: 'Same', differ: 'Different', unclear: 'Not clear from the text' }[r.addrRelation]}${r.bno1 || r.bno2 ? ` · building no. ${esc(r.bno1 || '-')} / ${esc(r.bno2 || '-')}${r.bnoDiffer ? ' (differ)' : ''}` : ''}`],
-      ['Postal code', `${S('r')}${a.ZipCode || b.ZipCode ? `${esc(a.ZipCode || '-')} / ${esc(b.ZipCode || '-')}` : 'not given'}`],
-      ['City', `${S('r')}${esc(a.CityName || '-')} / ${esc(b.CityName || '-')}`]];
-    if (r.similar.length) rows.push(['Past corrections', `${S('r')}${r.similar.slice(0, 2).map(x => `${esc(L(x.verdict) || x.verdict)} for ${esc((x.names || []).join(' / '))} <span class="sub">(${esc(x.why.join(', '))})</span>`).join('<br>')}${r.learned ? '' : '<br><span class="sub">Not yet 2 confirmations in a row: check manually</span>'}`]);
+      ['Name', `${S('Rules')}${r.nameRelation === 'same' ? good('Same name') : r.nameRelation === 'differ' ? bad('Clearly different') : `Similar (${Math.round(r.nameSim * 100)}%)`}${r.exactName ? ' · exactly the same text' : ''}`],
+      ['Address', `${S('Rules')}${r.exactAddress ? good('Exactly the same') : r.addrMissing.some(Boolean) ? `Street missing for hotel ${r.addrMissing[0] ? p.i + 1 : p.j + 1}` : r.addrRelation === 'same' ? good('Same') : r.addrRelation === 'differ' ? bad('Different') : 'Not clear from the text'}${r.bno1 || r.bno2 ? ` · building no. ${esc(r.bno1 || '-')} / ${esc(r.bno2 || '-')}${r.bnoDiffer ? ' ' + bad('(differ)') : ''}` : ''}`],
+      ['Postal code', `${S('Rules')}${zA || zB ? (zA && zB ? (zA === zB ? good : bad)(`${esc(a.ZipCode)} / ${esc(b.ZipCode)}`) : `${esc(a.ZipCode || '-')} / ${esc(b.ZipCode || '-')}`) : 'not given'}`],
+      ['City', `${S('Rules')}${a.CityName && b.CityName ? (cmpFold(a.CityName) === cmpFold(b.CityName) ? good : t => t)(`${esc(a.CityName)} / ${esc(b.CityName)}`) : `${esc(a.CityName || '-')} / ${esc(b.CityName || '-')}`}`]];
+    if (p.lk.dbl.length || p.lk.same.length) rows.push(['Listings', `${S('Links')}${[...p.lk.dbl.map(d => bad(`Double listing on ${esc(d.site)}`) + ` ${lk(d.a.url, `${p.i + 1}: ${d.a.id}`)} ${lk(d.b.url, `${p.j + 1}: ${d.b.id}`)}`), ...p.lk.same.map(d => good(`Same listing on ${esc(d.site)}`) + ` ${lk(d.a.url, `${d.a.id}`)}`)].join('<br>')}`]);
+    if (r.similar.length) rows.push(['Past corrections', `${S('Rules')}${r.similar.slice(0, 2).map(x => `${esc(L(x.verdict) || x.verdict)} for ${esc((x.names || []).join(' / '))} <span class="sub">(${esc(x.why.join(', '))})</span>`).join('<br>')}`]);
     if (W) {
-      const ws = (w, i) => !w ? '' : w.state === 'checking' || w.state === 'waiting' ? `${i + 1}: checking…` : w.found ? `${i + 1}: found` : `${i + 1}: ${w.state === 'done' ? 'not found' : w.state}`;
-      rows.push(['Web', `${S('w')}${ws(wa, p.i)} · ${ws(wb, p.j)}${p.web ? ` — ${esc(p.web.why)}` : ''}`]);
-      const ph = [wa, wb].map(w => w && w.found ? (w.phone ? esc(w.phone) : '-') : '-'), we = [wa, wb].map(w => w && w.found && w.website ? `<a class="lkchip" href="${esc(w.website)}" target="_blank" rel="noopener">website</a>` : '-');
-      rows.push(['Phone / website', `${S('w')}${ph[0]} ${we[0]} / ${ph[1]} ${we[1]}`]);
-      rows.push(['Also known as', `${S('w')}${[wa, wb].map((w, k) => w && w.found && w.aka.length ? `${k ? p.j + 1 : p.i + 1}: ${esc(w.aka.slice(0, 4).join(', '))}` : `${k ? p.j + 1 : p.i + 1}: none found`).join(' · ')}`]);
-      rows.push(['Photos', `${S('w')}${[wa, wb].map((w, k) => `${k ? p.j + 1 : p.i + 1}: ${w && w.found && w.photo ? 'found' : 'none found'}`).join(' · ')}`]);
+      const ws = (x, i) => !x ? '' : x.state === 'checking' || x.state === 'waiting' ? `${i + 1}: checking…` : x.found ? `${i + 1}: found` : `${i + 1}: ${x.state === 'done' ? 'not found' : x.state}`;
+      rows.push(['Web', `${S('Web')}${ws(wa, p.i)} · ${ws(wb, p.j)}${w.sameOsm ? ' — ' + good('same place on OpenStreetMap') : ''}${w.addrDiffer ? ' — ' + bad('addresses on the web differ') : ''}`]);
+      if (w.mapDist != null) rows.push(['Distance', `${S('Web')}${(w.dist != null && w.dist > 1000 ? bad : w.dist != null && w.dist < 200 ? good : t => t)(`${cmpKm(w.mapDist)} ${w.dir}`)}${w.dist == null ? ' <span class="sub">(approximate, city level - not used for the verdict)</span>' : ''}`]);
+      const pw = x => x && x.found ? [x.phone ? esc(x.phone) : '', x.website ? lk(x.website, 'website') : ''].filter(Boolean).join(' ') || '-' : '-';
+      rows.push(['Phone / website', `${S('Web')}${p.i + 1}: ${pw(wa)} · ${p.j + 1}: ${pw(wb)}`]);
+      const ak = (x, k) => x && x.aka && x.aka.length ? x.aka.slice(0, 6).map(n => `${w.aka && w.aka.name === n.name ? good(esc(n.name)) : esc(n.name)} <a href="${esc(n.url)}" target="_blank" rel="noopener" class="sub">(${esc(n.src)})</a>`).join(', ') : 'none found';
+      rows.push(['Also known as', `${S('Web')}${p.i + 1}: ${ak(wa)}<br>${p.j + 1}: ${ak(wb)}`]);
     }
-    return `<div class="pcard"><div class="ptitle">${nm(p.i)} <span class="sub">vs</span> ${nm(p.j)} <span class="verd ${cls}">${lbl}</span> <span class="src src-${F.src}">${F.src === 'r' ? 'from Rules check' : 'from Web check'}</span></div>
-      <div class="why">${esc(F.why)}</div><table class="kp"><tbody>${rows.map(([k, v]) => `<tr><th>${k}</th><td>${v}</td></tr>`).join('')}</tbody></table></div>`;
+    return `<div class="pcard"><div class="ptitle">${nm(p.i)} <span class="sub">vs</span> ${nm(p.j)} <span class="verd ${cls}">${lbl}</span>${F.conf ? `<span class="conf conf-${F.conf.toLowerCase()}">Confidence: ${F.conf}</span>` : ''} ${S(F.src)}</div>
+      <div class="why">${esc(F.why)}</div>${F.conf === 'Low' ? '<div class="lowhint">Low confidence - please verify</div>' : ''}
+      <button type="button" class="link dtog" data-cmpdet="${key}" aria-expanded="${open}">${open ? '▾ Hide details' : '▸ Show details'}</button>
+      ${open ? `<table class="kp"><tbody>${rows.map(([k, v]) => `<tr><th>${k}</th><td>${v}</td></tr>`).join('')}</tbody></table>` : ''}</div>`;
   }).join('');
   const hotelHtml = R.hs.map((h, i) => {
-    const w = W && W[i];
-    const web = !w ? '' : w.state === 'checking' ? '<div class="sub">Checking the web…</div>' : w.state === 'waiting' ? '<div class="sub">Waiting…</div>'
-      : !w.found ? `<div class="sub"><b>${w.state === 'timeout' ? 'Stopped after 20 s' : w.state === 'stopped' ? 'Stopped' : w.state === 'error' ? 'Web check failed (' + esc(w.err || '') + ')' : 'Nothing found on the web'}</b></div>`
-      : `<div class="sub">Best match: <b>${esc(w.name)}</b> (${esc(w.kind || '')}) · ${esc(w.display)}</div>
-         <div class="sub">Address: postcode ${yn(w.zipOk)} · city ${yn(w.cityOk)} · street ${yn(w.streetOk)}${w.phone ? ' · phone ' + esc(w.phone) : ''}</div>
-         <div class="sub">Also known as: ${w.aka.length ? esc(w.aka.join(', ')) : 'none found'} · Photos: ${w.photo ? 'found' : 'none found'}</div>
-         <div class="chips"><a class="lkchip" href="${esc(w.url)}" target="_blank" rel="noopener">OpenStreetMap page</a>${w.website ? `<a class="lkchip" href="${esc(w.website)}" target="_blank" rel="noopener">Hotel website</a>` : ''}${w.photo ? `<a class="lkchip" href="${esc(w.photo)}" target="_blank" rel="noopener">Photo</a>` : ''}</div>`;
-    return `<div class="hcard"><b>${nm(i)}</b> <span class="sub">${cmpFields(h)}</span>${web}<div class="chips">${cmpSearchChips(h)}</div></div>`;
+    const x = W && W[i];
+    const web = !x ? '' : x.state === 'checking' ? '<div class="sub">Checking the web…</div>' : x.state === 'waiting' ? '<div class="sub">Waiting…</div>'
+      : !x.found ? `<div class="notfound">${x.state === 'timeout' ? 'Web check stopped after 20 s' : x.state === 'stopped' ? 'Web check stopped' : 'Not found on the web'} - please check manually</div>`
+      : `${x.name ? `<div class="sub">Best match: <b>${esc(x.name)}</b>${x.kind ? ` (${esc(x.kind)})` : ''} · ${esc(x.display || '')}</div>
+         <div class="sub">Address: postcode ${x.zipOk === true ? good('matches') : x.zipOk === false ? bad('differs') : '-'} · city ${x.cityOk === true ? good('matches') : x.cityOk === false ? bad('differs') : '-'} · street ${x.streetOk === true ? good('matches') : x.streetOk === false ? bad('differs') : '-'}${x.phone ? ' · phone ' + esc(x.phone) : ''}</div>` : ''}
+         <div class="sub">Also known as: ${x.aka.length ? x.aka.map(n => `${esc(n.name)} <a href="${esc(n.url)}" target="_blank" rel="noopener">(${esc(n.src)})</a>`).join(', ') : 'none found'}</div>
+         <div class="chips">${x.url ? lk(x.url, 'OpenStreetMap page') : ''}</div>`;
+    const links = cmpLinksOf(i);
+    return `<div class="hcard"><b>${nm(i)}</b> <span class="sub">${cmpFields(h)}</span>${links.length ? `<div class="sub">Listing links: ${links.map(l => l.id ? lk(l.url, `${l.site} ${l.id}`) : `${esc(l.site)} (${esc(l.bad || '')})`).join(' ')}</div>` : ''}${web}<div class="chips">${cmpChips(h, x)}</div></div>`;
   }).join('');
-  $('cmpout').innerHTML = `<div class="sub" style="margin:6px 0">Checked ${fmtDT(R.at)} IST with the <b>${R.mode === 'rej' ? 'Rejected and Add New' : 'Duplicate and Mapping'}</b> rules · <span class="nosave">Manual check - not saved</span></div>${groups}${pairHtml}
-    <h3 style="margin:14px 0 4px;font-size:15px">Each hotel</h3><div class="sub">Search links open the sites with the hotel's name and address.${W ? '' : ' Press "Check on web" to look it up on OpenStreetMap and Wikidata.'}</div>${hotelHtml}`;
-  CMP.fin = fin;
+  $('cmpout').innerHTML = `<div class="sub" style="margin:6px 0">Checked ${fmtDT(R.at)} IST with the <b>${R.mode === 'rej' ? 'Rejected and Add New' : 'Duplicate and Mapping'}</b> rules · <span class="nosave">Manual check - not saved</span></div>
+    <div class="legend"><span class="mis">Red</span> = double listing / mismatch · <span class="okm">Green</span> = same listing / match · ${S('Rules')} audit rules ${S('Links')} pasted links ${S('Web')} free web sources</div>${groups}${pairHtml}
+    <h3 style="margin:14px 0 4px;font-size:15px">Each hotel</h3>${hotelHtml}`;
+  document.querySelectorAll('[data-cmpdet]').forEach(b => b.onclick = () => { CMP.open[b.dataset.cmpdet] = !CMP.open[b.dataset.cmpdet]; cmpPaint(); });
+  if (CMP.tab === 'map') cmpMap();
+}
+// ---------- map tab ----------
+let cmpLmap = null;
+async function cmpMap() {
+  const R = CMP.res, W = CMP.web; if (!R) return;
+  const pts = R.hs.map((h, i) => W && W[i] && W[i].loc ? { i, ...W[i].loc } : null);
+  const lines = [];
+  R.hs.forEach((h, i) => { const x = pts[i]; lines.push(`<div><b>${i + 1}. ${esc(h.HotelName)}</b>: ${x ? (x.level === 'city' ? 'approximate (city level)' : x.level === 'hotel' ? 'hotel found on OpenStreetMap' : 'located from the address') : !W ? 'not located yet' : W[i].state === 'done' ? 'Location not found' : W[i].state === 'checking' || W[i].state === 'waiting' ? 'locating…' : 'not located (web check stopped)'}</div>`); });
+  R.pairs.forEach(p => { const a = pts[p.i], b = pts[p.j]; if (a && b) { const d = cmpDist(a, b), city = a.level === 'city' || b.level === 'city'; lines.push(`<div>${p.i + 1} → ${p.j + 1}: <b>${cmpKm(d)}</b> ${cmpDir(a, b)}${city ? ' <span class="sub">(approximate)</span>' : d < 200 ? ' <span class="okm">very close</span>' : d > 1000 ? ' <span class="mis">far apart</span>' : ''}</div>`); } });
+  $('cmpmapinfo').innerHTML = lines.join('');
+  const have = pts.filter(Boolean);
+  if (!have.length) { if (cmpLmap) { cmpLmap.remove(); cmpLmap = null; } $('cmpmap').innerHTML = `<div class="empty" style="padding:30px;text-align:center">${W ? (CMP.running ? 'Locating the hotels…' : 'Location not found for any hotel') : 'Locating the hotels…'}</div>`; return; }
+  try { await loadLeaflet(); } catch (e) { $('cmpmap').innerHTML = '<div class="empty">The map could not be loaded.</div>'; return; }
+  const LF = window.L;
+  if (cmpLmap) { cmpLmap.remove(); cmpLmap = null; }
+  $('cmpmap').innerHTML = '';
+  cmpLmap = LF.map('cmpmap'); LF.tileLayer('https://tile.openstreetmap.org/{z}/{x}/{y}.png', { maxZoom: 19, attribution: '© OpenStreetMap contributors' }).addTo(cmpLmap);
+  have.forEach(x => LF.marker([x.lat, x.lon]).addTo(cmpLmap).bindTooltip(`${x.i + 1}: ${R.hs[x.i].HotelName}${x.level === 'city' ? ' (approximate, city level)' : ''}`, { permanent: true }));
+  R.pairs.forEach(p => { const a = pts[p.i], b = pts[p.j]; if (a && b) LF.polyline([[a.lat, a.lon], [b.lat, b.lon]], { color: '#2563eb', weight: 2, dashArray: a.level === 'city' || b.level === 'city' ? '6 6' : null }).addTo(cmpLmap).bindTooltip(cmpKm(cmpDist(a, b))); });
+  if (have.length === 1) cmpLmap.setView([have[0].lat, have[0].lon], have[0].level === 'city' ? 11 : 16);
+  else cmpLmap.fitBounds(have.map(x => [x.lat, x.lon]), { padding: [40, 40], maxZoom: 17 });
 }
 function cmpText() {
   const R = CMP.res; if (!R) return '';
-  const W = CMP.web, L2 = [`Compare hotels (manual check - not saved) - ${fmtDT(R.at)} IST - ${R.mode === 'rej' ? 'Rejected and Add New' : 'Duplicate and Mapping'} rules`];
-  R.hs.forEach((h, i) => L2.push(`${i + 1}. ${[h.HotelName, h.Line1, h.CityName, h.StateName, h.ZipCode, h.CountryName].filter(Boolean).join(', ')}`));
-  R.pairs.forEach(p => { const F = CMP.fin(p); L2.push(`${p.i + 1} vs ${p.j + 1}: ${CMP_V[F.v][0]} (${F.src === 'r' ? 'rules check' : 'web check'}) - ${F.why}`); });
-  if (W) W.forEach((w, i) => L2.push(`Web ${i + 1}: ${w.found ? `${w.name} - ${w.url}${w.aka.length ? ' - also known as: ' + w.aka.slice(0, 5).join(', ') : ''}${w.photo ? ' - photo found' : ''}` : 'nothing found on the web'}`));
-  return L2.join('\n');
+  const W = CMP.web, out = [`Compare hotels (manual check - not saved) - ${fmtDT(R.at)} IST - ${R.mode === 'rej' ? 'Rejected and Add New' : 'Duplicate and Mapping'} rules`];
+  R.hs.forEach((h, i) => out.push(`${i + 1}. ${[h.HotelName, h.Line1, h.CityName, h.StateName, h.ZipCode, h.CountryName].filter(Boolean).join(', ')}`));
+  R.pairs.forEach(p => { const F = cmpVerdict(p, R); out.push(`${p.i + 1} vs ${p.j + 1}: ${CMP_V[F.v][0]}${F.conf ? ` (confidence ${F.conf})` : ''} - ${F.why} [${F.src}]`); });
+  if (W) W.forEach((w, i) => out.push(`Web ${i + 1}: ${w.found ? [w.name, w.url, w.aka.length ? 'also known as: ' + w.aka.slice(0, 5).map(a => `${a.name} (${a.src})`).join(', ') : ''].filter(Boolean).join(' - ') : 'not found on the web'}`));
+  return out.join('\n');
 }
-$('cmpadd').onclick = () => { if (CMP.hotels.length < 4) { CMP.hotels.push(''); cmpPaintInputs(); const x = document.querySelector(`[data-cmpi="${CMP.hotels.length - 1}"]`); if (x) x.focus(); } };
-$('cmpgo').onclick = () => cmpRun(false);
-$('cmpweb').onclick = () => CMP.res ? cmpWeb() : cmpRun(true);
+$('cmpadd').onclick = () => { if (CMP.hotels.length < 4) { CMP.hotels.push(cmpNew()); cmpPaintInputs(); const x = document.querySelector(`[data-cmpi="${CMP.hotels.length - 1}"]`); if (x) x.focus(); } };
+$('cmpgo').onclick = () => cmpRun();
+$('cmpweb').onclick = () => CMP.res ? cmpWeb() : cmpRun();
 $('cmpstop').onclick = () => { CMP.stop = true; if (CMP.ctl) CMP.ctl.abort(); };
 $('cmpcopy').onclick = async () => { try { await navigator.clipboard.writeText(cmpText()); toast('Result copied.'); } catch (e) { prompt('Copy the result:', cmpText()); } };
-$('cmpclear').onclick = () => { if (CMP.running) { CMP.stop = true; if (CMP.ctl) CMP.ctl.abort(); } CMP.hotels = ['', '']; CMP.res = null; CMP.web = null; cmpPaintInputs(); cmpPaint(); $('cmpprog').classList.add('hidden'); };
+$('cmpclear').onclick = () => { if (CMP.running) { CMP.stop = true; if (CMP.ctl) CMP.ctl.abort(); } CMP.hotels = [cmpNew(), cmpNew()]; CMP.res = null; CMP.web = null; CMP.lopen = {}; CMP.tab = 'result'; cmpPaintInputs(); cmpPaint(); $('cmpprog').classList.add('hidden'); };
+document.querySelectorAll('[data-cmptab]').forEach(b => b.onclick = () => { CMP.tab = b.dataset.cmptab; cmpPaint(); });
 const PAGES = ['upload', 'files', 'reports', 'compare'];
 function showPage(pg, o = {}) {
   if (!PAGES.includes(pg) || (pg === 'compare' && !isAdmin())) pg = 'upload';
