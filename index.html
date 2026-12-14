@@ -533,6 +533,10 @@ body.mode-rej .uico:hover { border-color: #dc2626; color: #b91c1c; background: #
   .fixform .fixrow input[type=text], .fixform .fixrow input[type=url] { flex: 1 1 180px; min-width: 0; } .fixform select { max-width: 100%; min-width: 0; } .fixform .fixrow > select { flex: 1 1 200px; } .fixform .fixcols { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; }
   .fixform .fixset { border: 1px solid var(--line); border-radius: 10px; padding: 6px 10px; min-width: 0; } .fixform .fixset legend { font-weight: 700; padding: 0 4px; }
   .fixlist { margin: 8px 0; padding-left: 18px; } @media (max-width: 700px) { .fixform .fixcols { grid-template-columns: 1fr; } }
+  #cmp .otatab { margin: 4px 0 6px; } #cmp .otatabh { border: 1px solid var(--line); border-bottom: 0; border-radius: 8px 8px 0 0; background: var(--line-2); padding: 3px 12px; font-size: 12.5px; font-weight: 700; cursor: pointer; color: var(--ink-2); }
+  #cmp .otatabh[aria-expanded="false"] { border-bottom: 1px solid var(--line); border-radius: 8px; }
+  #cmp .otapanel { border: 1px solid var(--line); border-radius: 0 8px 8px 8px; padding: 6px 8px; display: flex; flex-wrap: wrap; gap: 6px; align-items: center; }
+  #cmp .otapanel > div { flex: 0 0 100%; } #cmp .lkchip.otadbl { border-color: var(--err-line); color: var(--err); background: var(--err-bg); }
   #cmp .groups { margin: 8px 0; padding: 8px 10px; border-radius: 10px; background: var(--line-2); font-size: 13px; }
   @media (max-width: 640px) { #cmp .kp th { width: 92px; } #cmp .cmpbar .btn { flex: 1 1 auto; } }
   body:not([data-page="upload"]) .hero .steps, body:not([data-page="upload"]) #heroText { display: none; }
@@ -1883,7 +1887,7 @@ const badLink = (root, id) => [...root.querySelectorAll(`#${id} input`)].map(i =
 const readLinks = (root, id) => [...new Set([...root.querySelectorAll(`#${id} input`)].map(i => i.value.trim()).filter(Boolean))].slice(0, 30).map(url => ({ url, site: siteOfUrl(url) }));
 const rowsTxt = r => { r = (r || []).map(Number).sort((a, b) => a - b); return !r.length ? '' : r.length === 2 && r[1] === r[0] + 1 ? `Rows ${r[0]}-${r[1]}` : `Excel rows ${r.join(', ')}`; };   // Excel row numbers of the pair (header row not counted)
 const pairBad = p => !p.provisional && Array.isArray(p.excelRows) && p.excelRows.length > 0 && p.excelRows.length !== 2;
-const BUILD = '2026-12-14-compare-demo-6';
+const BUILD = '2026-12-14-compare-demo-7';
 async function checkBuild() { try { const h = await fetch(location.pathname + '?v=' + Date.now(), { cache: 'no-store' }).then(r => r.text()); const m = h.match(/const BUILD = '([^']+)'/); if (m && m[1] !== BUILD && !document.getElementById('newver')) document.body.insertAdjacentHTML('afterbegin', `<div id="newver" style="position:fixed;top:8px;left:50%;transform:translateX(-50%);z-index:9999;background:#1d4ed8;color:#fff;padding:8px 14px;border-radius:10px;font-size:13px;box-shadow:0 6px 18px rgba(0,0,0,.2)">A newer version of the portal is available. <button type="button" onclick="location.reload()" style="margin-left:8px;background:#fff;color:#1d4ed8;border:0;border-radius:7px;padding:3px 10px;font-weight:700;cursor:pointer">Reload</button></div>`); } catch (e) {} }
 setTimeout(checkBuild, 15000); setInterval(checkBuild, 10 * 60 * 1000);
 const unitNum = u => String(parseInt(String(u || '').replace(/\D/g, ''), 10));
@@ -3310,7 +3314,7 @@ def bno_differ_info(b1, b2):   # the auditor's own building-number comparison
 `;
 const CMP_SITES = ['Expedia', 'Booking.com', 'Hotels.com', 'Tripadvisor', 'Agoda', 'Google Maps', 'Other'];
 const cmpNew = () => ({ t: '', links: {} });
-const CMP = { py: null, loading: null, hotels: [cmpNew(), cmpNew()], res: null, web: null, stop: false, running: false, tab: 'result', open: {}, lopen: {} };
+const CMP = { otaOpen: {}, py: null, loading: null, hotels: [cmpNew(), cmpNew()], res: null, web: null, stop: false, running: false, tab: 'result', open: {}, lopen: {} };
 const CMP_COUNTRY = (() => { const m = new Map(); try { const dn = new Intl.DisplayNames(['en'], { type: 'region' }); for (let a = 65; a <= 90; a++) for (let b = 65; b <= 90; b++) { const c = String.fromCharCode(a, b), n = dn.of(c); if (n && n !== c) { m.set(c.toLowerCase(), n); m.set(n.toLowerCase(), n); } } } catch (e) {} [['usa', 'United States'], ['united states of america', 'United States'], ['uk', 'United Kingdom'], ['england', 'United Kingdom'], ['scotland', 'United Kingdom'], ['wales', 'United Kingdom'], ['hellas', 'Greece'], ['czech republic', 'Czechia'], ['czech rep', 'Czechia'], ['holland', 'Netherlands'], ['the netherlands', 'Netherlands'], ['uae', 'United Arab Emirates'], ['turkey', m.get('tr') || 'Türkiye'], ['viet nam', 'Vietnam'], ['macedonia', 'North Macedonia'], ['swaziland', 'Eswatini'], ['ivory coast', m.get('ci') || 'Côte d’Ivoire'], ['korea', 'South Korea'], ['republic of korea', 'South Korea'], ['russian federation', 'Russia'], ['burma', 'Myanmar']].forEach(([k, v]) => m.set(k, v)); return m; })();
 const CMP_ISO = (() => { const m = new Map(); try { const dn = new Intl.DisplayNames(['en'], { type: 'region' }); for (let a = 65; a <= 90; a++) for (let b = 65; b <= 90; b++) { const c = String.fromCharCode(a, b), n = dn.of(c); if (n && n !== c) m.set(n, c); } } catch (e) {} return m; })();
 const CMP_STATEW = /\b(department|departamento|province|provincia|state|estado|region|región|county|district|prefecture|oblast|governorate|canton|parish|territory|municipality)\b/i;
@@ -3549,7 +3553,8 @@ async function cmpLookup(h, signal) {
       .filter(o => o.ok).sort((a, b) => b.score - a.score);
     if (sc.length) { best = sc[0]; out.same = sc.slice(1).filter(o => `${o.x.osm_type}/${o.x.osm_id}` !== `${best.x.osm_type}/${best.x.osm_id}` && cmpCore(o.nm) === cmpCore(best.nm)); break; }
   }
-  out.webs = [];
+  out.webs = []; out.otaRaw = [];
+  const addOta = (u, src, page) => { const t = String(u || '').trim(); if (t) out.otaRaw.push({ url: t, src, page }); };
   const addWeb = (u, src, name, page) => { const url = cmpUrl(u); if (!url) return; const host = cmpHost(url); if (host && !out.webs.some(x => x.host === host)) out.webs.push({ url, host, src, name, page }); };
   const addAka = (name, src, url) => { name = String(name || '').trim(); if (name && name.length < 90 && cmpFold(name) !== cmpFold(h.HotelName) && !out.aka.some(a => cmpFold(a.name) === cmpFold(name))) out.aka.push({ name, src, url }); };
   let wdId = null, wpTitle = null;
@@ -3562,6 +3567,12 @@ async function cmpLookup(h, signal) {
       row: { HotelName: best.nm, Line1: street, CityName: ad.city || ad.town || ad.village || ad.municipality || '', StateName: ad.state || '', ZipCode: ad.postcode || '', CountryName: ad.country || '' },
       website: cmpUrl(et.website || et['contact:website'] || et.url), phone: et.phone || et['contact:phone'] || null,
       loc: { lat: +x.lat, lon: +x.lon, level: 'hotel', label: best.nm } });
+    // listing pages that OpenStreetMap stores for this entry (Booking.com / Expedia / Hotels.com only)
+    Object.entries(et).filter(([k]) => /^(contact:)?(booking|booking\.com|expedia|hotels(\.com)?)$/i.test(k)).forEach(([k, v]) => String(v).split(';').forEach(u => {
+      u = u.trim(); if (!u) return;
+      if (/booking/i.test(k) && !/^https?:|\./i.test(u)) u = `https://www.booking.com/hotel/${u.replace(/^\/+|\.html$/g, '')}.html`;   // "cz/pension-x" form
+      addOta(u, 'OpenStreetMap', osmUrl); }));
+    ['website', 'contact:website', 'url', 'website:en'].forEach(k => String(et[k] || '').split(';').forEach(u => { if (/(booking\.com|expedia\.|hotels\.com)/i.test(u)) addOta(u, 'OpenStreetMap', osmUrl); }));
     ['website', 'contact:website', 'url', 'website:en'].forEach(k => String(et[k] || '').split(';').forEach(u => addWeb(u, 'OpenStreetMap', best.nm)));
     // other OpenStreetMap entries with the same name in the same city / postal code count too (each with its own website)
     (out.same || []).forEach(o => ['website', 'contact:website', 'url'].forEach(k => String((o.x.extratags || {})[k] || '').split(';').forEach(u => addWeb(u, 'OpenStreetMap (2nd entry)', o.nm, `https://www.openstreetmap.org/${o.x.osm_type}/${o.x.osm_id}`))));
@@ -3578,6 +3589,9 @@ async function cmpLookup(h, signal) {
       const e = (wd.entities || {})[wdId] || {}, wdUrl = `https://www.wikidata.org/wiki/${wdId}`;
       Object.values(e.aliases || {}).flat().forEach(a => addAka(a.value, 'Wikidata', wdUrl));
       Object.values(e.labels || {}).forEach(a => addAka(a.value, 'Wikidata', wdUrl));
+      const ids = p => ((e.claims || {})[p] || []).map(c => String(((c.mainsnak || {}).datavalue || {}).value || '').trim()).filter(Boolean);
+      ids('P3607').forEach(v => addOta(`https://www.booking.com/hotel/${v.replace(/^\/+|\.html$/g, '')}.html`, 'Wikidata', wdUrl));   // Booking.com hotel ID
+      ids('P5651').forEach(v => addOta(`https://www.expedia.com/h${v.replace(/^h/i, '')}.Hotel-Information`, 'Wikidata', wdUrl));   // Expedia hotel ID
       ((e.claims || {}).P856 || []).forEach(c => { const v = ((c.mainsnak || {}).datavalue || {}).value; addWeb(v, 'Wikidata', best ? best.nm : h.HotelName, wdUrl); if (!out.website && v) out.website = cmpUrl(v); });
       if (!wpTitle && e.sitelinks && e.sitelinks.enwiki) wpTitle = e.sitelinks.enwiki.title;
       out.wikidata = wdUrl;
@@ -3642,6 +3656,21 @@ function cmpEff(i) {   // other names and websites of hotel i: what the web chec
   const webs = ((x && x.webs) || []).filter(y => !webRm.has(y.host));
   cmpFbOf('website', f => f.hotel_key === k && f.data.action === 'add').forEach(f => { const u = cmpUrl(f.data.url), host = cmpHost(u); if (u && !webs.some(y => y.host === host)) webs.push({ url: u, host, src: 'Correction', name: h.HotelName, fb: f.id }); });
   return { aka, webs, akaRm, webRm };
+}
+const CMP_OTA3 = ['Booking.com', 'Expedia', 'Hotels.com'];
+function cmpOta(i) {   // this hotel's verified property pages on Booking.com / Expedia / Hotels.com (the auditor's listing_id check)
+  const R = CMP.res, h = R.hs[i], x = CMP.web && CMP.web[i], k = cmpHKey(h), out = [];
+  const add = (url, src, page) => { const l = cmpListing(url, ''); if (!l || !l.id || !CMP_OTA3.includes(l.site)) return; if (!out.some(o => o.site === l.site && o.id === l.id)) out.push({ site: l.site, id: l.id, url: l.url, src, page }); };
+  CMP_OTA3.forEach(s => { const u = (CMP.hotels[i] || {}).links && CMP.hotels[i].links[s]; if (u) add(u, 'your link'); });
+  ((x && x.otaRaw) || []).forEach(o => add(o.url, o.src, o.page));
+  cmpFbOf('website', f => f.hotel_key === k && f.data.action === 'add').forEach(f => add(f.data.url, 'Correction'));
+  const rm = cmpEff(i).webRm; return out.filter(o => !rm.has(cmpHost(o.url)));
+}
+function cmpOtaTab(i) {   // "Double Web" tab under the hotel's name; hidden when no verified listing on the three sites
+  const L3 = cmpOta(i); if (!L3.length) return '';
+  const by = s => L3.filter(o => o.site === s), dbl = CMP_OTA3.filter(s => by(s).length > 1), open = CMP.otaOpen[i] !== false;
+  return `<div class="otatab"><button type="button" class="otatabh" data-cmpota="${i}" aria-expanded="${open}">Double Web <span class="sub">(${L3.length})</span></button>
+    ${open ? `<div class="otapanel">${dbl.length ? `<div class="mis" style="font-size:12.5px;margin-bottom:4px">${dbl.map(s => `${by(s).length} separate listings on ${s}`).join(' · ')}</div>` : ''}${CMP_OTA3.map(s => by(s).map((o, n) => `<a class="lkchip${by(s).length > 1 ? ' otadbl' : ''}" href="${esc(o.url)}" target="_blank" rel="noopener" title="${esc(`${s} property ${o.id} - from ${o.src}`)}">${esc(s)}${by(s).length > 1 ? ` (${n + 1})` : ''}</a>`).join('')).join('')}</div>` : ''}</div>`;
 }
 function cmpEvalWeb() {   // web proof for each pair: same map object, a proven other name, distance, addresses, phone, websites
   const R = CMP.res, out = CMP.web, hs = R.hs; if (!R || !out || out.some(o => o.state === 'waiting' || o.state === 'checking')) return;
@@ -3756,7 +3785,7 @@ function cmpPaint() {
          <div class="sub">Address check: postcode ${x.zipOk === true ? good('matches') : x.zipOk === false ? bad('differs') : '-'} · city ${x.cityOk === true ? good('matches') : x.cityOk === false ? bad('differs') : '-'} · street ${x.streetOk === true ? good('matches') : x.streetOk === false ? bad('differs') : '-'}${x.phone ? ' · phone ' + esc(x.phone) : ''}</div>`
       : x.found ? '<div class="sub">No matching OpenStreetMap entry</div>' : `<div class="notfound">${x.candidates ? 'No matching OpenStreetMap entry. ' : ''}Not found on the web - please check manually</div>`;
     const links = cmpLinksOf(i);
-    return `<div class="hcard"><b>${nm(i)}</b> <span class="sub">${cmpFields(h)}</span>${links.length ? `<div class="sub">Listing links: ${links.map(l => l.id ? lk(l.url, `${l.site} ${l.id}`) : `${esc(l.site)} (${esc(l.bad || '')})`).join(' ')}</div>` : ''}${st}${dw}${one}
+    return `<div class="hcard"><b>${nm(i)}</b>${cmpOtaTab(i)}<div class="sub">${cmpFields(h)}</div>${links.length ? `<div class="sub">Listing links: ${links.map(l => l.id ? lk(l.url, `${l.site} ${l.id}`) : `${esc(l.site)} (${esc(l.bad || '')})`).join(' ')}</div>` : ''}${st}${dw}${one}
       <div class="akaline"><span class="sub">Also known as: ${aka}</span><div class="chips">${cmpChips(h, { ...(x || {}), webs: E.webs })}</div></div></div>`;
   }).join('');
   const reason = R.pairs.map(p => `${R.hs.length > 2 ? `${p.i + 1} vs ${p.j + 1}: ` : ''}${CMP_V[p.fin.v][0]}${p.fin.conf ? ` (${p.fin.conf} confidence)` : ''} - ${p.fin.why}${p.lk.dbl.length && !/^Double listing/.test(p.fin.why) ? `. Double listing on ${[...new Set(p.lk.dbl.map(d => d.site))].join(', ')}` : ''}.`).join('\n');
@@ -3768,6 +3797,7 @@ function cmpPaint() {
   $('cmpreason').oninput = e => { CMP.reasonEdited = true; CMP.reasonText = e.target.value; };
   $('cmpreasoncp').onclick = async () => { try { await navigator.clipboard.writeText($('cmpreason').value); toast('Reason copied.'); } catch (e) { $('cmpreason').select(); } };
   document.querySelectorAll('[data-cmpdet]').forEach(b => b.onclick = () => { CMP.open[b.dataset.cmpdet] = !CMP.open[b.dataset.cmpdet]; cmpPaint(); });
+  document.querySelectorAll('[data-cmpota]').forEach(b => b.onclick = () => { CMP.otaOpen[b.dataset.cmpota] = !(CMP.otaOpen[b.dataset.cmpota] !== false); cmpPaint(); });
   document.querySelectorAll('[data-cmpfix]').forEach(b => b.onclick = () => cmpCorrect(R.pairs.find(p => p.i + '-' + p.j === b.dataset.cmpfix)));
   cmpPaintFb();
   if (CMP.tab === 'map') cmpMap();
