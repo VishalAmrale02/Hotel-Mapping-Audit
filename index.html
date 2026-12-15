@@ -537,6 +537,17 @@ body.mode-rej .uico:hover { border-color: #dc2626; color: #b91c1c; background: #
   #cmp .otatabh[aria-expanded="false"] { border-bottom: 1px solid var(--line); border-radius: 8px; }
   #cmp .otapanel { border: 1px solid var(--line); border-radius: 0 8px 8px 8px; padding: 6px 8px; display: flex; flex-wrap: wrap; gap: 6px; align-items: center; }
   #cmp .otapanel > div { flex: 0 0 100%; } #cmp .lkchip.otadbl { border-color: var(--err-line); color: var(--err); background: var(--err-bg); }
+  #cmp .audcard { border: 2px solid var(--brand, #2563eb); border-radius: 12px; padding: 8px 12px; margin: 8px 0; } #cmp .audh { font-size: 15px; }
+  #cmp .audprog { margin-top: 6px; display: flex; align-items: center; gap: 8px; flex-wrap: wrap; } #cmp .audpair { border-color: var(--brand, #2563eb); }
+  #cmp .spin { width: 14px; height: 14px; border: 2px solid var(--line); border-top-color: var(--brand, #2563eb); border-radius: 50%; display: inline-block; animation: cmpspin .8s linear infinite; }
+  @keyframes cmpspin { to { transform: rotate(360deg); } } #cmp .fblayer { background: #f4ebff; border-radius: 8px; padding: 4px 8px; } html[data-theme="dark"] #cmp .fblayer { background: #2a1d4a; }
+  #cmp .qlook { border: 1px dashed var(--line); border-radius: 12px; padding: 6px 10px; margin: 10px 0; } #cmp details.qlook > summary { cursor: pointer; font-weight: 700; } #cmp .qlh { margin: 2px 0 4px; }
+  #cmp .audpair .kp th { white-space: nowrap; } #cmp .audpair a { overflow-wrap: anywhere; }
+  #cmp .audpair a, #cmp .audcard a { color: #1d4ed8; } html[data-theme="dark"] #cmp .audpair a { color: #84adff; } #cmp .audpair .pline { display: block; line-height: 1.6; }
+  #cmp .dwred { color: #d92d20; font-weight: 700; } html[data-theme="dark"] #cmp .dwred { color: #f97066; } #cmp .audpair .kp th .dwred { color: #d92d20; }
+  #cmp .dwtop { border-left: 4px solid #d92d20; padding: 4px 8px; margin: 6px 0; background: var(--err-bg, #fef3f2); border-radius: 6px; } #cmp .dwtop:has(.okm) { border-left-color: #12b76a; background: transparent; }
+  #cmp .fbsec { margin: 16px 0 4px; } #cmp .fbsec > summary { cursor: pointer; font-size: 15px; } #cmp .fblist li.fbnew { background: #ecfdf3; border-radius: 6px; padding: 2px 4px; }
+  #cmp .newtag { background: #12b76a; color: #fff; border-radius: 6px; padding: 0 6px; font-size: 11px; font-weight: 700; } html[data-theme="dark"] #cmp .fblist li.fbnew { background: #053321; }
   #cmp .groups { margin: 8px 0; padding: 8px 10px; border-radius: 10px; background: var(--line-2); font-size: 13px; }
   @media (max-width: 640px) { #cmp .kp th { width: 92px; } #cmp .cmpbar .btn { flex: 1 1 auto; } }
   body:not([data-page="upload"]) .hero .steps, body:not([data-page="upload"]) #heroText { display: none; }
@@ -1263,7 +1274,7 @@ async function doUpload(f, ftype, rdate, opts = {}) {
   const warns = dateWarnings(f.name, rdate);
   if (warns.length && !await confirmBox('Please check the duplicate work date', warns.map(esc).join('<br>') + '<br><br>Upload anyway?', 'Upload anyway', 'Cancel')) return null;
   // duplicate: same name + type + report date, or same content
-  const { data: prev } = await sb.from(T('audit_jobs')).select('id,file_name,file_type,report_date,created_at,processed_at,status,file_hash,storage_path').is('removed_at', null).order('created_at', { ascending: false }).limit(500);
+  const { data: prev } = await sb.from(T('audit_jobs')).select('id,file_name,file_type,report_date,created_at,processed_at,status,file_hash,storage_path').is('removed_at', null).or('env.is.null,env.neq.compare').neq('env', 'compare').order('created_at', { ascending: false }).limit(500);
   const dup = (prev || []).find(j => j.id !== opts.replacing && ((j.file_name === f.name && j.file_type === ftype) || (j.file_hash && j.file_hash === info.hash)));   // same name + type (any date), or same content
   let base = null, reuse = null;
   if (dup) {
@@ -1493,10 +1504,11 @@ $('notifbtn').onclick = async () => {
 async function loadJobs() {
   clearTimeout(timer);
   let data, error, status;
-  try { ({ data, error, status } = await sb.from(T('audit_jobs')).select('*').order('created_at', { ascending: false }).limit(1000)); } catch (e) { error = e; }
+  try { ({ data, error, status } = await sb.from(T('audit_jobs')).select('*').or('env.is.null,env.neq.compare').order('created_at', { ascending: false }).limit(1000)); } catch (e) { error = e; }
   if (error) { showProblem(error, status); timer = setTimeout(loadJobs, 30000); return; }
   setConn(true, 'Connected'); $('connbar').classList.add('hidden');
   const wasBusy = currentJob && ['queued', 'processing'].includes(currentJob.status);
+  data = (data || []).filter(j => j.env !== 'compare');   // pairs sent from the Compare page are not files
   jobsData = data; notifyDone(data);
   renderJobs(); loadManualReviewers().then(ch => { if (ch) renderJobs(); }).catch(() => {});
   if (wasBusy) refreshResults();
@@ -1887,7 +1899,7 @@ const badLink = (root, id) => [...root.querySelectorAll(`#${id} input`)].map(i =
 const readLinks = (root, id) => [...new Set([...root.querySelectorAll(`#${id} input`)].map(i => i.value.trim()).filter(Boolean))].slice(0, 30).map(url => ({ url, site: siteOfUrl(url) }));
 const rowsTxt = r => { r = (r || []).map(Number).sort((a, b) => a - b); return !r.length ? '' : r.length === 2 && r[1] === r[0] + 1 ? `Rows ${r[0]}-${r[1]}` : `Excel rows ${r.join(', ')}`; };   // Excel row numbers of the pair (header row not counted)
 const pairBad = p => !p.provisional && Array.isArray(p.excelRows) && p.excelRows.length > 0 && p.excelRows.length !== 2;
-const BUILD = '2026-12-15-errsheet-xlsx-2';
+const BUILD = '2026-12-15-compare-audit-2';
 async function checkBuild() { try { const h = await fetch(location.pathname + '?v=' + Date.now(), { cache: 'no-store' }).then(r => r.text()); const m = h.match(/const BUILD = '([^']+)'/); if (m && m[1] !== BUILD && !document.getElementById('newver')) document.body.insertAdjacentHTML('afterbegin', `<div id="newver" style="position:fixed;top:8px;left:50%;transform:translateX(-50%);z-index:9999;background:#1d4ed8;color:#fff;padding:8px 14px;border-radius:10px;font-size:13px;box-shadow:0 6px 18px rgba(0,0,0,.2)">A newer version of the portal is available. <button type="button" onclick="location.reload()" style="margin-left:8px;background:#fff;color:#1d4ed8;border:0;border-radius:7px;padding:3px 10px;font-weight:700;cursor:pointer">Reload</button></div>`); } catch (e) {} }
 setTimeout(checkBuild, 15000); setInterval(checkBuild, 10 * 60 * 1000);
 const unitNum = u => String(parseInt(String(u || '').replace(/\D/g, ''), 10));
@@ -3629,7 +3641,7 @@ function cmpBuildPairs(hs, mode) {
     return { i, j, r, variant, A, B, sameAddr: sa.same, sameAddrHow: sa.how, lk: cmpListPair(i, j), web: null };
   });
 }
-async function cmpRun(withWeb) {
+async function cmpRun(withWeb, audit) {
   const hs = CMP.hotels.map(h => cmpParse(h.t));
   const n = hs.filter(Boolean).length;
   if (n < 2 || hs.slice(0, n).some(h => !h)) { toast('Enter at least 2 hotels, one per line.'); return; }
@@ -3639,6 +3651,7 @@ async function cmpRun(withWeb) {
   CMP.res = { hs: hs.slice(0, n), mode, at: new Date(), pairs: cmpBuildPairs(hs.slice(0, n), mode) };
   CMP.web = null; CMP.open = {}; CMP.reasonEdited = false; cmpPaint();
   setTimeout(() => cmpWeb(), 50);   // best-effort web check in the background; the verdict above never waits for it
+  if (audit) cmpAudStart(CMP.res);   // the full audit of the pair (real runner), shown as the main result when it arrives
 }
 // ---------- web check: free, open data only, best effort ----------
 const CMP_LIMIT = 20000;   // per hotel
@@ -3903,10 +3916,13 @@ function cmpPaint() {
   }).join('');
   const reason = R.pairs.map(p => `${R.hs.length > 2 ? `${p.i + 1} vs ${p.j + 1}: ` : ''}${CMP_V[p.fin.v][0]}${p.fin.conf ? ` (${p.fin.conf} confidence)` : ''} - ${p.fin.why}${p.lk.dbl.length && !/^Double listing/.test(p.fin.why) ? `. Double listing on ${[...new Set(p.lk.dbl.map(d => d.site))].join(', ')}` : ''}.`).join('\n');
   if (!CMP.reasonEdited) CMP.reasonText = reason;
-  $('cmpout').innerHTML = `<div class="sub" style="margin:6px 0">Checked ${fmtDT(R.at)} IST with the <b>${R.mode === 'rej' ? 'Rejected and Add New' : 'Duplicate and Mapping'}</b> rules · <span class="nosave">Manual check - not saved</span></div>
+  const audDone = CMP_AUD.st && CMP_AUD.rows.length >= R.pairs.length, qlHead = `<div class="qlh"><b>Quick look</b> <span class="sub">instant free check (portal rules + OpenStreetMap / Wikidata) - not the audit; extra info only${CMP_AUD.st && !audDone ? ' while the audit runs' : ''}</span></div>`;
+  const qlBody = `<div class="sub" style="margin:6px 0">Checked ${fmtDT(R.at)} IST with the <b>${R.mode === 'rej' ? 'Rejected and Add New' : 'Duplicate and Mapping'}</b> rules · <span class="nosave">Manual check - not saved</span></div>
     <div class="legend"><span class="mis">Red</span> = double listing / mismatch · <span class="okm">Green</span> = same listing / match · ${S('Rules')} audit rules ${S('Links')} pasted links ${S('Web')} free web sources</div>${groups}${pairHtml}
     <div class="usereason"><label for="cmpreason"><b>Use as reason</b> <span class="sub">(short, editable - paste it into the manual reason box)</span></label><textarea id="cmpreason" rows="${Math.min(4, R.pairs.length + 1)}">${esc(CMP.reasonText || '')}</textarea><button type="button" class="sm" id="cmpreasoncp">Copy reason</button></div>
-    <h3 style="margin:14px 0 4px;font-size:15px">Each hotel</h3>${hotelHtml}<div id="cmpfb"></div>`;
+    <h3 style="margin:14px 0 4px;font-size:15px">Each hotel</h3>${hotelHtml}`;
+  $('cmpout').innerHTML = cmpAudHtml(R) + (audDone ? `<details class="qlook"${CMP.qlOpen ? ' open' : ''}><summary>Extra info: quick look (not the audit)</summary>${qlHead}${qlBody}</details>` : `<div class="qlook">${qlHead}${qlBody}</div>`) + '<div id="cmpfb"></div>';
+  const qd = document.querySelector('#cmpout details.qlook'); if (qd) qd.ontoggle = () => { CMP.qlOpen = qd.open; };
   $('cmpreason').oninput = e => { CMP.reasonEdited = true; CMP.reasonText = e.target.value; };
   $('cmpreasoncp').onclick = async () => { try { await navigator.clipboard.writeText($('cmpreason').value); toast('Reason copied.'); } catch (e) { $('cmpreason').select(); } };
   document.querySelectorAll('[data-cmpdet]').forEach(b => b.onclick = () => { CMP.open[b.dataset.cmpdet] = !CMP.open[b.dataset.cmpdet]; cmpPaint(); });
@@ -3914,6 +3930,101 @@ function cmpPaint() {
   document.querySelectorAll('[data-cmpfix]').forEach(b => b.onclick = () => cmpCorrect(R.pairs.find(p => p.i + '-' + p.j === b.dataset.cmpfix)));
   cmpPaintFb();
   if (CMP.tab === 'map') cmpMap();
+}
+// ---------- full audit of the entered pair: sent to the real audit runner (same research, same rules, same learning as a file pair) ----------
+// The pair becomes a tiny hidden job (env "compare", file name "Compare - ..."): never shown in Files, Reports, the error sheet or the Excel downloads.
+// The audit's result is the main result; the instant check above it is only a "quick look"; saved Compare corrections are shown as a separate layer.
+const CMP_AUD = { job: null, rows: [], st: null, at: 0, err: '', poll: null, gen: 0 };
+const CMP_AUD_COLS = ['UserName', 'CreatedOn', 'ModifiedOn', 'ExtMasterId', 'UnicaId', 'SupplierName', 'SupplierHotelId', 'HotelName', 'Line1', 'Line2', 'CityName', 'StateName', 'StateCode', 'ZipCode', 'CountryCode', 'CountryName', 'StarRating', 'Lat', 'Long', 'Phones', 'Fax', 'Email', 'Website'];
+const cmpAudMaster = i => String(9100000001 + i);   // stand-in master IDs: hotel 1 = 9100000001, hotel 2 = 9100000002, ...
+async function cmpAudStop() {   // a newer Compare or Clear: the earlier job is stopped (the runner checks this before saving)
+  const j = CMP_AUD.job; clearInterval(CMP_AUD.poll); CMP_AUD.poll = null;
+  if (j && CMP_AUD.st && !['done', 'failed', 'cancelled'].includes(CMP_AUD.st.status)) { try { await sb.from(T('audit_jobs')).update({ cancel_requested: true, removed_at: new Date().toISOString(), removed_by: 'Compare (replaced)' }).eq('id', j.id); } catch (e) {} }
+  Object.assign(CMP_AUD, { job: null, rows: [], st: null, err: '' });
+}
+async function cmpAudStart(R) {
+  const gen = ++CMP_AUD.gen; await cmpAudStop(); CMP_AUD.gen = gen;
+  CMP_AUD.at = Date.now(); CMP_AUD.st = { status: 'preparing' }; cmpPaint();
+  try {
+    // coordinates from OpenStreetMap when the quick look found the hotel itself (approximate); wait for it at most 12 s
+    for (let k = 0; k < 24 && CMP.res === R && !(CMP.web && CMP.web.every(o => !['waiting', 'checking'].includes(o.state))); k++) await new Promise(r => setTimeout(r, 500));
+    if (CMP.res !== R || CMP_AUD.gen !== gen) return;
+    const now = new Date(), who = (ME && ME.email) || '', rows = [CMP_AUD_COLS];
+    const loc = i => { const x = CMP.web && CMP.web[i]; return x && x.loc && x.loc.level === 'hotel' ? x.loc : null; };
+    const row = i => { const h = R.hs[i], l = loc(i);
+      return [who, now, now, cmpAudMaster(i), cmpAudMaster(i), l ? 'Compare (coordinates approximate, from OpenStreetMap)' : 'Compare', `H${i + 1}`, h.HotelName || '', h.Line1 || '', h.Line2 || '', h.CityName || '', h.StateName || '', '', h.ZipCode || '', '', h.CountryName || '', '', l ? +l.lat.toFixed(6) : null, l ? +l.lon.toFixed(6) : null, h.Phones || '', '', '', ''].map(v => v === '' ? null : v); };
+    R.pairs.forEach(p => { rows.push(row(p.i), row(p.j)); });   // one pair = two rows, exactly like an uploaded file
+    const ws = XLSX.utils.aoa_to_sheet(rows, { cellDates: true }), wb = XLSX.utils.book_new(); XLSX.utils.book_append_sheet(wb, ws, 'Compare');
+    const bytes = XLSX.write(wb, { type: 'array', bookType: 'xlsx' });
+    const id = crypto.randomUUID(), names = R.hs.map(h => h.HotelName).join(' vs ').replace(/[\\/:*?"<>|]+/g, ' ').slice(0, 140);
+    const path = `${cfg.storagePrefix || ''}compare/${id}/compare.xlsx`;
+    const up = await sb.storage.from(BUCKET).upload(path, new Blob([bytes], { type: MIME['.xlsx'] }), { contentType: MIME['.xlsx'] });
+    if (up.error) throw up.error;
+    const job = { id, file_name: `Compare - ${names}.xlsx`, file_type: R.mode === 'rej' ? 'rejected_duplicate' : 'duplicate_review', storage_path: path, status: 'queued', env: 'compare',
+      pairs_total: R.pairs.length, rows_total: R.pairs.length * 2, dup_rows: 'all', est_minutes: 5, uploaded_by: `Compare page (${(ME && (ME.name || ME.email)) || 'unknown'})` };
+    const ins = await sb.from(T('audit_jobs')).insert(job); if (ins.error) throw ins.error;
+    if (CMP_AUD.gen !== gen) return;
+    CMP_AUD.job = job; CMP_AUD.st = { status: 'queued' }; cmpPaint();
+    CMP_AUD.poll = setInterval(() => cmpAudPoll(gen), 4000); cmpAudPoll(gen);
+  } catch (e) { if (CMP_AUD.gen === gen) { CMP_AUD.st = { status: 'error' }; CMP_AUD.err = String(e.message || e); cmpPaint(); } }
+}
+async function cmpAudPoll(gen) {
+  const j = CMP_AUD.job; if (!j || CMP_AUD.gen !== gen) return;
+  try {
+    const { data } = await sb.from(T('audit_jobs')).select('status,notes,started_at,heartbeat_at,processed_at,progress_done,pairs_total').eq('id', j.id).single();
+    if (!data || CMP_AUD.gen !== gen) return; CMP_AUD.st = data;
+    if (data.progress_done || data.status === 'done') { const r = await sb.from(T('audit_pairs')).select('unit_id,verdict,provisional,data').eq('job_id', j.id).order('pair_no'); if (!r.error) CMP_AUD.rows = (r.data || []).filter(x => !x.provisional); }
+    if (['done', 'failed', 'cancelled'].includes(data.status)) { clearInterval(CMP_AUD.poll); CMP_AUD.poll = null; }
+  } catch (e) {}
+  if (CMP_AUD.gen !== gen) return;
+  const ae = document.activeElement, typing = ae && $('cmpout').contains(ae) && /^(TEXTAREA|INPUT|SELECT)$/.test(ae.tagName);
+  if (!typing && CMP.tab !== 'map') cmpPaint();   // never repaint under the cursor or over the map
+}
+const cmpAudClock = ms => { const s = Math.max(0, Math.round(ms / 1000)); return `${Math.floor(s / 60)}:${String(s % 60).padStart(2, '0')}`; };
+function cmpAudHotel(m, R) { const i = +m - 9100000001; return i >= 0 && i < R.hs.length ? i : -1; }
+function cmpAudHtml(R) {
+  const st = CMP_AUD.st; if (!st) return '';
+  const done = CMP_AUD.rows.length && CMP_AUD.rows.length >= R.pairs.length, el = cmpAudClock(Date.now() - CMP_AUD.at);
+  const head = `<div class="audh"><b>Audit result</b> <span class="sub">same research and rules as a file audit</span>`;
+  if (!done) {
+    const s = st.status, step = s === 'preparing' ? 'Preparing the pair (reading coordinates from the quick look)…' : s === 'queued' ? 'Waiting for the audit runner - Compare jobs go first…'
+      : s === 'processing' ? (st.notes && !/^Re-audit/.test(st.notes) ? esc(st.notes) + '…' : 'Researching Booking.com, Expedia and Hotels.com…') : s === 'error' ? `<span class="mis">Could not send the pair to the audit: ${esc(CMP_AUD.err)}</span>`
+      : s === 'failed' ? `<span class="mis">The audit could not run: ${esc(st.notes || '')}</span>` : s === 'cancelled' ? 'Stopped.' : esc(s);
+    const slow = s === 'queued' && Date.now() - CMP_AUD.at > 120000 ? `<div class="sub">The runner has not picked it up yet. It checks every 15 s while it runs; it restarts every hour at :12 IST, so between about :08 and :14 IST a Compare waits for the restart. Your quick look below is ready meanwhile.</div>` : '';
+    return `<div class="audcard">${head}<div class="audprog"><span class="spin" aria-hidden="true"></span> ${step} <span class="sub">${el}</span></div>${slow}</div>`;
+  }
+  const lk = (u, t) => `<a href="${esc(u)}" target="_blank" rel="noopener">${esc(t)}</a>`, who = m => { const i = cmpAudHotel(String(m || '').replace(/^M/i, ''), R); return i < 0 ? (m ? esc(String(m)) : '') : `hotel ${i + 1}`; };
+  return `<div class="audcard">${head} <span class="sub">· finished in ${el}</span></div>` + CMP_AUD.rows.map((row, n) => {
+    const d = row.data || {}, p = R.pairs[n] || R.pairs[0], v = row.verdict, vc = /^(Error|Different)$/.test(v) ? 'v-diff' : /Manual/.test(v) ? 'v-unsure' : 'v-same';
+    const dw = d.doubleWeb, L3 = d.listings || [], bySite = {}; L3.forEach(l => (bySite[l.site] = bySite[l.site] || []).push(l));
+    const dwAll = (d.doubleWebAll || (dw ? [dw] : [])).filter(x => x && x.count >= 2), dwSet = new Set(dwAll.map(x => x.site)), sn = x => dwSet.has(x) ? `<span class="dwred">${esc(x)}</span>` : esc(x);   // a site with a double listing is shown in red everywhere
+    const sites = ['Booking.com', 'Expedia', 'Hotels.com'].map(s => { const ls = bySite[s] || [], ss = (d.siteStatus || {})[s] || (ls.length ? 'found' : 'not found');
+      return `<tr><th>${sn(s)}</th><td>${ls.length ? ls.map(l => `${lk(l.url, `${l.name || s}${l.id ? ' (' + l.id + ')' : ''}`)} <span class="sub">${esc(l.address || '')}${l.forMaster ? ' · ' + who(l.forMaster) : ''}${l.addressElsewhere ? ` · address seen on ${esc(l.addressElsewhere.site)}: ${esc(l.addressElsewhere.address)}` : ''}</span>`).join('<br>') : `<span class="sub">${esc(ss)}</span>`}</td></tr>`; }).join('');
+    const aka = (d.aka || []), akaU = new Set(aka.map(x => x.url)), extra = (d.links || []).filter(x => !akaU.has(x.url));
+    const pl = [p.i, p.j].flatMap(k => cmpLinksOf(k).map(l => ({ ...l, k }))), found = new Set(L3.map(l => l.url));
+    const pasted = pl.length ? `<div class="pline"><b>Your pasted links</b> <span class="sub">(checked with the audit's property-page check; not used for the verdict)</span><br>${pl.map(l => `${p.i === l.k ? p.i + 1 : p.j + 1}: ${lk(l.url, l.id ? `${l.site} ${l.id}` : l.site || cmpHost(l.url))} ${l.id ? '<span class="okm">property page</span>' : `<span class="sub">not a ${esc(l.site || 'booking-site')} property page</span>`}${found.has(l.url) ? ' <span class="sub">· also found by the audit</span>' : ''}`).join('<br>')}</div>` : '';
+    const fb = cmpFbOf('match', f => f.pair_key === cmpPKey(R.hs[p.i], R.hs[p.j])), fbN = cmpFbOf('aka', f => [p.i, p.j].some(k => f.hotel_key === cmpHKey(R.hs[k]))).length + cmpFbOf('website', f => [p.i, p.j].some(k => f.hotel_key === cmpHKey(R.hs[k]))).length + fb.length;
+    const layer = fbN ? `<div class="pline fblayer"><b>Saved Compare corrections</b> <span class="sub">(your layer on top - the audit result above is unchanged)</span>: ${fb.length ? `match: <b>${esc(fb[0].data.verdict === 'same' ? 'Same hotel' : fb[0].data.verdict === 'diff' ? 'Different hotels' : fb[0].data.verdict)}</b> by ${esc(fb[0].created_by || '')}; ` : ''}${fbN} correction${fbN === 1 ? '' : 's'} - see "Saved corrections" below</div>` : '';
+    return `<div class="pcard audpair"><div class="ptitle">${R.pairs.length > 1 ? `${p.i + 1} vs ${p.j + 1} · ` : ''}<span class="verd ${vc}">${esc(L(v))}</span>${d.confidence ? `<span class="conf conf-${String(d.confidence).toLowerCase()}">Confidence: ${esc(d.confidence)}</span>` : ''} <span class="sub">${esc(d.scenario || '')}</span> <button type="button" class="sm ghost" data-cmpfix="${p.i}-${p.j}">✎ Correction</button></div>
+      ${dw && dw.count >= 2 ? `<div class="pline dwtop"><b>Double web on ${sn(dw.site)}: ${dw.count} listings</b> <span class="mis">(${esc(dw.kind)})</span>${dwAll.length > 1 ? ` <span class="sub">· also on ${dwAll.slice(1).map(x => `<b>${sn(x.site)}</b> (${x.count} listings, ${esc(x.kind)})`).join(', ')}</span>` : ''}<br>${(dw.listings || []).map(l => `${lk(l.url, `${l.name || dw.site}${l.id ? ' (' + l.id + ')' : ''}`)} <span class="sub">${esc(l.address || '')}</span>`).join('<br>')}</div>` : `<div class="pline dwtop"><b>Double web:</b> <span class="okm">none</span> <span class="sub">(no site has 2 separate listings of these hotels)</span></div>`}
+      <div class="why">${esc(d.reasonShort || '')}</div>${d.reasonDetail ? `<div class="sub">${esc(d.reasonDetail)}</div>` : ''}
+      ${d.note ? `<div class="amber">${esc(d.note)}</div>` : ''}
+      ${d.suggestion && d.suggestion.decision ? `<div class="pline"><b>Suggestion:</b> ${esc(L(d.suggestion.decision))} - ${esc(d.suggestion.why || '')}</div>` : ''}
+      <table class="kp"><tbody><tr><th colspan="2">Listings found</th></tr>${sites}</tbody></table>
+      ${aka.length ? `<div class="pline"><b>Also / formerly known as:</b><br>${aka.map(x => `${lk(x.url, x.site || cmpHost(x.url))} <span class="sub">${esc(x.whatItShows || '')}</span>`).join('<br>')}</div>` : ''}
+      ${extra.length ? `<div class="pline"><b>Proof links:</b><br>${extra.map(x => `${lk(x.url, x.site || cmpHost(x.url))} <span class="sub">${esc(x.whatItShows || '')}</span>`).join('<br>')}</div>` : ''}
+      ${d.addressCheck && (d.addressCheck.why || d.addressCheck.nearby) ? `<div class="pline"><b>Address check:</b> ${esc(d.addressCheck.why || '')} <span class="sub">${esc(d.addressCheck.nearby || '')}</span></div>` : ''}
+      ${(d.similar || []).length ? `<div class="pline"><b>Similar to past correction:</b> ${(d.similar || []).slice(0, 2).map(s => `${esc(L(s.correctedVerdict))} - ${esc(s.reason || '')}`).join('<br>')}</div>` : ''}
+      ${(d.photos || []).length ? `<div class="pline"><b>Photos:</b> ${(d.photos || []).map((x, k) => lk(x.url, `photo ${k + 1} (${who(x.forMaster)})`)).join(' ')}</div>` : ''}
+      ${pasted}${layer}
+      ${(d.searches || []).length ? `<details class="sub"><summary>Searches run (${d.searches.length})</summary>${d.searches.map(q => esc(q)).join('<br>')}</details>` : ''}</div>`;
+  }).join('');
+}
+function cmpAudText() {   // for "Copy result"
+  const R = CMP.res; if (!R || !CMP_AUD.rows.length) return '';
+  return CMP_AUD.rows.map((row, n) => { const d = row.data || {}, p = R.pairs[n] || R.pairs[0], dw = d.doubleWeb;
+    return `Audit result${R.pairs.length > 1 ? ` ${p.i + 1} vs ${p.j + 1}` : ''}: ${L(row.verdict)}${d.confidence ? ` (${d.confidence})` : ''} - ${d.reasonShort || ''}` + (dw && dw.count >= 2 ? `\nDouble web on ${dw.site}: ${dw.count} listings (${dw.kind})` + ((d.doubleWebAll || []).length > 1 ? `; also on ${(d.doubleWebAll || []).slice(1).map(x => x.site).join(', ')}` : '') + (dw.listings || []).map(l => `\n  ${l.url}`).join('') : '\nDouble web: none')
+      + (d.listings || []).map(l => `\n${l.site}: ${l.url}`).join('') + (d.links || []).map(l => `\nProof (${l.site || cmpHost(l.url)}): ${l.url}`).join(''); }).join('\n\n') + '\n\n';
 }
 // ---------- map tab ----------
 let cmpLmap = null;
@@ -3936,7 +4047,8 @@ async function cmpMap() {
   if (have.length === 1) cmpLmap.setView([have[0].lat, have[0].lon], have[0].level === 'city' ? 11 : 16);
   else cmpLmap.fitBounds(have.map(x => [x.lat, x.lon]), { padding: [40, 40], maxZoom: 17 });
 }
-function cmpText() {
+function cmpText() { return cmpAudText() + cmpText0(); }
+function cmpText0() {
   const R = CMP.res; if (!R) return '';
   const W = CMP.web, out = [`Compare hotels (manual check - not saved) - ${fmtDT(R.at)} IST - ${R.mode === 'rej' ? 'Rejected and Add New' : 'Duplicate and Mapping'} rules`];
   R.hs.forEach((h, i) => out.push(`${i + 1}. ${[h.HotelName, h.Line1, h.CityName, h.StateName, h.ZipCode, h.CountryName].filter(Boolean).join(', ')}`));
@@ -3959,10 +4071,11 @@ function cmpFbText(f) {
 }
 const cmpFbPlain = f => cmpFbText(f).replace(/<[^>]+>/g, '');
 async function cmpAfterFb(msg) {
-  await cmpLoadFb();
+  await cmpLoadFb(); CMP.fbOpen = true; CMP.fbNewAt = Date.now();
   const R = CMP.res;
   if (R) { R.pairs = cmpBuildPairs(R.hs, R.mode); cmpEvalWeb(); CMP.reasonEdited = false; cmpPaint(); }
   if (msg) toast(msg);
+  const fbBox = $('cmpfb'); if (fbBox) fbBox.scrollIntoView({ behavior: 'smooth', block: 'start' });
 }
 async function cmpCorrect(p, draft) {
   const R = CMP.res, hs = [R.hs[p.i], R.hs[p.j]], ids = [p.i, p.j], X = [p.A, p.B];
@@ -4036,20 +4149,22 @@ function cmpPaintFb() {
   const box = $('cmpfb'), R = CMP.res; if (!box || !R) return;
   const keys = new Set(R.hs.map(cmpHKey)), pk = new Set(R.pairs.map(p => cmpPKey(R.hs[p.i], R.hs[p.j])));
   const mine = (CMP.fb || []).filter(f => keys.has(f.hotel_key) || pk.has(f.pair_key)), all = CMP.fb || [], list = CMP.fbAll ? all.slice(0, 200) : mine;
-  box.innerHTML = `<h3 style="margin:16px 0 4px;font-size:15px">Saved corrections <span class="sub">(${mine.length} for these hotels · ${all.length} in total)</span></h3>
+  const fresh = f => CMP.fbNewAt && Date.now() - CMP.fbNewAt < 120000 && Date.now() - new Date(f.edited_at || f.created_at) < 180000;
+  box.innerHTML = `<details class="fbsec" id="cmpfbd"${CMP.fbOpen !== false ? ' open' : ''}><summary><b>Saved corrections</b> <span class="sub">(${mine.length} for these hotels · ${all.length} in total)</span></summary>
     <div class="sub">Used by Compare hotels to improve future results. Never used by the audit itself.</div>
-    ${list.length ? `<ul class="fblist">${list.map(f => `<li><span class="src src-c">${esc(f.kind === 'match' ? 'Match' : f.kind === 'number' ? 'Address number' : f.kind === 'aka' ? 'Other name' : 'Website')}</span> ${cmpFbText(f)} <span class="sub">· ${esc(prettyWho(f.edited_by || f.created_by))} ${fmtDT(f.edited_at || f.created_at)}${f.edited_at ? ' (edited)' : ''}</span> <button type="button" class="sm ghost" data-fbe="${f.id}">Edit</button><button type="button" class="sm ghost" data-fbu="${f.id}">Undo</button></li>`).join('')}</ul>` : `<div class="sub" style="margin:6px 0">No saved corrections ${CMP.fbAll ? '' : 'for these hotels'} yet.</div>`}
-    ${all.length > mine.length || CMP.fbAll ? `<button type="button" class="link" id="cmpfball">${CMP.fbAll ? 'Show only these hotels' : `Show all saved corrections (${all.length})`}</button>` : ''}`;
+    ${list.length ? `<ul class="fblist">${list.map(f => `<li${fresh(f) ? ' class="fbnew"' : ''}>${fresh(f) ? '<span class="newtag">New</span> ' : ''}<span class="src src-c">${esc(f.kind === 'match' ? 'Match' : f.kind === 'number' ? 'Address number' : f.kind === 'aka' ? 'Other name' : 'Website')}</span> ${cmpFbText(f)} <span class="sub">· ${esc(prettyWho(f.edited_by || f.created_by))} ${fmtDT(f.edited_at || f.created_at)}${f.edited_at ? ' (edited)' : ''}</span> <button type="button" class="sm ghost" data-fbe="${f.id}">Edit</button><button type="button" class="sm ghost" data-fbu="${f.id}">Undo</button></li>`).join('')}</ul>` : `<div class="sub" style="margin:6px 0">No saved corrections ${CMP.fbAll ? '' : 'for these hotels'} yet.</div>`}
+    ${all.length > mine.length || CMP.fbAll ? `<button type="button" class="link" id="cmpfball">${CMP.fbAll ? 'Show only these hotels' : `Show all saved corrections (${all.length})`}</button>` : ''}</details>`;
+  const fd = $('cmpfbd'); if (fd) fd.ontoggle = () => { CMP.fbOpen = fd.open; };
   box.querySelectorAll('[data-fbe]').forEach(b => b.onclick = () => cmpFbEdit(all.find(f => f.id === b.dataset.fbe)));
   box.querySelectorAll('[data-fbu]').forEach(b => b.onclick = () => cmpFbUndo(all.find(f => f.id === b.dataset.fbu)));
   const t = $('cmpfball'); if (t) t.onclick = () => { CMP.fbAll = !CMP.fbAll; cmpPaintFb(); };
 }
 $('cmpadd').onclick = () => { if (CMP.hotels.length < 4) { CMP.hotels.push(cmpNew()); cmpPaintInputs(); const x = document.querySelector(`[data-cmpi="${CMP.hotels.length - 1}"]`); if (x) x.focus(); } };
-$('cmpgo').onclick = () => cmpRun();
+$('cmpgo').onclick = () => cmpRun(undefined, true);
 $('cmpweb').onclick = () => CMP.res ? cmpWeb() : cmpRun();
 $('cmpstop').onclick = () => { CMP.stop = true; if (CMP.ctl) CMP.ctl.abort(); };
 $('cmpcopy').onclick = async () => { try { await navigator.clipboard.writeText(cmpText()); toast('Result copied.'); } catch (e) { prompt('Copy the result:', cmpText()); } };
-$('cmpclear').onclick = () => { if (CMP.running) { CMP.stop = true; if (CMP.ctl) CMP.ctl.abort(); } CMP.hotels = [cmpNew(), cmpNew()]; CMP.res = null; CMP.web = null; CMP.lopen = {}; CMP.tab = 'result'; cmpPaintInputs(); cmpPaint(); $('cmpprog').classList.add('hidden'); };
+$('cmpclear').onclick = () => { CMP_AUD.gen++; cmpAudStop(); if (CMP.running) { CMP.stop = true; if (CMP.ctl) CMP.ctl.abort(); } CMP.hotels = [cmpNew(), cmpNew()]; CMP.res = null; CMP.web = null; CMP.lopen = {}; CMP.tab = 'result'; cmpPaintInputs(); cmpPaint(); $('cmpprog').classList.add('hidden'); };
 document.querySelectorAll('[data-cmptab]').forEach(b => b.onclick = () => { CMP.tab = b.dataset.cmptab; cmpPaint(); });
 const PAGES = ['upload', 'files', 'reports', 'compare'];
 function showPage(pg, o = {}) {
