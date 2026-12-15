@@ -1901,7 +1901,7 @@ const badLink = (root, id) => [...root.querySelectorAll(`#${id} input`)].map(i =
 const readLinks = (root, id) => [...new Set([...root.querySelectorAll(`#${id} input`)].map(i => i.value.trim()).filter(Boolean))].slice(0, 30).map(url => ({ url, site: siteOfUrl(url) }));
 const rowsTxt = r => { r = (r || []).map(Number).sort((a, b) => a - b); return !r.length ? '' : r.length === 2 && r[1] === r[0] + 1 ? `Rows ${r[0]}-${r[1]}` : `Excel rows ${r.join(', ')}`; };   // Excel row numbers of the pair (header row not counted)
 const pairBad = p => !p.provisional && Array.isArray(p.excelRows) && p.excelRows.length > 0 && p.excelRows.length !== 2;
-const BUILD = '2026-12-15-compare-audit-3';
+const BUILD = '2026-12-15-compare-audit-4';
 async function checkBuild() { try { const h = await fetch(location.pathname + '?v=' + Date.now(), { cache: 'no-store' }).then(r => r.text()); const m = h.match(/const BUILD = '([^']+)'/); if (m && m[1] !== BUILD && !document.getElementById('newver')) document.body.insertAdjacentHTML('afterbegin', `<div id="newver" style="position:fixed;top:8px;left:50%;transform:translateX(-50%);z-index:9999;background:#1d4ed8;color:#fff;padding:8px 14px;border-radius:10px;font-size:13px;box-shadow:0 6px 18px rgba(0,0,0,.2)">A newer version of the portal is available. <button type="button" onclick="location.reload()" style="margin-left:8px;background:#fff;color:#1d4ed8;border:0;border-radius:7px;padding:3px 10px;font-weight:700;cursor:pointer">Reload</button></div>`); } catch (e) {} }
 setTimeout(checkBuild, 15000); setInterval(checkBuild, 10 * 60 * 1000);
 const unitNum = u => String(parseInt(String(u || '').replace(/\D/g, ''), 10));
@@ -3647,11 +3647,17 @@ async function cmpRun(withWeb, audit) {
   const hs = CMP.hotels.map(h => cmpParse(h.t));
   const n = hs.filter(Boolean).length;
   if (n < 2 || hs.slice(0, n).some(h => !h)) { toast('Enter at least 2 hotels, one per line.'); return; }
+  const mode0 = MODE === 'rej' ? 'rej' : 'dup';
+  if (audit) {   // the audit card and the audit job start at once - they do not wait for the instant check's rules engine
+    cmpAudReset(); CMP.res = null; CMP.web = null; $('cmpout').classList.remove('hidden');
+    $('cmpout').innerHTML = cmpAudHtml({ hs: hs.slice(0, n), pairs: [] }) + '<div class="qlook"><span class="sub">Extra info: instant quick look loading…</span></div>';
+    cmpAudStart({ hs: hs.slice(0, n), mode: mode0, pairs: cmpPairs(n).map(([i, j]) => ({ i, j })) });
+  }
   try { await cmpEngine(); } catch (e) { $('cmpout').innerHTML = `<div class="msg bad">Could not load the audit rules: ${esc(e.message || e)}</div>`; return; }
   if (CMP.running) { CMP.stop = true; if (CMP.ctl) CMP.ctl.abort(); for (let k = 0; k < 50 && CMP.running; k++) await new Promise(r => setTimeout(r, 100)); }
   const mode = MODE === 'rej' ? 'rej' : 'dup';
   CMP.res = { hs: hs.slice(0, n), mode, at: new Date(), pairs: cmpBuildPairs(hs.slice(0, n), mode) };
-  CMP.web = null; CMP.open = {}; CMP.reasonEdited = false; if (audit) cmpAudReset(); cmpPaint();
+  CMP.web = null; CMP.open = {}; CMP.reasonEdited = false; cmpPaint();
   setTimeout(() => cmpWeb(), 50);   // best-effort web check in the background; the verdict above never waits for it
   if (audit) cmpAudStart(CMP.res);   // the full audit of the pair (real runner), shown as the main result when it arrives
 }
@@ -3860,7 +3866,7 @@ const lk = (u, t) => { const h = cmpUrl(u); return h ? `<a class="lkchip" href="
 function cmpPaint() {   // the audit card first (with its loading state from the first second); the instant check only inside the collapsed "Extra info"
   const R = CMP.res; $('cmpcopy').disabled = !R; $('cmptabs').classList.toggle('hidden', !R);
   document.querySelectorAll('[data-cmptab]').forEach(b => b.setAttribute('aria-pressed', b.dataset.cmptab === CMP.tab ? 'true' : 'false'));
-  if (!R) { $('cmpout').innerHTML = ''; $('cmpmapw').classList.add('hidden'); return; }
+  if (!R) { $('cmpout').innerHTML = CMP_AUD.st && CMP_AUD.R ? cmpAudHtml(CMP_AUD.R) + '<div class="qlook"><span class="sub">Extra info: instant quick look loading…</span></div>' : ''; $('cmpmapw').classList.add('hidden'); return; }   // audit card before the quick look is ready
   $('cmpout').classList.toggle('hidden', CMP.tab !== 'result'); $('cmpmapw').classList.toggle('hidden', CMP.tab !== 'map');
   R.pairs.forEach(p => p.fin = cmpVerdict(p, R));
   const extra = cmpExtraHtml(R);
@@ -3934,13 +3940,13 @@ function cmpAudReset() {   // called before the first paint of a new Compare: th
 }
 setInterval(() => { const c = document.getElementById('audclk'); if (c && CMP_AUD.st) c.textContent = cmpAudClock(Date.now() - CMP_AUD.at); }, 1000);   // live elapsed timer
 async function cmpAudStart(R) {
-  const gen = CMP_AUD.gen;
+  const gen = CMP_AUD.gen; CMP_AUD.R = R;
   try {
     // coordinates from OpenStreetMap when the quick look already found the hotel itself (approximate); never wait more than 4 s for them
-    for (let k = 0; k < 8 && CMP.res === R && !(CMP.web && CMP.web.every(o => !['waiting', 'checking'].includes(o.state))); k++) await new Promise(r => setTimeout(r, 500));
-    if (CMP.res !== R || CMP_AUD.gen !== gen) return;
+    for (let k = 0; k < 8 && CMP_AUD.gen === gen && !(CMP.web && CMP.web.length === R.hs.length && CMP.web.every(o => !['waiting', 'checking'].includes(o.state))); k++) await new Promise(r => setTimeout(r, 500));
+    if (CMP_AUD.gen !== gen) return;
     const now = new Date(), who = (ME && ME.email) || '', rows = [CMP_AUD_COLS];
-    const loc = i => { const x = CMP.web && CMP.web[i]; return x && x.loc && x.loc.level === 'hotel' ? x.loc : null; };
+    const loc = i => { const x = CMP.web && CMP.web.length === R.hs.length && CMP.web[i]; return x && x.loc && x.loc.level === 'hotel' ? x.loc : null; };
     const row = i => { const h = R.hs[i], l = loc(i);
       return [who, now, now, cmpAudMaster(i), cmpAudMaster(i), l ? 'Compare (coordinates approximate, from OpenStreetMap)' : 'Compare', `H${i + 1}`, h.HotelName || '', h.Line1 || '', h.Line2 || '', h.CityName || '', h.StateName || '', '', h.ZipCode || '', '', h.CountryName || '', '', l ? +l.lat.toFixed(6) : null, l ? +l.lon.toFixed(6) : null, h.Phones || '', '', '', ''].map(v => v === '' ? null : v); };
     R.pairs.forEach(p => { rows.push(row(p.i), row(p.j)); });   // one pair = two rows, exactly like an uploaded file
