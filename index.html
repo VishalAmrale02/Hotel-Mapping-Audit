@@ -88,6 +88,34 @@
   .chk.warn { background: var(--warn-bg); border-color: var(--warn-line); color: var(--warn); }
   .chk.ok { background: var(--ok-bg); border-color: var(--ok-line); color: var(--ok); }
   .legend { display: grid; gap: 12px; }
+  .rcol { display: grid; gap: 16px; align-content: start; min-width: 0; }
+  .lcol { display: grid; gap: 16px; grid-template-columns: minmax(0, 1fr); grid-template-rows: auto 1fr; min-width: 0; }
+  .hist-r { display: flex; gap: 12px; align-items: center; padding: 9px 0; border-bottom: 1px solid var(--line-2); font-size: 13px; }
+  .hist-n { flex: 1; min-width: 0; } .hist-n b { display: block; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-weight: 600; }
+  .hist-n small { display: block; color: var(--muted); font-size: 11.5px; margin-top: 2px; line-height: 1.4; overflow-wrap: anywhere; }
+  .hist-r > span { color: var(--muted); font-size: 12.5px; white-space: nowrap; }
+  .hist-nav { display: flex; align-items: center; gap: 10px; margin-top: 12px; } .hist-nav .sub { flex: 1; text-align: center; font-size: 12px; }
+  .rcol .card-h { padding-top: 12px; padding-bottom: 12px; } .rcol .card-b { padding: 12px 16px; }
+  .rcol .legend { gap: 6px; } .rcol .lg { padding: 6px 10px; gap: 10px; } .rcol .lg b { font-size: 13px; } .rcol .lg span { font-size: 11.5px; line-height: 1.4; }
+  .rcol .note { margin-top: 8px; font-size: 11.5px; padding: 6px 10px; }
+  .cal-nav { display: flex; align-items: center; gap: 8px; margin-bottom: 8px; } .cal-nav b { flex: 1; text-align: center; font-size: 13.5px; }
+  .cal-nav button { height: 28px; min-height: 0; width: 32px; padding: 0 !important; font-size: 17px !important; line-height: 1; justify-content: center; }
+  .cal-grid { display: grid; grid-template-columns: repeat(7, minmax(0, 1fr)); gap: 4px; }
+  .cal-grid .dow { text-align: center; font-size: 11px; font-weight: 600; color: var(--muted); padding-bottom: 2px; }
+  .cal-grid .cd { height: 32px; min-height: 0; padding: 0; border-radius: 8px; border: 1px solid var(--line-2); background: var(--card); color: var(--ink); font-size: 12.5px; font-weight: 600; cursor: pointer; position: relative; }
+  .cal-grid .cd:hover { border-color: var(--blue-600); }
+  .cal-grid .cd.ok { background: #dcfae6; border-color: #75e0a7; color: #085d3a; }
+  .cal-grid .cd.miss { background: #fee4e2; border-color: #fda29b; color: #912018; }
+  .cal-grid .cd.fut { color: #98a2b3; background: transparent; }
+  .cal-grid .cd.today { box-shadow: 0 0 0 2px var(--blue-600) inset; }
+  .cal-grid .cd.sel { outline: 2px solid var(--blue-600); outline-offset: 1px; }
+  .cal-grid .cd i { position: absolute; right: 3px; top: 1px; font-size: 9px; font-style: normal; font-weight: 700; opacity: .8; }
+  .cal-leg { display: flex; gap: 12px; flex-wrap: wrap; margin-top: 8px; font-size: 11.5px; color: var(--muted); align-items: center; }
+  .cal-leg span::before { content: ''; display: inline-block; width: 10px; height: 10px; border-radius: 3px; margin-right: 5px; vertical-align: -1px; }
+  .cal-leg .l-ok::before { background: #dcfae6; border: 1px solid #75e0a7; } .cal-leg .l-miss::before { background: #fee4e2; border: 1px solid #fda29b; }
+  #calmsg { margin-top: 6px; font-size: 11.5px; }
+  html[data-theme="dark"] .cal-grid .cd.ok { background: rgba(18, 183, 106, .18); border-color: #067647; color: #75e0a7; }
+  html[data-theme="dark"] .cal-grid .cd.miss { background: rgba(240, 68, 56, .16); border-color: #7a271a; color: #fda29b; }
   .lg { display: flex; gap: 12px; align-items: flex-start; padding: 12px 14px; border-radius: 10px; border: 1px solid var(--line-2); }
   .lg .bar { width: 4px; align-self: stretch; border-radius: 4px; flex: none; }
   .lg b { display: block; font-size: 13.5px; }
@@ -341,7 +369,7 @@
   .myaccess.hidden { display: none; } .myaccess b { font-weight: 700; } .myaccess button { margin-left: auto; }
   .htbl td, .htbl th { font-size: 13px; } .hpick { display: flex; gap: 8px; align-items: center; flex-wrap: wrap; margin-bottom: 8px; }
   body.noperm-sec_dup #mode-dup, body.noperm-sec_rej #mode-rej, body.noperm-upload #nav-upload, body.noperm-reports #nav-reports { display: none !important; }
-  body.noperm-upload .grid-2 > section.card:first-child, body.noperm-upload #actReplace, body.noperm-upload [data-fx="upload"], body.noperm-upload #cdrop, body.noperm-upload [data-fv] { display: none !important; }
+  body.noperm-upload .grid-2 > .lcol > section.card:first-child, body.noperm-upload #actReplace, body.noperm-upload [data-fx="upload"], body.noperm-upload #cdrop, body.noperm-upload [data-fv] { display: none !important; }
   body.noperm-decide .sugg .b, body.noperm-decide [data-acc], body.noperm-decide [data-edit], body.noperm-decide [data-disagree], body.noperm-decide [data-simapply], body.noperm-decide [data-uncorr], body.noperm-decide [data-undec], body.noperm-decide [data-corr], body.noperm-decide [data-flag], body.noperm-decide [data-note], body.noperm-decide #rowWrong { display: none !important; }
   body.noperm-folder #casesbtn, body.noperm-folder [data-case] { display: none !important; }
   body.noperm-reports #reports { display: none !important; }
@@ -745,6 +773,7 @@ body.mode-rej .uico:hover { border-color: #dc2626; color: #b91c1c; background: #
   </section>
   <div class="connbar hidden" id="connbar" role="alert"><div><b id="connTitle"></b><span id="connWhy"></span></div><button class="sm" id="connRetry">Retry</button></div>
   <div class="grid-2" data-page="upload">
+    <div class="lcol">
     <section class="card">
       <div class="card-h"><div><h2>Upload today's file</h2><p>Accepted formats: .xlsx, .csv (and older .xls)</p></div></div>
       <div class="card-b">
@@ -779,7 +808,16 @@ body.mode-rej .uico:hover { border-color: #dc2626; color: #b91c1c; background: #
         <div class="note hidden" id="prevnote">This is the preview: uploads, corrections and log entries here stay separate from the live portal, and the hourly auditor does not pick them up.</div>
       </div>
     </section>
+    <section class="card" id="histcard">
+      <div class="card-h"><div><h2 id="histtitle">Upload history</h2><p id="histsub">Files uploaded here for audit, newest first</p></div><button type="button" class="sm ghost" id="histrem">Removed files</button></div>
+      <div class="card-b">
+        <div id="histlist"></div>
+        <div class="hist-nav"><button type="button" class="sm ghost" id="histprev">‹ Previous</button><span class="sub" id="histpos"></span><button type="button" class="sm ghost" id="histnext">Next ›</button></div>
+      </div>
+    </section>
+    </div>
 
+    <div class="rcol">
     <section class="card">
       <div class="card-h"><div><h2>How each pair is judged</h2><p id="legendSub">One decision per pair of merged master IDs</p></div></div>
       <div class="card-b" id="legendBox">
@@ -791,6 +829,16 @@ body.mode-rej .uico:hover { border-color: #dc2626; color: #b91c1c; background: #
         <div class="note"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M12 8v5M12 16h.01" stroke-linecap="round"/></svg><span>Only Booking.com, Expedia and Hotels.com count for a double web; other sites are extra proof. Your corrections only flag similar pairs for manual check - the final decision stays with you.</span></div>
       </div>
     </section>
+    <section class="card" id="calcard">
+      <div class="card-h"><div><h2>File calendar</h2><p>Click a day to get its files from the Audit Files app</p></div><button type="button" class="sm ghost" id="calref" title="Check the Audit Files app again">Refresh</button></div>
+      <div class="card-b">
+        <div class="cal-nav"><button type="button" class="sm ghost" id="calprev" aria-label="Previous month">‹</button><b id="calmon"></b><button type="button" class="sm ghost" id="calnext" aria-label="Next month">›</button></div>
+        <div class="cal-grid" id="calgrid"></div>
+        <div class="cal-leg"><span class="l-ok">Files in the Audit Files app</span><span class="l-miss">No file for that day</span></div>
+        <div class="sub" id="calmsg"></div>
+      </div>
+    </section>
+    </div>
   </div>
 
   <section class="card" data-page="files" id="filescard">
@@ -818,10 +866,6 @@ body.mode-rej .uico:hover { border-color: #dc2626; color: #b91c1c; background: #
     </div>
     <div class="archive hidden" id="archiveBox"><div class="moreline" style="border-top:0"><button class="ghost sm" id="archToggle"></button></div>
       <div class="card-b hidden" id="archBody"><div class="sub" id="archNote" style="margin-bottom:8px"></div><div class="tbl-wrap"><table><thead><tr><th style="width:34px"></th><th>File</th><th>Type</th><th>File upload date</th><th>Manually reviewed</th><th>Status</th><th>Result</th><th></th></tr></thead><tbody id="archRows"></tbody></table></div></div></div>
-    <div class="card-b hidden" id="removedBox" style="border-top:1px solid var(--line-2)">
-      <div class="sub" style="font-weight:600;margin-bottom:6px">Recently removed - can be restored for 24 hours</div>
-      <div id="removedList"></div>
-    </div>
   </section>
 
   <section class="card hidden" id="results" data-page="files">
@@ -1021,7 +1065,7 @@ function setMode(m, opts = {}) {
   document.title = m === 'rej' ? 'Rejected and Add New - Hotel Mapping Audit' : 'Duplicate and Mapping - Hotel Mapping Audit';
   try { localStorage.setItem('auditMode', m); } catch (e) {}
   if (!opts.init) { try { history.replaceState(null, '', m === 'rej' ? '#rejected' : '#duplicate'); } catch (e) {} }
-  selected.clear(); setMsg('');
+  selected.clear(); setMsg(''); try { calPaint(); } catch (e) {} try { HISTP = 0; histPaint(); } catch (e) {}
   if (currentJob && !inMode(currentJob)) { $('results').classList.add('hidden'); currentJob = null; current = null; }
   if (jobsData.length) renderJobs();
 }
@@ -1217,7 +1261,7 @@ async function spFind() {
   const d = $('spdate').value; if (!d) { toast('Pick the file date first.'); return; }
   $('spfind').disabled = true; $('splist').innerHTML = `<div class="sub sp-wait">Looking in the ${SP_LABEL}…</div>`;
   try {
-    SPLIST = await (await spFetch('list')).json();
+    SPLIST = await (await spFetch('list')).json(); CALAT = Date.now(); calPaint();
     spShow(SPLIST.files.filter(x => spWanted(x.name, d)), d);
   } catch (e) { $('splist').innerHTML = `<div class="msg bad sp-msg">Could not read the ${SP_LABEL}: ${esc(e.message)}</div>`; }
   finally { $('spfind').disabled = false; }
@@ -1261,6 +1305,42 @@ async function spAdd() {
   finally { const b = document.getElementById('spadd'); if (b) b.disabled = false; }
 }
 $('spfind').onclick = spFind;
+// ---------- File calendar (upload page): reads only the Audit Files app (the same source as "Get the day's files").
+// Green = files of that day are in the Audit Files app; red = a past day with no file there. Clicking a day runs "Get the day's files" for it.
+// Only this tab's file types count.
+let CALM = null, CALAT = 0, CALBUSY = false;
+const calTypes = () => new Set(MODES[MODE].types);
+function calData() {
+  const T2 = calTypes(), day = {};
+  ((SPLIST && SPLIST.files) || []).forEach(x => { if (!/\.(xlsx|xls|csv)$/i.test(x.name) || x.name.startsWith('~$') || /audit/i.test(x.name)) return; const det = detectType(x.name), d = dateInName(x.name); if (d && det && T2.has(det.type)) (day[d] || (day[d] = [])).push(x.name); });
+  return day;
+}
+function calPaint() {
+  const g = document.getElementById('calgrid'); if (!g) return;
+  const now = new Date(), today = ymd(now); if (!CALM) CALM = today.slice(0, 7);
+  const [y, m] = CALM.split('-').map(Number), first = new Date(y, m - 1, 1), days = new Date(y, m, 0).getDate(), lead = (first.getDay() + 6) % 7;   // weeks start on Monday
+  $('calmon').textContent = first.toLocaleDateString('en-GB', { month: 'long', year: 'numeric' });
+  const D = calData(), first0 = Object.keys(D).sort()[0] || '9999', pick = $('spdate').value, cells = ['Mo', 'Tu', 'We', 'Th', 'Fr', 'Sa', 'Su'].map(x => `<div class="dow">${x}</div>`);
+  for (let i = 0; i < lead; i++) cells.push('<div></div>');
+  for (let n = 1; n <= days; n++) {
+    const d = `${CALM}-${String(n).padStart(2, '0')}`, x = D[d] || [], none = !x.length && SPLIST && d < today && d >= first0;
+    const cls = x.length ? 'ok' : none ? 'miss' : d > today ? 'fut' : '';
+    const tip = x.length ? `${x.length} file${x.length > 1 ? 's' : ''} in the ${SP_LABEL}:\n${x.join('\n')}` : none ? `No file in the ${SP_LABEL} for this day` : 'No files for this day';
+    cells.push(`<button type="button" class="cd ${cls}${d === today ? ' today' : ''}${d === pick ? ' sel' : ''}" data-cald="${d}" title="${esc(ddmmyyyy(d) + '\n' + tip)}">${n}${x.length > 1 ? `<i>${x.length}</i>` : ''}</button>`);
+  }
+  g.innerHTML = cells.join('');
+  g.querySelectorAll('[data-cald]').forEach(b => b.onclick = () => { $('spdate').value = b.dataset.cald; spReset(); calPaint(); $('spbox').scrollIntoView({ behavior: 'smooth', block: 'center' }); spFind(); });
+}
+async function calLoad(force) {
+  if (CALBUSY || (!force && SPLIST && Date.now() - CALAT < 300000)) { calPaint(); return; }
+  CALBUSY = true; const msg = document.getElementById('calmsg'); if (msg) msg.textContent = `Checking the ${SP_LABEL}…`;
+  try { SPLIST = await (await spFetch('list')).json(); CALAT = Date.now(); if (msg) msg.textContent = ''; }
+  catch (e) { if (msg) msg.innerHTML = `<span style="color:var(--err)">Could not read the ${SP_LABEL} (${esc(e.message)}).</span>`; }
+  finally { CALBUSY = false; calPaint(); }
+}
+$('calprev').onclick = () => { const [y, m] = CALM.split('-').map(Number), d = new Date(y, m - 2, 1); CALM = `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}`; calPaint(); };
+$('calnext').onclick = () => { const [y, m] = CALM.split('-').map(Number), d = new Date(y, m, 1); CALM = `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}`; calPaint(); };
+$('calref').onclick = () => calLoad(true);
 $('spfolder').innerHTML = `· from the <b>${SP_LABEL}</b>`;
 $('spdate').value = ymd(new Date()); $('spdate').addEventListener('change', spReset);
 
@@ -1362,6 +1442,27 @@ $('upload').onclick = async () => {
 
 // ---------- jobs list ----------
 let jobsData = [], timer = null; const selected = new Set();
+// Upload history on the Upload page: this tab's uploaded files, newest first, 5 per page.
+// "Removed files" switches the same list to the removed ones; Restore works for 24 hours. This is the only place removed files are listed.
+let HISTP = 0, HISTREM = false;
+function histPaint() {
+  const box = $('histlist'); if (!box) return;
+  const mine = jobsData.filter(inMode), gone = mine.filter(j => j.removed_at), cutoff = Date.now() - 864e5;
+  const all = HISTREM ? gone.sort((a, b) => ts(b.removed_at) - ts(a.removed_at)) : mine.filter(j => !j.removed_at).sort((a, b) => ts(b.created_at) - ts(a.created_at));
+  const pages = Math.max(1, Math.ceil(all.length / 5)); HISTP = Math.min(Math.max(0, HISTP), pages - 1);
+  const rows = all.slice(HISTP * 5, HISTP * 5 + 5);
+  box.innerHTML = rows.length ? rows.map(j => HISTREM
+    ? `<div class="hist-r"><div class="hist-n"><b title="${esc(j.file_name)}">${esc(j.file_name)}</b><small>removed ${esc(fmtDT(ts(j.removed_at)))}${j.removed_by ? ' by ' + esc(j.removed_by) : ''} · uploaded ${esc(fmtDT(j.created_at))}</small></div>${ts(j.removed_at).getTime() > cutoff ? `<button type="button" class="sm ghost" data-hrestore="${esc(j.id)}" title="Restorable until ${esc(fmtDT(new Date(+ts(j.removed_at) + 864e5)))}">Restore</button>` : '<span>24 hours passed</span>'}</div>`
+    : `<div class="hist-r"><div class="hist-n"><b title="${esc(j.file_name)}">${esc(j.file_name)}</b></div><span>${esc(fmtDT(j.created_at))}</span></div>`).join('') : `<div class="sub">${HISTREM ? 'No removed files.' : 'No files uploaded yet.'}</div>`;
+  box.querySelectorAll('[data-hrestore]').forEach(b => b.onclick = async () => { const j = jobsData.find(x => String(x.id) === b.dataset.hrestore); if (!j) return; b.disabled = true; await restoreJob(j); });
+  $('histtitle').textContent = HISTREM ? 'Removed files' : 'Upload history';
+  $('histsub').textContent = HISTREM ? 'A removed file can be restored for 24 hours' : 'Files uploaded here for audit, newest first';
+  $('histrem').textContent = HISTREM ? '‹ Upload history' : `Removed files${gone.length ? ` (${gone.length})` : ''}`;
+  $('histpos').textContent = all.length ? `${HISTP * 5 + 1}-${HISTP * 5 + rows.length} of ${all.length}` : '';
+  $('histprev').disabled = HISTP <= 0; $('histnext').disabled = HISTP >= pages - 1;
+}
+$('histprev').onclick = () => { HISTP--; histPaint(); }; $('histnext').onclick = () => { HISTP++; histPaint(); };
+$('histrem').onclick = () => { HISTREM = !HISTREM; HISTP = 0; histPaint(); };
 // Files list pages: JPAGE (1-based), JPSIZE files per page (remembered on this device). Going back to page 1 when the filters change.
 let JPAGE = 1, JPSIZE = 10, JPKEY = '';
 try { const v = +localStorage.getItem('auditPageSize'); if ([5, 10, 20, 50, 100].includes(v)) JPSIZE = v; } catch (e) {}
@@ -1511,7 +1612,7 @@ async function loadJobs() {
   const wasBusy = currentJob && ['queued', 'processing'].includes(currentJob.status);
   data = (data || []).filter(j => j.env !== 'compare');   // pairs sent from the Compare page are not files
   jobsData = data; notifyDone(data);
-  renderJobs(); loadManualReviewers().then(ch => { if (ch) renderJobs(); }).catch(() => {});
+  renderJobs(); try { histPaint(); } catch (e) {} try { calPaint(); if (!SPLIST && document.body.dataset.page === 'upload' && TOKEN()) calLoad(); } catch (e) {} loadManualReviewers().then(ch => { if (ch) renderJobs(); }).catch(() => {});
   if (wasBusy) refreshResults();
   const busy = data.some(j => !j.removed_at && ['uploaded', 'queued', 'processing'].includes(j.status));
   timer = setTimeout(loadJobs, busy ? 10000 : 60000);
@@ -1577,10 +1678,6 @@ function renderJobs() {
   $('jobsSub').textContent = filtering ? `${filtered.length} file(s) match${pages > 1 ? ` · showing ${first + 1}-${first + list.length}` : ''}` : `${pages > 1 ? `Showing ${range}` : `${live.length}`} ${typeName}files, most recent first`;
   $('jobs').innerHTML = list.length ? list.map(jobRow).join('') : `<tr><td colspan="8" class="empty">${live.length ? 'No files match.' : liveAll.length ? `No ${typeName}files${JREV ? '' : ' yet'}. Pick another ${JREV ? 'filter' : 'type'} above to see the others.` : (MODE === 'rej' ? 'No Rejected Duplicate or Add New files uploaded yet.' : "No files uploaded yet. Upload today's report above to get started.")}</td></tr>`;
   paintPager(pages, filtered.length, range);
-  const cutoff = Date.now() - 24 * 3600 * 1000;
-  const removed = jobsData.filter(j => j.removed_at && inMode(j) && inType(j) && ts(j.removed_at).getTime() > cutoff);
-  $('removedBox').classList.toggle('hidden', !removed.length);
-  $('removedList').innerHTML = removed.map(j => `<div style="display:flex;gap:10px;align-items:center;padding:6px 0;border-bottom:1px solid var(--line-2)"><span style="flex:1"><b>${esc(j.file_name)}</b> <span class="sub">removed ${fmtDate(ts(j.removed_at))} ${fmtTime(ts(j.removed_at))}${j.removed_by ? ' by ' + esc(j.removed_by) : ''} · restorable until ${fmtDate(new Date(+ts(j.removed_at) + 864e5))} ${fmtTime(new Date(+ts(j.removed_at) + 864e5))}</span></span><button class="sm ghost" data-restore="${j.id}">Restore</button></div>`).join('');
   document.querySelectorAll('[data-dl]').forEach(a => a.onclick = async e => { e.preventDefault(); location.href = await signedUrl(a.dataset.dl); });
   document.querySelectorAll('[data-view]').forEach(b => b.onclick = () => viewJob(jobsData.find(j => j.id === b.dataset.view)));
   document.querySelectorAll('[data-errsh]').forEach(b => b.onclick = () => updateErrors(jobsData.find(j => j.id === b.dataset.errsh)));
@@ -1590,7 +1687,6 @@ function renderJobs() {
   $('chkall').checked = list.length > 0 && list.every(j => selected.has(j.id));
   $('chkall').onchange = () => { list.forEach(j => $('chkall').checked ? selected.add(j.id) : selected.delete(j.id)); renderJobs(); };
   renderOverall(live); renderActbar();
-  document.querySelectorAll('[data-restore]').forEach(b => b.onclick = () => restoreJob(jobsData.find(j => j.id === b.dataset.restore)));
   document.querySelectorAll('[data-retry]').forEach(b => b.onclick = () => retryJob(jobsData.find(j => j.id === b.dataset.retry)));
 }
 function paintPager(pages, total, range) {
@@ -1661,7 +1757,7 @@ async function askName(title, text) {
 }
 async function removeJob(j, silentName) {
   const running = ['queued', 'processing', 'uploaded'].includes(j.status);
-  const name = silentName || await askName('Remove file?', `Remove <b>${esc(j.file_name)}</b>?${running ? ' The running audit will be stopped.' : ''} You can restore it for 24 hours.`);
+  const name = silentName || await askName('Remove file?', `Remove <b>${esc(j.file_name)}</b>?${running ? ' The running audit will be stopped.' : ''} You can restore it for 24 hours from Removed files on the Upload page.`);
   if (!name) return false;
   saveName(name);
   const { error } = await sb.from(T('audit_jobs')).update({ removed_at: new Date().toISOString(), removed_by: name, cancel_requested: running }).eq('id', j.id);
@@ -4226,6 +4322,7 @@ function showPage(pg, o = {}) {
     try { const u = new URL(location.href); if (pg === 'upload') u.searchParams.delete('page'); else u.searchParams.set('page', pg); if (u.href !== location.href) history[same || o.replace ? 'replaceState' : 'pushState']({ page: pg }, '', u.href); } catch (e) {}
   }
   if (!same && !o.keepScroll) window.scrollTo(0, 0);
+  if (pg === 'upload' && typeof calLoad === 'function' && TOKEN()) calLoad();
   autoRep();
 }
 document.querySelectorAll('[data-navgo]').forEach(b => b.onclick = () => showPage(b.dataset.navgo));
