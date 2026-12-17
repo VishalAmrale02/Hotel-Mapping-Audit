@@ -819,7 +819,7 @@ body.mode-rej .uico:hover { border-color: #dc2626; color: #b91c1c; background: #
       <div class="card-b">
         <div class="cal-nav"><button type="button" class="sm ghost" id="calprev" aria-label="Previous month">‹</button><b id="calmon"></b><button type="button" class="sm ghost" id="calnext" aria-label="Next month">›</button></div>
         <div class="cal-grid" id="calgrid"></div>
-        <div class="cal-leg"><span class="l-ok">Files added</span><span class="l-miss">Files not added yet</span></div>
+        <div class="cal-leg"><span class="l-ok">Files in the Audit Files app</span><span class="l-miss">No file for that day</span></div>
         <div class="sub" id="calmsg"></div>
       </div>
     </section>
@@ -1294,15 +1294,14 @@ async function spAdd() {
   finally { const b = document.getElementById('spadd'); if (b) b.disabled = false; }
 }
 $('spfind').onclick = spFind;
-// ---------- File calendar (upload page): per day, green = the day's files are added to the portal, red = a file of that day is in the
-// Audit Files app but not added yet. Clicking a day runs "Get the day's files" for it. Only this tab's file types count.
+// ---------- File calendar (upload page): reads only the Audit Files app (the same source as "Get the day's files").
+// Green = files of that day are in the Audit Files app; red = a past day with no file there. Clicking a day runs "Get the day's files" for it.
+// Only this tab's file types count.
 let CALM = null, CALAT = 0, CALBUSY = false;
 const calTypes = () => new Set(MODES[MODE].types);
 function calData() {
   const T2 = calTypes(), day = {};
-  const at = d => day[d] || (day[d] = { added: new Set(), avail: new Set() });
-  (jobsData || []).forEach(j => { if (j.removed_at || !T2.has(j.file_type) || (ENV === 'live' && j.env && j.env !== 'live')) return; const d = dateInName(j.file_name || '') || j.report_date; if (d) at(d).added.add(j.file_name); });
-  ((SPLIST && SPLIST.files) || []).forEach(x => { if (!/\.(xlsx|xls|csv)$/i.test(x.name) || x.name.startsWith('~$') || /audit/i.test(x.name)) return; const det = detectType(x.name), d = dateInName(x.name); if (d && det && T2.has(det.type)) at(d).avail.add(x.name); });
+  ((SPLIST && SPLIST.files) || []).forEach(x => { if (!/\.(xlsx|xls|csv)$/i.test(x.name) || x.name.startsWith('~$') || /audit/i.test(x.name)) return; const det = detectType(x.name), d = dateInName(x.name); if (d && det && T2.has(det.type)) (day[d] || (day[d] = [])).push(x.name); });
   return day;
 }
 function calPaint() {
@@ -1310,13 +1309,13 @@ function calPaint() {
   const now = new Date(), today = ymd(now); if (!CALM) CALM = today.slice(0, 7);
   const [y, m] = CALM.split('-').map(Number), first = new Date(y, m - 1, 1), days = new Date(y, m, 0).getDate(), lead = (first.getDay() + 6) % 7;   // weeks start on Monday
   $('calmon').textContent = first.toLocaleDateString('en-GB', { month: 'long', year: 'numeric' });
-  const D = calData(), pick = $('spdate').value, cells = ['Mo', 'Tu', 'We', 'Th', 'Fr', 'Sa', 'Su'].map(x => `<div class="dow">${x}</div>`);
+  const D = calData(), first0 = Object.keys(D).sort()[0] || '9999', pick = $('spdate').value, cells = ['Mo', 'Tu', 'We', 'Th', 'Fr', 'Sa', 'Su'].map(x => `<div class="dow">${x}</div>`);
   for (let i = 0; i < lead; i++) cells.push('<div></div>');
   for (let n = 1; n <= days; n++) {
-    const d = `${CALM}-${String(n).padStart(2, '0')}`, x = D[d], miss = x ? [...x.avail].filter(f => !x.added.has(f)) : [], add = x ? x.added.size : 0;
-    const cls = miss.length ? 'miss' : add ? 'ok' : d > today ? 'fut' : '';
-    const tip = miss.length ? `${miss.length} file${miss.length > 1 ? 's' : ''} not added yet:\n${miss.join('\n')}${add ? `\n${add} already added` : ''}` : add ? `${add} file${add > 1 ? 's' : ''} added:\n${[...x.added].join('\n')}` : 'No files for this day';
-    cells.push(`<button type="button" class="cd ${cls}${d === today ? ' today' : ''}${d === pick ? ' sel' : ''}" data-cald="${d}" title="${esc(ddmmyyyy(d) + '\n' + tip)}">${n}${miss.length + add > 1 ? `<i>${miss.length || add}</i>` : ''}</button>`);
+    const d = `${CALM}-${String(n).padStart(2, '0')}`, x = D[d] || [], none = !x.length && SPLIST && d < today && d >= first0;
+    const cls = x.length ? 'ok' : none ? 'miss' : d > today ? 'fut' : '';
+    const tip = x.length ? `${x.length} file${x.length > 1 ? 's' : ''} in the ${SP_LABEL}:\n${x.join('\n')}` : none ? `No file in the ${SP_LABEL} for this day` : 'No files for this day';
+    cells.push(`<button type="button" class="cd ${cls}${d === today ? ' today' : ''}${d === pick ? ' sel' : ''}" data-cald="${d}" title="${esc(ddmmyyyy(d) + '\n' + tip)}">${n}${x.length > 1 ? `<i>${x.length}</i>` : ''}</button>`);
   }
   g.innerHTML = cells.join('');
   g.querySelectorAll('[data-cald]').forEach(b => b.onclick = () => { $('spdate').value = b.dataset.cald; spReset(); calPaint(); $('spbox').scrollIntoView({ behavior: 'smooth', block: 'center' }); spFind(); });
@@ -1325,7 +1324,7 @@ async function calLoad(force) {
   if (CALBUSY || (!force && SPLIST && Date.now() - CALAT < 300000)) { calPaint(); return; }
   CALBUSY = true; const msg = document.getElementById('calmsg'); if (msg) msg.textContent = `Checking the ${SP_LABEL}…`;
   try { SPLIST = await (await spFetch('list')).json(); CALAT = Date.now(); if (msg) msg.textContent = ''; }
-  catch (e) { if (msg) msg.innerHTML = `<span style="color:var(--err)">Could not read the ${SP_LABEL} (${esc(e.message)}); red days are not shown.</span>`; }
+  catch (e) { if (msg) msg.innerHTML = `<span style="color:var(--err)">Could not read the ${SP_LABEL} (${esc(e.message)}).</span>`; }
   finally { CALBUSY = false; calPaint(); }
 }
 $('calprev').onclick = () => { const [y, m] = CALM.split('-').map(Number), d = new Date(y, m - 2, 1); CALM = `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}`; calPaint(); };
@@ -4272,7 +4271,7 @@ function showPage(pg, o = {}) {
     try { const u = new URL(location.href); if (pg === 'upload') u.searchParams.delete('page'); else u.searchParams.set('page', pg); if (u.href !== location.href) history[same || o.replace ? 'replaceState' : 'pushState']({ page: pg }, '', u.href); } catch (e) {}
   }
   if (!same && !o.keepScroll) window.scrollTo(0, 0);
-  if (pg === 'upload' && typeof calLoad === 'function' && jobsData.length) calLoad();
+  if (pg === 'upload' && typeof calLoad === 'function' && TOKEN()) calLoad();
   autoRep();
 }
 document.querySelectorAll('[data-navgo]').forEach(b => b.onclick = () => showPage(b.dataset.navgo));
