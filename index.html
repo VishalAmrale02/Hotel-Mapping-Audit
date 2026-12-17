@@ -202,6 +202,7 @@
   input.rowchk { width: 16px; height: 16px; cursor: pointer; }
   .ss { font-size: 12.5px; line-height: 1.6; }
   .ss b { font-weight: 600; }
+  .akadw { display: flex; flex-direction: column; gap: 4px; margin-top: 4px; } .akadwr { display: flex; flex-wrap: wrap; align-items: center; gap: 4px; } .akan { font-size: 12.5px; font-weight: 600; margin-right: 2px; overflow-wrap: anywhere; }
   .lkh { font-size: 11.5px; font-weight: 700; color: var(--muted); text-transform: uppercase; letter-spacing: .04em; margin-top: 4px; }
   .partial { font-size: 12.5px; color: var(--muted); margin-right: 10px; }
   .modes { display: inline-flex; gap: 4px; padding: 4px; margin: 0 0 18px; background: rgba(255,255,255,.12); border: 1px solid rgba(255,255,255,.28); border-radius: 12px; flex-wrap: wrap; }
@@ -1901,7 +1902,7 @@ const badLink = (root, id) => [...root.querySelectorAll(`#${id} input`)].map(i =
 const readLinks = (root, id) => [...new Set([...root.querySelectorAll(`#${id} input`)].map(i => i.value.trim()).filter(Boolean))].slice(0, 30).map(url => ({ url, site: siteOfUrl(url) }));
 const rowsTxt = r => { r = (r || []).map(Number).sort((a, b) => a - b); return !r.length ? '' : r.length === 2 && r[1] === r[0] + 1 ? `Rows ${r[0]}-${r[1]}` : `Excel rows ${r.join(', ')}`; };   // Excel row numbers of the pair (header row not counted)
 const pairBad = p => !p.provisional && Array.isArray(p.excelRows) && p.excelRows.length > 0 && p.excelRows.length !== 2;
-const BUILD = '2026-12-15-compare-audit-5';
+const BUILD = '2026-12-17-aka-dw-1';
 async function checkBuild() { try { const h = await fetch(location.pathname + '?v=' + Date.now(), { cache: 'no-store' }).then(r => r.text()); const m = h.match(/const BUILD = '([^']+)'/); if (m && m[1] !== BUILD && !document.getElementById('newver')) document.body.insertAdjacentHTML('afterbegin', `<div id="newver" style="position:fixed;top:8px;left:50%;transform:translateX(-50%);z-index:9999;background:#1d4ed8;color:#fff;padding:8px 14px;border-radius:10px;font-size:13px;box-shadow:0 6px 18px rgba(0,0,0,.2)">A newer version of the portal is available. <button type="button" onclick="location.reload()" style="margin-left:8px;background:#fff;color:#1d4ed8;border:0;border-radius:7px;padding:3px 10px;font-weight:700;cursor:pointer">Reload</button></div>`); } catch (e) {} }
 setTimeout(checkBuild, 15000); setInterval(checkBuild, 10 * 60 * 1000);
 const unitNum = u => String(parseInt(String(u || '').replace(/\D/g, ''), 10));
@@ -2047,6 +2048,26 @@ function linkChips(list) {
   list.forEach(l => { const n = nameOf(l); cnt[n] = (cnt[n] || 0) + 1; });
   return list.map(l => { const n = nameOf(l), k = cnt[n] > 1 ? ` ${seen[n] = (seen[n] || 0) + 1}` : ''; return `<a class="lkchip" href="${esc(l.url)}" target="_blank" rel="noopener" title="${esc([l.site && nameOf(l) !== l.site ? l.site : '', l.tip, l.url].filter(Boolean).join('\n'))}">${esc(n + k)}</a>`; }).join('');
 }
+// "Also / formerly known as" names -> separate Booking.com / Expedia / Hotels.com search links for each name (double web check of the other names)
+function akaFold(x) { return String(x || '').toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '').replace(/[^a-z0-9]+/g, ' ').trim(); }
+function akaNamesOf(aka, own, more) {
+  const ownF = new Set((own || []).map(akaFold).filter(Boolean)), out = [], seen = new Set();
+  const add = n => { n = String(n || '').replace(/\s+/g, ' ').trim(); const f = akaFold(n);
+    if (n.length < 3 || n.length > 80 || !/^[\p{Lu}\p{N}]/u.test(n) || !/\p{L}/u.test(n) || /\s$/.test(n) || ownF.has(f) || seen.has(f)) return; seen.add(f); out.push(n); };
+  (aka || []).forEach(a => { if (a && a.name) add(a.name); const t = String((a && a.whatItShows) || ''), rx = /(?:^|[\s(:\/,])['"‘“]([^'"‘’“”]{3,80})['"’”]/g; let m; while ((m = rx.exec(t))) add(m[1]);
+    const kx = /\b(?:AKA(?: list)?|a\.k\.a\.?|also known as|formerly(?: known as| called)?|previously(?: known as| called)?|former names?|old names?|other names?|renamed (?:from|to|as)|rebranded (?:from|to|as)|was called)\s*:?\s*([^.;()\n]{3,200})/gi;
+    while ((m = kx.exec(t))) m[1].split(/\s+\/\s+|,\s*|\s+or\s+|\s+and\s+/).forEach(x => add(x.replace(/\s+(?:at|on|in|near|with|is|was|are)\s.*$/i, '').replace(/^(?:the name|names?)\s+/i, '').replace(/['"‘’“”]/g, ''))); });
+  (more || []).forEach(add);
+  return out;
+}
+function akaDwLinks(name, place) {
+  const q = encodeURIComponent([name, place].filter(Boolean).join(' '));
+  return [['Booking.com', `https://www.booking.com/searchresults.html?ss=${q}`], ['Expedia', `https://www.expedia.com/Hotel-Search?destination=${q}`], ['Hotels.com', `https://www.hotels.com/Hotel-Search?destination=${q}`]];
+}
+function akaDwHtml(names, place) {   // one line per other name, each with its own three links
+  if (!names.length) return '';
+  return `<div class="akadw">${names.map(n => `<div class="akadwr"><span class="akan">"${esc(n)}"</span> ${akaDwLinks(n, place).map(([s, u]) => `<a class="lkchip" href="${esc(u)}" target="_blank" rel="noopener" title="${esc(s + ' search: ' + n + (place ? ', ' + place : ''))}">${esc(s)}</a>`).join('')}</div>`).join('')}</div>`;
+}
 function linksCell(p) {
   const seen = new Set();
   const uniq = l => { if (!l.url || seen.has(l.url)) return false; seen.add(l.url); return true; };
@@ -2055,9 +2076,11 @@ function linksCell(p) {
   const akL = (p.links || []).filter(isAka).filter(uniq).map(l => ({ url: l.url, site: l.site, tip: l.whatItShows || '' }));
   const exL = (p.links || []).filter(uniq).map(l => ({ url: l.url, site: l.site, tip: l.whatItShows || '' }));
   const g0 = twoHotels(p)[0], gL = g0 ? [{ url: `https://www.google.com/search?q=${gq([g0.hotelName, g0.address].filter(Boolean).join(', '))}`, site: 'Google search', tip: 'Google search: ' + [g0.hotelName, g0.address].filter(Boolean).join(', ') }] : [];
-  if (!otaL.length && !akL.length && !exL.length && !gL.length) return '<span class="sub">—</span>';
+  if (!otaL.length && !akL.length && !exL.length && !gL.length && !akaNamesOf(p.aka, twoHotels(p).map(x => x.hotelName)).length) return '<span class="sub">—</span>';
   const grp = (h, l) => l.length ? `<div class="lkh">${h}</div><div class="lkc">${linkChips(l)}</div>` : '';
-  return `<div class="links">${grp('Booking.com / Expedia / Hotels.com', otaL)}${grp('Also / formerly known as', akL)}${grp('Extra proof', exL)}<div class="lkc" style="margin-top:4px">${linkChips(gL)}</div></div>`;
+  const two = twoHotels(p), akN = akaNamesOf(p.aka, two.map(x => x.hotelName)), akP = two[0] ? [two[0].city, two[0].country].filter(Boolean).join(' ') : '';
+  const akDw = akN.length ? `<div class="lkh">Double web - other names</div>${akaDwHtml(akN, akP)}` : '';
+  return `<div class="links">${grp('Booking.com / Expedia / Hotels.com', otaL)}${grp('Also / formerly known as', akL)}${akDw}${grp('Extra proof', exL)}<div class="lkc" style="margin-top:4px">${linkChips(gL)}</div></div>`;
 }
 function reasonCell(p) {
   const c = corrOf(p);
@@ -4008,6 +4031,8 @@ function cmpAudHtml(R) {
       ${d.note ? `<div class="amber">${esc(d.note)}</div>` : ''}
       <table class="kp"><tbody><tr><th colspan="2" class="lfh">Listings found</th></tr>${sites}</tbody></table>
       ${aka.length ? `<div class="pline"><b>Also / formerly known as:</b><br>${aka.map(x => `${lk(x.url, x.site || cmpHost(x.url))} <span class="sub">${esc(x.whatItShows || '')}</span>`).join('<br>')}</div>` : ''}
+      ${(() => { const own = [R.hs[p.i], R.hs[p.j]].map(h => h && h.HotelName), qk = [p.i, p.j].flatMap(k => { try { return cmpEff(k).aka.map(a => a.name); } catch (e) { return []; } }), nm = akaNamesOf(aka, own, qk), h0 = R.hs[p.i] || {};
+        return nm.length ? `<div class="pline"><b>Double web - other names</b> <span class="sub">(Booking.com, Expedia and Hotels.com searched separately for each other name)</span>${akaDwHtml(nm, [h0.CityName, h0.CountryName].filter(Boolean).join(' '))}</div>` : ''; })()}
       ${extra.length ? `<div class="pline"><b>Proof links:</b><br>${extra.map(x => `${lk(x.url, x.site || cmpHost(x.url))} <span class="sub">${esc(x.whatItShows || '')}</span>`).join('<br>')}</div>` : ''}
       ${(d.photos || []).length ? `<div class="pline"><b>Photos:</b> ${(d.photos || []).map((x, k) => lk(x.url, `photo ${k + 1} (${who(x.forMaster)})`)).join(' ')}</div>` : ''}
       ${pasted}${layer}
