@@ -507,6 +507,16 @@ body.mode-rej .uico:hover { border-color: #dc2626; color: #b91c1c; background: #
   #cmp .lkin { display: flex; flex-direction: column; gap: 2px; font-size: 12px; min-width: 0; } #cmp .lkin span { font-weight: 600; color: var(--ink-2); }
   #cmp .lkin input { width: 100%; box-sizing: border-box; height: 32px; font-size: 12.5px; } #cmp .lkid { color: var(--muted); overflow-wrap: anywhere; }
   #cmp .notfound { margin-top: 4px; font-size: 12.5px; color: var(--ink-2); }
+  #cmp .cmpintabs { display: inline-flex; flex-wrap: wrap; gap: 4px; padding: 4px; border: 1px solid var(--line); border-radius: 12px; margin: 8px 0 2px; background: var(--bg-2, #f8fafc); }
+  #cmp .cmpintabs button { border: 0; background: transparent; padding: 6px 12px; border-radius: 9px; font-weight: 600; font-size: 13px; color: var(--ink-2); cursor: pointer; } #cmp .cmpintabs button.on { background: #fff; color: var(--brand, #2563eb); box-shadow: 0 1px 3px rgba(16,24,40,.12); }
+  html[data-theme="dark"] #cmp .cmpintabs button.on { background: #1f2937; }
+  #cmppaste .pbar { display: flex; flex-wrap: wrap; gap: 8px 14px; align-items: center; margin-bottom: 6px; } #cmppaste .pbtns { display: inline-flex; gap: 10px; flex-wrap: wrap; align-items: center; }
+  #cmppaste select { margin-left: 6px; } #cmppt { width: 100%; min-height: 120px; font-family: ui-monospace, Consolas, monospace; font-size: 12.5px; white-space: pre; overflow: auto; }
+  #cmppaste .pinfo { margin: 6px 0; font-size: 13px; } #cmp .tblwrap { overflow-x: auto; border: 1px solid var(--line); border-radius: 10px; margin-bottom: 8px; }
+  #cmp .ptbl { width: 100%; border-collapse: collapse; font-size: 13px; } #cmp .ptbl th, #cmp .ptbl td { padding: 5px 8px; border-bottom: 1px solid var(--line); text-align: left; vertical-align: top; }
+  #cmp .ptbl th { font-size: 12px; color: var(--ink-2); background: var(--bg-2, #f8fafc); } #cmp .ptbl th select { margin: 0; font-size: 12px; max-width: 150px; } #cmp .ptbl th select.set { font-weight: 700; border-color: var(--brand, #2563eb); }
+  #cmp .ptbl .hname { font-weight: 400; font-size: 11px; } #cmp .ptbl td.ign { color: var(--ink-3, #98a2b3); } #cmp .ptbl tr.pp2 td { background: var(--bg-2, #f8fafc); } #cmp .psum { margin: 4px 0 8px; display: flex; gap: 6px; flex-wrap: wrap; }
+  #cmp .ppair { margin: 12px 0; } #cmp .psumt td { white-space: normal; } #cmp .psumt td:last-child { white-space: nowrap; }
   #cmp .cmptabs { display: inline-flex; gap: 4px; padding: 3px; border: 1px solid var(--line); border-radius: 10px; margin: 8px 0 2px; }
   #cmp .cmptabs button { border: 0; background: transparent; padding: 6px 14px; border-radius: 8px; font-weight: 600; cursor: pointer; color: var(--ink-2); }
   #cmp .cmptabs button[aria-pressed="true"] { background: #2563eb; color: #fff; }
@@ -855,7 +865,16 @@ body.mode-rej .uico:hover { border-color: #dc2626; color: #b91c1c; background: #
   </section>
   <section class="card" id="cmp" data-page="compare">
     <div class="cmphead"><h2>Compare hotels <span class="demotag">Demo</span></h2><span class="nosave">Manual check - not saved</span></div>
-    <p class="sub" style="margin:6px 0 2px">One hotel per line: name, address, city / state, country, postal code, in any order (a row copied from Excel works too). Uses the rules of the <b id="cmpmode"></b> tab. Nothing is saved to any file, decision or learning.</p>
+    <div class="cmpintabs" id="cmptabsin" role="group" aria-label="Input"><button type="button" data-intab="dup" aria-pressed="false">Duplicate and Mapping</button><button type="button" data-intab="rej" aria-pressed="false">Rejected and Add New</button><button type="button" data-intab="paste" aria-pressed="false" title="Paste many rows from Excel or text">Paste rows</button></div>
+    <p class="sub" id="cmpintro" style="margin:6px 0 2px">One hotel per line: name, address, city / state, country, postal code, in any order (a row copied from Excel works too). Uses the rules of the <b id="cmpmode"></b> tab. Nothing is saved to any file, decision or learning.</p>
+    <div id="cmppaste" class="hidden">
+      <p class="sub" style="margin:6px 0 6px">Paste two or more rows copied from Excel (with or without the header row), or text with one hotel per line or per block. The name, address, city / state, country and postal code are detected; check the column choices below. Rows are compared as pairs in the order pasted: <b>1-2, 3-4, …</b> Nothing is saved.</p>
+      <div class="pbar"><label class="pas">Check as <select id="cmppas"><option value="dup">Duplicate and Mapping</option><option value="rej">Rejected and Add New</option></select></label>
+        <span class="pbtns"><button type="button" class="link" id="cmpphidet">▾ Hide pasted text</button><button type="button" class="link" id="cmpphideh">▾ Hide hotels</button><button type="button" class="sm ghost" id="cmppdemo" title="Fill the box with 4 sample Excel rows">Load demo rows</button><button type="button" class="sm ghost" id="cmppclear">Clear paste</button></span></div>
+      <textarea id="cmppt" rows="7" spellcheck="false" placeholder="Paste here (Ctrl+V): rows copied from Excel, e.g. Hotel name | Address | City | Country | Postal code, with or without the header row - or text, one hotel per line or per block"></textarea>
+      <div id="cmppinfo" class="pinfo"></div>
+      <div id="cmppv"></div>
+    </div>
     <div id="cmphotels"></div>
     <div class="cmpbar">
       <button type="button" class="btn ghost" id="cmpadd">+ Add hotel</button>
@@ -1901,7 +1920,7 @@ const badLink = (root, id) => [...root.querySelectorAll(`#${id} input`)].map(i =
 const readLinks = (root, id) => [...new Set([...root.querySelectorAll(`#${id} input`)].map(i => i.value.trim()).filter(Boolean))].slice(0, 30).map(url => ({ url, site: siteOfUrl(url) }));
 const rowsTxt = r => { r = (r || []).map(Number).sort((a, b) => a - b); return !r.length ? '' : r.length === 2 && r[1] === r[0] + 1 ? `Rows ${r[0]}-${r[1]}` : `Excel rows ${r.join(', ')}`; };   // Excel row numbers of the pair (header row not counted)
 const pairBad = p => !p.provisional && Array.isArray(p.excelRows) && p.excelRows.length > 0 && p.excelRows.length !== 2;
-const BUILD = '2026-12-15-compare-audit-5';
+const BUILD = '2026-12-17-compare-paste-3';
 async function checkBuild() { try { const h = await fetch(location.pathname + '?v=' + Date.now(), { cache: 'no-store' }).then(r => r.text()); const m = h.match(/const BUILD = '([^']+)'/); if (m && m[1] !== BUILD && !document.getElementById('newver')) document.body.insertAdjacentHTML('afterbegin', `<div id="newver" style="position:fixed;top:8px;left:50%;transform:translateX(-50%);z-index:9999;background:#1d4ed8;color:#fff;padding:8px 14px;border-radius:10px;font-size:13px;box-shadow:0 6px 18px rgba(0,0,0,.2)">A newer version of the portal is available. <button type="button" onclick="location.reload()" style="margin-left:8px;background:#fff;color:#1d4ed8;border:0;border-radius:7px;padding:3px 10px;font-weight:700;cursor:pointer">Reload</button></div>`); } catch (e) {} }
 setTimeout(checkBuild, 15000); setInterval(checkBuild, 10 * 60 * 1000);
 const unitNum = u => String(parseInt(String(u || '').replace(/\D/g, ''), 10));
@@ -3441,7 +3460,7 @@ def bno_differ_info(b1, b2):   # the auditor's own building-number comparison
 `;
 const CMP_SITES = ['Expedia', 'Booking.com', 'Hotels.com', 'Tripadvisor', 'Agoda', 'Google Maps', 'Other'];
 const cmpNew = () => ({ t: '', links: {} });
-const CMP = { otaOpen: {}, py: null, loading: null, hotels: [cmpNew(), cmpNew()], res: null, web: null, stop: false, running: false, tab: 'result', open: {}, lopen: {} };
+const CMP = { popen: {}, otaOpen: {}, py: null, loading: null, hotels: [cmpNew(), cmpNew()], res: null, web: null, stop: false, running: false, tab: 'result', open: {}, lopen: {} };
 const CMP_COUNTRY = (() => { const m = new Map(); try { const dn = new Intl.DisplayNames(['en'], { type: 'region' }); for (let a = 65; a <= 90; a++) for (let b = 65; b <= 90; b++) { const c = String.fromCharCode(a, b), n = dn.of(c); if (n && n !== c) { m.set(c.toLowerCase(), n); m.set(n.toLowerCase(), n); } } } catch (e) {} [['usa', 'United States'], ['united states of america', 'United States'], ['uk', 'United Kingdom'], ['england', 'United Kingdom'], ['scotland', 'United Kingdom'], ['wales', 'United Kingdom'], ['hellas', 'Greece'], ['czech republic', 'Czechia'], ['czech rep', 'Czechia'], ['holland', 'Netherlands'], ['the netherlands', 'Netherlands'], ['uae', 'United Arab Emirates'], ['turkey', m.get('tr') || 'Türkiye'], ['viet nam', 'Vietnam'], ['macedonia', 'North Macedonia'], ['swaziland', 'Eswatini'], ['ivory coast', m.get('ci') || 'Côte d’Ivoire'], ['korea', 'South Korea'], ['republic of korea', 'South Korea'], ['russian federation', 'Russia'], ['burma', 'Myanmar']].forEach(([k, v]) => m.set(k, v)); return m; })();
 const CMP_ISO = (() => { const m = new Map(); try { const dn = new Intl.DisplayNames(['en'], { type: 'region' }); for (let a = 65; a <= 90; a++) for (let b = 65; b <= 90; b++) { const c = String.fromCharCode(a, b), n = dn.of(c); if (n && n !== c) m.set(n, c); } } catch (e) {} return m; })();
 const CMP_STATEW = /\b(department|departamento|province|provincia|state|estado|region|región|county|district|prefecture|oblast|governorate|canton|parish|territory|municipality)\b/i;
@@ -3451,7 +3470,7 @@ const CMP_PC_ALL = new RegExp(`^${CMP_PC}$`, 'i'), CMP_PC_HEAD = new RegExp(`^($
 const CMP_STREETW = /\b(street|st\.?|road|rd\.?|avenue|ave?\.?|avda\.?|avenida|calle|c\/|carrer|rua|rue|via|viale|strasse|straße|str\.?|gasse|weg|lane|ln\.?|blvd\.?|boulevard|ruta|route|km|camino|carrera|jalan|jl\.?|soi|plaza|piazza|platz|odos|odós|agiou|agias|leoforos|ul\.?|ulica|drive|dr\.?|way|highway|hwy|square|sq\.?|place|pl\.?|quay|marg|nagar)\b/i;
 function cmpParse(line) {   // one free-text line -> the supplier-row fields the auditor's functions read
   const raw = String(line || '').trim(); if (!raw) return null;
-  let parts = (raw.includes('\t') ? raw.split('\t') : raw.split(/\s*[,;|]\s*|\s+\/\s+/)).map(x => x.trim()).filter(Boolean);
+  let parts = (raw.includes('\t') ? (([n, ...r]) => [n, ...r.flatMap(x => x.split(/\s*[,;|]\s*|\s+\/\s+/))])(raw.split('\t')) : raw.split(/\s*[,;|]\s*|\s+\/\s+/)).map(x => x.trim()).filter(Boolean);
   const h = { HotelName: parts.shift() || '' };
   let ci = parts.findIndex(x => CMP_COUNTRY.has(x.toLowerCase()));
   if (ci < 0) ci = parts.findIndex(x => { const w = x.split(/\s+/); return w.length > 1 && CMP_COUNTRY.has(w[w.length - 1].toLowerCase()) && !/\d/.test(x); });
@@ -3499,7 +3518,7 @@ function cmpListing(url, box) {
   }
   return { site: host, id: (host + path).replace(/\/+$/, '').toLowerCase(), url: u.href, bad: null, other: true };
 }
-function cmpLinksOf(i) { return CMP_SITES.map(s => cmpListing((CMP.hotels[i] || {}).links[s], s)).filter(Boolean); }
+function cmpLinksOf(i) { if (CMP.paste) return []; return CMP_SITES.map(s => cmpListing((CMP.hotels[i] || {}).links[s], s)).filter(Boolean); }
 function cmpListPair(i, j) {   // same site + same ID = same listing; same site + different ID = double listing
   const A = cmpLinksOf(i).filter(x => x.id), B = cmpLinksOf(j).filter(x => x.id), same = [], dbl = [];
   A.forEach(a => B.filter(b => b.site === a.site).forEach(b => (a.id === b.id ? same : dbl).push({ site: a.site, a, b })));
@@ -3644,6 +3663,7 @@ function cmpBuildPairs(hs, mode) {
   });
 }
 async function cmpRun(withWeb, audit) {
+  if (CMP.paste) return cmpRunPaste();
   const hs = CMP.hotels.map(h => cmpParse(h.t));
   const n = hs.filter(Boolean).length;
   if (n < 2 || hs.slice(0, n).some(h => !h)) { toast('Enter at least 2 hotels, one per line.'); return; }
@@ -3655,7 +3675,7 @@ async function cmpRun(withWeb, audit) {
   }
   try { await cmpEngine(); } catch (e) { $('cmpout').innerHTML = `<div class="msg bad">Could not load the audit rules: ${esc(e.message || e)}</div>`; return; }
   if (CMP.running) { CMP.stop = true; if (CMP.ctl) CMP.ctl.abort(); for (let k = 0; k < 50 && CMP.running; k++) await new Promise(r => setTimeout(r, 100)); }
-  const mode = MODE === 'rej' ? 'rej' : 'dup';
+  const mode = mode0;
   CMP.res = { hs: hs.slice(0, n), mode, at: new Date(), pairs: cmpBuildPairs(hs.slice(0, n), mode) };
   CMP.web = null; CMP.open = {}; CMP.reasonEdited = false; cmpPaint();
   setTimeout(() => cmpWeb(), 50);   // best-effort web check in the background; the verdict above never waits for it
@@ -3867,6 +3887,7 @@ function cmpPaint() {   // the audit card first (with its loading state from the
   document.querySelectorAll('[data-cmptab]').forEach(b => b.setAttribute('aria-pressed', b.dataset.cmptab === CMP.tab ? 'true' : 'false'));
   if (!R) { $('cmpout').innerHTML = CMP_AUD.st && CMP_AUD.R ? cmpAudHtml(CMP_AUD.R) + '<div class="qlook"><span class="sub">Extra info: instant quick look loading…</span></div>' : ''; $('cmpmapw').classList.add('hidden'); return; }   // audit card before the quick look is ready
   $('cmpout').classList.toggle('hidden', CMP.tab !== 'result'); $('cmpmapw').classList.toggle('hidden', CMP.tab !== 'map');
+  if (R.paste) return cmpPaintPaste(R);
   R.pairs.forEach(p => p.fin = cmpVerdict(p, R));
   const extra = cmpExtraHtml(R);
   $('cmpout').innerHTML = cmpAudHtml(R) + (CMP_AUD.st ? `<details class="qlook"${CMP.qlOpen ? ' open' : ''}><summary>Extra info <span class="sub">instant quick look (portal rules + OpenStreetMap / Wikidata) - not the audit</span></summary>${extra}</details>` : `<div class="qlook">${extra}</div>`) + '<div id="cmpfb"></div>';
@@ -3883,6 +3904,7 @@ function cmpExtraHtml(R) {   // only what the audit card does not already show
     const F = p.fin, r = p.r, w = p.web || {}, wa = W && W[p.i], wb = W && W[p.j], li = [];
     li.push(`<b>Quick look:</b> ${CMP_V[F.v][0]}${F.conf ? ` (${F.conf})` : ''} - ${esc(F.why)}`);
     if (busy) li.push('<span class="sub">Web check running…</span>');
+    if (p.sameAddr && r.nameRelation !== 'same') li.push('<span class="amber">Same address, different names - possible AKA or two separate businesses, check the listings</span>');
     if (w.mapDist != null) li.push(`<b>Distance on the map:</b> ${cmpKm(w.mapDist)} ${esc(w.dir || '')}${w.dist == null ? ' <span class="sub">(approximate, city level)</span>' : ''}`);
     if (w.osm === 'same') li.push(`<b>OpenStreetMap:</b> ${ok('same entry for both hotels')}`);
     else if (w.osm === 'diff') li.push(`<b>OpenStreetMap:</b> ${bad('two different entries')} ${lk(wa.url, `${p.i + 1}: ${wa.name}`)} ${lk(wb.url, `${p.j + 1}: ${wb.name}`)}`);
@@ -3916,7 +3938,7 @@ async function cmpFix(p) {
     onOpen: m => { wireLinks(m); m.querySelector('#rcus').addEventListener('focus', () => { m.querySelector('input[name=rmode][value=custom]').checked = true; }); } });
   if (!r) return;
   const row0 = { kind: 'match', pair_key: cmpPKey(hs[0], hs[1]), hotel_key: null, created_by: cmpWho(), created_by_email: (ME && ME.email) || null,
-    data: { verdict: r.verdict, reason: r.reason, code: r.code, links: r.links, names: hs.map(h => h.HotelName), cities: hs.map(h => h.CityName || ''), mode: R.mode, audit: row ? row.verdict : null } };
+    data: { verdict: r.verdict, reason: r.reason, code: r.code, links: r.links, names: hs.map(h => h.HotelName), cities: hs.map(h => h.CityName || ''), ids: hs.map(h => ({ unicaId: h.UnicaId || null, supplier: h.SupplierName || null, supplierHotelId: h.SupplierHotelId || null })), mode: R.mode, audit: row ? row.verdict : null } };
   const { error } = await sb.from(CMP_FB()).insert(row0);
   if (error) { alert('Could not save: ' + error.message); return; }
   await cmpAfterFb('Correction saved.');
@@ -3946,8 +3968,10 @@ async function cmpAudStart(R) {
     if (CMP_AUD.gen !== gen) return;
     const now = new Date(), who = (ME && ME.email) || '', rows = [CMP_AUD_COLS];
     const loc = i => { const x = CMP.web && CMP.web.length === R.hs.length && CMP.web[i]; return x && x.loc && x.loc.level === 'hotel' ? x.loc : null; };
-    const row = i => { const h = R.hs[i], l = loc(i);
-      return [who, now, now, cmpAudMaster(i), cmpAudMaster(i), l ? 'Compare (coordinates approximate, from OpenStreetMap)' : 'Compare', `H${i + 1}`, h.HotelName || '', h.Line1 || '', h.Line2 || '', h.CityName || '', h.StateName || '', '', h.ZipCode || '', '', h.CountryName || '', '', l ? +l.lat.toFixed(6) : null, l ? +l.lon.toFixed(6) : null, h.Phones || '', '', '', ''].map(v => v === '' ? null : v); };
+    CMP_AUD.masters = R.hs.map((h, i) => String(h.UnicaId || h.ExtMasterId || cmpAudMaster(i)));   // pasted rows keep their real UnicaId; typed hotels get stand-in IDs
+    const row = i => { const h = R.hs[i], own = h.Lat != null && h.Long != null, l = own ? null : loc(i);
+      return [who, now, now, CMP_AUD.masters[i], CMP_AUD.masters[i], h.SupplierName || (l ? 'Compare (coordinates approximate, from OpenStreetMap)' : 'Compare'), h.SupplierHotelId || `H${i + 1}`, h.HotelName || '', h.Line1 || '', h.Line2 || '', h.CityName || '', h.StateName || '', h.StateCode || '', h.ZipCode || '', h.CountryCode || '', h.CountryName || '', h.StarRating || '',
+        own ? h.Lat : l ? +l.lat.toFixed(6) : null, own ? h.Long : l ? +l.lon.toFixed(6) : null, h.Phones || '', h.Fax || '', h.Email || '', h.Website || ''].map(v => v === '' ? null : v); };
     R.pairs.forEach(p => { rows.push(row(p.i), row(p.j)); });   // one pair = two rows, exactly like an uploaded file
     const ws = XLSX.utils.aoa_to_sheet(rows, { cellDates: true }), wb = XLSX.utils.book_new(); XLSX.utils.book_append_sheet(wb, ws, 'Compare');
     const bytes = XLSX.write(wb, { type: 'array', bookType: 'xlsx' });
@@ -3976,7 +4000,7 @@ async function cmpAudPoll(gen) {
   if (!typing && CMP.tab !== 'map') cmpPaint();   // never repaint under the cursor or over the map
 }
 const cmpAudClock = ms => { const s = Math.max(0, Math.round(ms / 1000)); return `${Math.floor(s / 60)}:${String(s % 60).padStart(2, '0')}`; };
-function cmpAudHotel(m, R) { const i = +m - 9100000001; return i >= 0 && i < R.hs.length ? i : -1; }
+function cmpAudHotel(m, R) { const k = (CMP_AUD.masters || []).indexOf(String(m)); if (k >= 0) return k; const i = +m - 9100000001; return i >= 0 && i < R.hs.length ? i : -1; }
 function cmpAudHtml(R) {
   const st = CMP_AUD.st; if (!st) return '';
   const done = CMP_AUD.rows.length && CMP_AUD.rows.length >= R.pairs.length, el = cmpAudClock(Date.now() - CMP_AUD.at);
@@ -4005,6 +4029,7 @@ function cmpAudHtml(R) {
     return `<div class="pcard audpair"><div class="ptitle">${R.pairs.length > 1 ? `${p.i + 1} vs ${p.j + 1} · ` : ''}<span class="verd ${vc}">${esc(L(v))}</span>${d.confidence ? `<span class="conf conf-${String(d.confidence).toLowerCase()}">Confidence: ${esc(d.confidence)}</span>` : ''} <span class="sub">${esc(d.scenario || '')}</span> <button type="button" class="sm ghost" data-cmpfix="${p.i}-${p.j}">✎ Correction</button> <button type="button" class="sm ghost" data-audcp="${esc(`${L(v)} - ${d.reasonShort || ''}`)}">Copy reason</button></div>
       ${dw && dw.count >= 2 ? `<div class="pline dwtop"><b>Double web on ${sn(dw.site)}: ${dw.count} listings</b> <span class="mis">(${esc(dw.kind)})</span>${dwAll.length > 1 ? ` <span class="sub">· also on ${dwAll.slice(1).map(x => `<b>${sn(x.site)}</b> (${x.count} listings, ${esc(x.kind)})`).join(', ')}</span>` : ''}<br>${(dw.listings || []).map(l => `${lk(l.url, `${l.name || dw.site}${l.id ? ' (' + l.id + ')' : ''}`)} <span class="sub">${esc(l.address || '')}</span>`).join('<br>')}</div>` : `<div class="pline dwtop"><b>Double web:</b> <span class="okm">none</span> <span class="sub">(no site has 2 separate listings of these hotels)</span></div>`}
       <div class="why">${esc(d.reasonShort || '')}</div>
+      ${[p.i, p.j].some(k => cmpIdText(R.hs[k] || {})) ? `<div class="hids">${[p.i, p.j].map(k => `<span><b>${k + 1}.</b> ${esc(R.hs[k].HotelName)}${cmpIdText(R.hs[k]) ? ` <span class="sub">· ${esc(cmpIdText(R.hs[k]))}</span>` : ''}</span>`).join('')}</div>` : ''}
       ${d.note ? `<div class="amber">${esc(d.note)}</div>` : ''}
       <table class="kp"><tbody><tr><th colspan="2" class="lfh">Listings found</th></tr>${sites}</tbody></table>
       ${aka.length ? `<div class="pline"><b>Also / formerly known as:</b><br>${aka.map(x => `${lk(x.url, x.site || cmpHost(x.url))} <span class="sub">${esc(x.whatItShows || '')}</span>`).join('<br>')}</div>` : ''}
@@ -4022,8 +4047,242 @@ function cmpAudHtml(R) {
 function cmpAudText() {   // for "Copy result"
   const R = CMP.res; if (!R || !CMP_AUD.rows.length) return '';
   return CMP_AUD.rows.map((row, n) => { const d = row.data || {}, p = R.pairs[n] || R.pairs[0], dw = d.doubleWeb;
-    return `Audit result${R.pairs.length > 1 ? ` ${p.i + 1} vs ${p.j + 1}` : ''}: ${L(row.verdict)}${d.confidence ? ` (${d.confidence})` : ''} - ${d.reasonShort || ''}` + (dw && dw.count >= 2 ? `\nDouble web on ${dw.site}: ${dw.count} listings (${dw.kind})` + ((d.doubleWebAll || []).length > 1 ? `; also on ${(d.doubleWebAll || []).slice(1).map(x => x.site).join(', ')}` : '') + (dw.listings || []).map(l => `\n  ${l.url}`).join('') : '\nDouble web: none')
+    return `Audit result${R.pairs.length > 1 ? ` ${p.i + 1} vs ${p.j + 1}` : ''}${[p.i, p.j].some(k => cmpIdText(R.hs[k] || {})) ? ` [${[p.i, p.j].map(k => `${k + 1}: ${cmpIdText(R.hs[k]) || '-'}`).join('; ')}]` : ''}: ${L(row.verdict)}${d.confidence ? ` (${d.confidence})` : ''} - ${d.reasonShort || ''}` + (dw && dw.count >= 2 ? `\nDouble web on ${dw.site}: ${dw.count} listings (${dw.kind})` + ((d.doubleWebAll || []).length > 1 ? `; also on ${(d.doubleWebAll || []).slice(1).map(x => x.site).join(', ')}` : '') + (dw.listings || []).map(l => `\n  ${l.url}`).join('') : '\nDouble web: none')
       + (d.listings || []).map(l => `\n${l.site}: ${l.url}`).join('') + (d.links || []).map(l => `\nProof (${l.site || cmpHost(l.url)}): ${l.url}`).join(''); }).join('\n\n') + '\n\n';
+}
+// ---------- "Paste rows" tab: many hotels at once (Excel rows with / without header, or text blocks) -> pairs 1-2, 3-4, ... through the SAME compare engine ----------
+// Only the input changes: every pair is compared by cmpBuildPairs / cmpVerdict / the web check exactly like two typed hotels,
+// and the engine gets exactly the fields a typed line gives (name, address, city, state, postal code, country). Nothing is saved.
+const CMP_L45 = 'UserName|CreatedOn|ModifiedOn|IsPostalCodeMismatch|IsRatingMismatch|IsCityMismatch|IsCountryMismatch|NameScore|AddressScore|IsSuspectedBadMap|Distance|RatingDifference|IsBadMap|IsPropertyTypeMismatch|IsNumbersMismatchInName|IsFirstAddressNumberMatch|IsPhoneNumberMismatched|ExtMasterId|UnicaId|SupplierName|SupplierHotelId|HotelName|Line1|Line2|CityName|StateName|StateCode|ZipCode|CountryCode|CountryName|StarRating|Lat|Long|Phones|Fax|Email|Website|NumberOfRooms|CheckInEndTime|CheckInBeginTime|CheckOutTime|PropertyType|MasterPropertyType|MasterChainName|GooglePlusCode'.split('|');
+const CMP_LAYOUTS = [   // column order of the uploaded files (all four types), the older Duplicate Review with a leading link column, and the error sheet
+  { name: 'Duplicate Review / Rejected Duplicate / Manual Mapping / Add New file', cols: CMP_L45 },
+  { name: 'Duplicate Review file (with the link column)', cols: ['Link', ...CMP_L45] },
+  { name: 'error sheet', cols: ['Comment', 'Status', 'Link', 'Reviewer Link', 'UserName', 'CreatedOn', 'ModifiedOn', 'UnicaId', 'SupplierName', 'SupplierHotelId', 'HotelName', 'Line1', 'Line2', 'CityName', 'StateName', 'StateCode', 'ZipCode', 'CountryCode', 'CountryName', 'StarRating', 'Lat', 'Long', 'Phones', 'Fax', 'Email', 'Website', 'NumberOfRooms', 'CheckInEndTime', 'CheckInBeginTime', 'CheckOutTime', 'PropertyType', 'MasterPropertyType', 'MasterChainName', 'GooglePlusCode'] }];
+const CMP_PF = [['HotelName', 'Name'], ['Line1', 'Address'], ['Line2', 'Address 2'], ['CityName', 'City'], ['StateName', 'State'], ['ZipCode', 'Postal code'], ['CountryName', 'Country'], ['CountryCode', 'Country code'],
+  ['UnicaId', 'UnicaId'], ['SupplierName', 'Supplier'], ['SupplierHotelId', 'Supplier ID'], ['Lat', 'Latitude'], ['Long', 'Longitude'], ['Phones', 'Phone'], ['Website', 'Website']];
+const CMP_PFL = Object.fromEntries(CMP_PF);
+const cmpHk = s => String(s || '').toLowerCase().replace(/[^a-z0-9]/g, '');
+const CMP_HDR = Object.assign(Object.fromEntries(CMP_L45.map(c => [cmpHk(c), c])), {
+  name: 'HotelName', hotel: 'HotelName', hotelnames: 'HotelName', propertyname: 'HotelName', property: 'HotelName',
+  address: 'Line1', address1: 'Line1', addressline1: 'Line1', street: 'Line1', streetaddress: 'Line1', address2: 'Line2', addressline2: 'Line2',
+  city: 'CityName', town: 'CityName', state: 'StateName', province: 'StateName', region: 'StateName', zip: 'ZipCode', postalcode: 'ZipCode', postcode: 'ZipCode', pincode: 'ZipCode', postal: 'ZipCode',
+  country: 'CountryName', masterid: 'ExtMasterId', unica: 'UnicaId', supplier: 'SupplierName', supplierid: 'SupplierHotelId',
+  latitude: 'Lat', lng: 'Long', lon: 'Long', longitude: 'Long', phone: 'Phones', telephone: 'Phones', tel: 'Phones', url: 'Website', web: 'Website' });
+const CMP_STRONG = { bool: v => /^(true|false)$/i.test(v), date: v => /^\d{1,4}[-/.]\d{1,2}[-/.]\d{1,4}([ T]\d{1,2}:\d{2}(:\d{2})?(\s?[AP]M)?)?$/i.test(v) || /^\d{5}\.\d+$/.test(v),
+  int: v => /^\d{5,12}$/.test(v), num: v => /^-?\d+(\.\d+)?$/.test(v), cc: v => /^[A-Z]{2}$/.test(v), lat: v => /^-?\d{1,2}\.\d{2,}$/.test(v) && Math.abs(+v) <= 90,
+  lng: v => /^-?\d{1,3}\.\d{2,}$/.test(v) && Math.abs(+v) <= 180, email: v => /^[^\s@]+@[^\s@]+$/.test(v), url: v => /^(https?:\/\/|www\.)\S+$/i.test(v) };
+const cmpColType = c => /^Is[A-Z]/.test(c) ? 'bool' : { UserName: 'email', CreatedOn: 'date', ModifiedOn: 'date', ExtMasterId: 'int', UnicaId: 'int', CountryCode: 'cc', Lat: 'lat', Long: 'lng', Email: 'email', Website: 'url', Link: 'url',
+  NameScore: 'num', AddressScore: 'num', Distance: 'num', RatingDifference: 'num', StarRating: 'num', NumberOfRooms: 'num', HotelName: 'text', CountryName: 'text', CityName: 'text', SupplierName: 'text' }[c] || '';
+let cmpRegionName = null; try { cmpRegionName = new Intl.DisplayNames(['en'], { type: 'region' }); } catch (e) {}
+const cmpIsoName = cc => { try { const n = cmpRegionName && cmpRegionName.of(cc); return n && n !== cc ? n : ''; } catch (e) { return ''; } };
+function cmpTsv(text) {   // tab-separated rows as Excel copies them (a quoted cell may hold tabs / line breaks)
+  const rows = []; let row = [], cell = '', q = false;
+  for (let i = 0; i < text.length; i++) {
+    const c = text[i];
+    if (q) { if (c === '"') { if (text[i + 1] === '"') { cell += '"'; i++; } else q = false; } else cell += c; }
+    else if (c === '"' && cell === '') q = true;
+    else if (c === '\t') { row.push(cell); cell = ''; }
+    else if (c === '\n' || c === '\r') { if (c === '\r' && text[i + 1] === '\n') i++; row.push(cell); rows.push(row); row = []; cell = ''; }
+    else cell += c;
+  }
+  if (cell !== '' || row.length) { row.push(cell); rows.push(row); }
+  return rows.map(r => r.map(x => x.replace(/\s+/g, ' ').trim())).filter(r => r.some(Boolean));
+}
+function cmpLayoutFit(rows) {   // a header-less copy of a known file: best layout + start column, scored on the strongly typed columns
+  let best = null; const w = Math.max(...rows.map(r => r.length));
+  for (const L of CMP_LAYOUTS) for (let s = 0; s < L.cols.length; s++) {
+    let sc = 0, strong = 0;
+    for (const r of rows) r.forEach((v, k) => {
+      if (!v) return; const c = L.cols[s + k]; if (!c) { sc -= 2; return; }
+      const t = cmpColType(c);
+      if (t === 'text') sc += /\p{L}/u.test(v) && !CMP_STRONG.num(v) ? 0.5 : -1;
+      else if (t) { if (CMP_STRONG[t](v)) { sc += 2; strong++; } else sc -= 2; }
+    });
+    if (L.cols.slice(s, s + w).includes('HotelName') && strong >= 2 * rows.length && (!best || sc > best.sc)) best = { L, s, sc };
+  }
+  return best && best.sc >= 3 * rows.length ? best : null;
+}
+function cmpColDetect(rows) {   // no header, unknown layout: each column by its content (postal code, country, street, numbers); the first text column is the name
+  const w = Math.max(...rows.map(r => r.length)), col = k => rows.map(r => (r[k] || '').trim()).filter(Boolean);
+  const share = (k, f) => { const v = col(k); return v.length ? v.filter(f).length / v.length : 0; };
+  const street = x => /\d/.test(x) && /\p{L}{2,}/u.test(x) || CMP_STREETW.test(x);
+  const map = new Array(w).fill(null), used = new Set(), take = (k, f) => { if (k >= 0 && map[k] == null && !used.has(f)) { map[k] = f; used.add(f); return true; } return false; };
+  for (let k = 0; k + 1 < w; k++) if (share(k, CMP_STRONG.lat) >= 0.8 && share(k + 1, CMP_STRONG.lng) >= 0.8 && take(k, 'Lat')) take(k + 1, 'Long');
+  for (let k = 0; k < w; k++) {
+    if (map[k]) continue;
+    if (share(k, CMP_STRONG.url) >= 0.6) take(k, 'Website');
+    else if (share(k, x => CMP_COUNTRY.has(x.toLowerCase())) >= 0.6) take(k, 'CountryName');
+    else if (share(k, x => CMP_STRONG.cc(x) && !!cmpIsoName(x)) >= 0.8) take(k, 'CountryCode');
+    else if (share(k, x => /^\d{6,10}$/.test(x)) >= 0.8 && !used.has('UnicaId')) take(k, 'UnicaId');
+    else if (share(k, x => /^\+?[\d\s().-]{8,}$/.test(x) && x.replace(/\D/g, '').length >= 8) >= 0.8) take(k, 'Phones');
+    else if (share(k, x => CMP_PC_ALL.test(x)) >= 0.6) take(k, 'ZipCode');
+  }
+  const text = k => map[k] == null && share(k, x => /\p{L}/u.test(x)) >= 0.6;
+  const name = [...Array(w).keys()].find(text); if (name != null) take(name, 'HotelName');
+  const addr = [...Array(w).keys()].find(k => text(k) && share(k, street) >= 0.5); if (addr != null) take(addr, 'Line1');
+  const rest = [...Array(w).keys()].filter(k => text(k) && share(k, x => !/\d/.test(x)) >= 0.6);
+  if (rest[0] != null) take(rest[0], 'CityName');
+  if (rest[1] != null) take(rest[1], 'StateName');
+  if (!used.has('Line1')) { const k = [...Array(w).keys()].find(text); if (k != null) take(k, 'Line1'); }
+  return map;
+}
+function cmpGuess(cells) {   // one text hotel: "key: value" lines, typed values found by pattern, the rest read like a typed line
+  const h = {}, rest = [];
+  for (let k = 0; k < cells.length; k++) {
+    const v = String(cells[k] || '').trim(); if (!v) continue;
+    const kv = v.match(/^([A-Za-z][A-Za-z ._-]{1,24})\s*[:=]\s*(.+)$/), key = kv && CMP_HDR[cmpHk(kv[1])];
+    if (key) { if (!h[key]) h[key] = kv[2].trim(); continue; }
+    if (h.Lat == null && CMP_STRONG.lat(v) && cells[k + 1] && CMP_STRONG.lng(String(cells[k + 1]).trim())) { h.Lat = v; h.Long = String(cells[k + 1]).trim(); k++; continue; }
+    if (CMP_STRONG.url(v)) { h.Website = h.Website || v; continue; }
+    if (CMP_STRONG.cc(v) && cmpIsoName(v)) { h.CountryCode = h.CountryCode || v; continue; }
+    if (/^\d{6,10}$/.test(v) && !h.UnicaId) { h.UnicaId = v; continue; }
+    if (CMP_STRONG.bool(v) || CMP_STRONG.date(v) || CMP_STRONG.email(v)) continue;
+    rest.push(v);
+  }
+  const p = cmpParse(rest.join(', ')) || {};
+  for (const k of ['HotelName', 'Line1', 'CityName', 'StateName', 'ZipCode', 'CountryName']) if (!h[k] && p[k]) h[k] = p[k];
+  return h;
+}
+function cmpPasteDetect(text) {   // -> { cells: rows of cells, map: field per column, how, header }
+  const raw = String(text || '').replace(/\u00a0/g, ' '); if (!raw.trim()) return { cells: [], map: [], how: '' };
+  if (raw.includes('\t')) {
+    const rows = cmpTsv(raw);
+    const hi = rows.findIndex(r => { const f = r.map(c => CMP_HDR[cmpHk(c)]); return f.includes('HotelName') && f.filter(Boolean).length >= 2; });
+    if (hi >= 0) return { cells: rows.slice(hi + 1), map: rows[hi].map(c => { const f = CMP_HDR[cmpHk(c)]; return CMP_PFL[f] ? f : f === 'ExtMasterId' ? 'UnicaId' : null; }), how: 'Excel rows - header row found, columns mapped by their names', header: rows[hi] };
+    const fit = cmpLayoutFit(rows);
+    if (fit) return { cells: rows, map: Array.from({ length: Math.max(...rows.map(r => r.length)) }, (_, k) => CMP_PFL[fit.L.cols[fit.s + k]] ? fit.L.cols[fit.s + k] : null), how: `Excel rows without a header - matched the ${fit.L.name} columns` };
+    return { cells: rows, map: cmpColDetect(rows), how: 'Excel rows without a header - columns detected from their content' };
+  }
+  let blocks = raw.split(/\n\s*\n/).map(b => b.split('\n').map(x => x.trim()).filter(Boolean)).filter(b => b.length);
+  if (blocks.length === 1 && !blocks[0].some(l => /^[A-Za-z][A-Za-z ._-]{1,24}\s*[:=]/.test(l))) blocks = blocks[0].map(l => [l]);   // one hotel per line
+  const hs = blocks.map(b => cmpGuess(b.flatMap(l => /^[A-Za-z][A-Za-z ._-]{1,24}\s*[:=]/.test(l) ? [l] : l.split(/\s*[,;|]\s*/))));
+  const F = CMP_PF.map(([k]) => k).filter(k => hs.some(h => h[k] != null && h[k] !== ''));
+  return { cells: hs.map(h => F.map(k => h[k] == null ? '' : String(h[k]))), map: F, how: blocks.some(b => b.length > 1) ? 'text blocks, one hotel per block' : 'text, one hotel per line' };
+}
+function cmpPasteHotels() {   // the rows as hotels (with their IDs), from the cells and the column choices
+  const P = CMP.pasteSt;
+  return P.cells.map((r, ri) => {
+    const o = {}; P.map.forEach((f, k) => { const v = (r[k] || '').trim(); if (!f || !v || /^(null|n\/a|-)$/i.test(v)) return; o[f] = o[f] ? `${o[f]}, ${v}` : v; });
+    if (!o.CountryName && o.CountryCode) o.CountryName = cmpIsoName(o.CountryCode.toUpperCase()) || '';
+    if (o.CountryName && CMP_COUNTRY.has(o.CountryName.toLowerCase())) o.CountryName = CMP_COUNTRY.get(o.CountryName.toLowerCase());
+    o._row = ri + 1; return o;
+  });
+}
+const cmpEngineHotel = h => {   // exactly the fields a typed line gives to the engine (so a pasted pair = the same pair typed)
+  const e = { HotelName: (h.HotelName || '').trim() }, l1 = [h.Line1, h.Line2].filter(Boolean).join(', ');
+  if (l1) e.Line1 = l1; for (const k of ['CityName', 'StateName', 'ZipCode', 'CountryName']) if (h[k]) e[k] = h[k];
+  return e;
+};
+const cmpIdText = h => [h.UnicaId && `UnicaId ${h.UnicaId}`, (h.SupplierName || h.SupplierHotelId) && `Supplier ${[h.SupplierName, h.SupplierHotelId].filter(Boolean).join(' ')}`].filter(Boolean).join(' · ');
+function cmpPastePaint() {
+  const P = CMP.pasteSt, n = P.cells.length, hs = cmpPasteHotels(), noName = hs.filter(h => !h.HotelName).length;
+  $('cmppt').classList.toggle('hidden', !!P.hideText); $('cmpphidet').textContent = P.hideText ? '▸ Show pasted text' : '▾ Hide pasted text';
+  $('cmppas').value = P.mode;
+  const pairs = Math.floor(n / 2);
+  $('cmppinfo').innerHTML = !n ? ($('cmppt').value.trim() ? '<span class="mis">No hotel found in the paste.</span>' : '')
+    : `<b>${n} row${n === 1 ? '' : 's'} → ${pairs} pair${pairs === 1 ? '' : 's'}</b> (rows 1-2, 3-4, …) <span class="sub">· ${esc(P.how)} · change a column with its dropdown</span>${n % 2 ? ` <span class="mis">· row ${n} has no partner and is skipped</span>` : ''}${noName ? ` <span class="mis">· ${noName} row${noName === 1 ? '' : 's'} without a name</span>` : ''}`;
+  const SHOW = 12, used = P.map.map((f, k) => P.cells.some(r => (r[k] || '').trim()) ? k : -1).filter(k => k >= 0);
+  const opt = f => `<option value="">— ignore —</option>${CMP_PF.map(([k, t]) => `<option value="${k}"${k === f ? ' selected' : ''}>${t}</option>`).join('')}`;
+  $('cmppv').innerHTML = n ? `<div class="tblwrap"><table class="ptbl"><thead><tr><th>Pair</th><th>#</th>${used.map(k => `<th><select data-pcol="${k}" aria-label="Column ${k + 1}"${P.map[k] ? ' class="set"' : ''}>${opt(P.map[k])}</select>${P.header ? `<div class="sub hname">${esc(P.header[k] || '')}</div>` : ''}</th>`).join('')}<th></th></tr></thead><tbody>
+    ${P.cells.slice(0, SHOW).map((r, i) => `<tr class="${Math.floor(i / 2) % 2 ? 'pp2' : ''}"><td>${i % 2 ? '' : `<b>${i / 2 + 1}</b>`}</td><td>${i + 1}</td>${used.map(k => `<td class="${P.map[k] ? '' : 'ign'}">${esc(r[k] || '')}</td>`).join('')}<td><button type="button" class="sm ghost" data-prm="${i}" title="Remove row ${i + 1}">✕</button></td></tr>`).join('')}
+    </tbody></table></div>${n > SHOW ? `<div class="sub">… and ${n - SHOW} more row${n - SHOW === 1 ? '' : 's'} (all are compared).</div>` : ''}` : '';
+  $('cmppv').classList.toggle('hidden', !!P.hideHotels); $('cmpphideh').textContent = P.hideHotels ? '▸ Show hotels' : '▾ Hide hotels';
+  $('cmppv').querySelectorAll('[data-pcol]').forEach(s => s.onchange = () => { const k = +s.dataset.pcol, f = s.value || null; if (f) P.map = P.map.map((x, j) => x === f && j !== k ? null : x); P.map[k] = f; cmpPastePaint(); });
+  $('cmppv').querySelectorAll('[data-prm]').forEach(b => b.onclick = () => { P.cells.splice(+b.dataset.prm, 1); cmpPastePaint(); });
+}
+function cmpPasteView() {   // which input tab is shown (Duplicate and Mapping / Rejected and Add New / Paste rows)
+  const on = !!CMP.paste;
+  document.querySelectorAll('#cmptabsin [data-intab]').forEach(b => { const x = b.dataset.intab === 'paste' ? on : !on && b.dataset.intab === MODE; b.classList.toggle('on', x); b.setAttribute('aria-pressed', x ? 'true' : 'false'); });
+  $('cmppaste').classList.toggle('hidden', !on); $('cmphotels').classList.toggle('hidden', on); $('cmpadd').classList.toggle('hidden', on); $('cmpintro').classList.toggle('hidden', on);
+}
+CMP.pasteSt = { cells: [], map: [], how: '', mode: 'dup', hideText: false, hideHotels: false };
+document.querySelectorAll('#cmptabsin [data-intab]').forEach(b => b.onclick = () => {
+  const t = b.dataset.intab;
+  if (t === 'paste') { if (!CMP.paste) { CMP.paste = true; CMP.pasteSt.mode = MODE === 'rej' ? 'rej' : 'dup'; } }
+  else { CMP.paste = false; if (MODE !== t) { const g = document.querySelector(`.modes button[data-mode="${t}"]`); if (g) g.click(); } }
+  cmpPasteView(); if (CMP.paste) cmpPastePaint();
+});
+document.querySelectorAll('.modes button[data-mode]').forEach(b => b.addEventListener('click', () => setTimeout(cmpPasteView, 0)));
+new MutationObserver(() => cmpPasteView()).observe(document.body, { attributes: true, attributeFilter: ['data-page', 'data-mode', 'class'] }); cmpPasteView();
+let cmpPasteT = null;
+function cmpPasteFlush() { clearTimeout(cmpPasteT); cmpPasteT = 0; Object.assign(CMP.pasteSt, { header: null }, cmpPasteDetect($('cmppt').value)); cmpPastePaint(); }
+$('cmppt').addEventListener('input', () => { clearTimeout(cmpPasteT); cmpPasteT = setTimeout(cmpPasteFlush, 250); });
+const CMP_DEMO = ['Hotel name\tAddress\tCity\tCountry\tPostal code',
+  'Pension Linden\tKájovská 62\tČeský Krumlov\tCzech Republic\t381 01',
+  'Pension U brány\tKájovská 62\tCesky Krumlov\tCzech Republic\t381 01',
+  'Spark by Hilton Nashville at Opryland\t2516 Music Valley Drive\tNashville\tUSA\t37214',
+  'Comfort Inn Nashville - Opryland Area\t2460 Music Valley Drive\tNashville\tUSA\t37214'].join('\n');
+$('cmppdemo').onclick = () => { $('cmppt').value = CMP_DEMO; CMP.pasteSt.hideText = false; cmpPasteFlush(); };
+$('cmppas').onchange = () => { CMP.pasteSt.mode = $('cmppas').value; };
+$('cmpphidet').onclick = () => { CMP.pasteSt.hideText = !CMP.pasteSt.hideText; cmpPastePaint(); };
+$('cmpphideh').onclick = () => { CMP.pasteSt.hideHotels = !CMP.pasteSt.hideHotels; cmpPastePaint(); };
+$('cmppclear').onclick = () => { $('cmppt').value = ''; Object.assign(CMP.pasteSt, { cells: [], map: [], how: '', header: null, hideText: false }); cmpPastePaint(); $('cmppt').focus(); };
+function cmpPasteRun() {   // the paste -> CMP.res: all hotels in row order, the pairs 1-2, 3-4, ... each built by the same engine call as a typed pair
+  const P = CMP.pasteSt, all = cmpPasteHotels(), k = Math.floor(all.length / 2) * 2, ids = all.slice(0, k);
+  if (k < 2) { toast('Paste at least 2 rows (one pair).'); return null; }
+  const bad = ids.findIndex(h => !h.HotelName); if (bad >= 0) { toast(`Row ${bad + 1} has no hotel name - choose the name column or remove the row.`); return null; }
+  const hs = ids.map(cmpEngineHotel), mode = P.mode === 'rej' ? 'rej' : 'dup', pairs = [];
+  for (let i = 0; i < k; i += 2) { const p = cmpBuildPairs([hs[i], hs[i + 1]], mode)[0]; p.i = i; p.j = i + 1; p.lk = cmpListPair(i, i + 1); p.pno = i / 2 + 1; pairs.push(p); }
+  return { hs, ids, mode, pairs, paste: true };
+}
+function cmpPairCard(p, R) {   // the full result of one pair, exactly as the compare engine showed it before the audit card (used by the Paste rows tab)
+  const W = CMP.web, nm = i => `${i + 1}. ${esc(R.hs[i].HotelName)}`;
+  const S = x => `<span class="src src-${x === 'Rules' ? 'r' : x === 'Web' ? 'w' : x === 'Correction' ? 'c' : 'l'}">${x}</span>`, bad = t => `<span class="mis">${t}</span>`, good = t => `<span class="okm">${t}</span>`;
+    const F = p.fin, r = p.r, [lbl, cls] = CMP_V[F.v], a = R.hs[p.i], b = R.hs[p.j], wa = W && W[p.i], wb = W && W[p.j], w = p.web || {}, key = p.i + '-' + p.j, open = !!CMP.open[key];
+    const zA = cmpDigits(a.ZipCode), zB = cmpDigits(b.ZipCode);
+    const rows = [
+      ['Name', `${S('Rules')}${r.nameRelation === 'same' ? good('Same name') : r.nameRelation === 'differ' ? bad('Clearly different') : `Similar (${Math.round(r.nameSim * 100)}%)`}${r.exactName ? ' · exactly the same text' : ''}`],
+      ['Address', `${S('Rules')}${r.exactAddress ? good('Exactly the same') : r.addrMissing.some(Boolean) ? `Street missing for hotel ${r.addrMissing[0] ? p.i + 1 : p.j + 1}` : r.addrRelation === 'same' ? good('Same') : r.addrRelation === 'differ' ? bad('Different') : 'Not clear from the text'}${r.bno1 || r.bno2 ? ` · building no. ${esc(r.bno1 || '-')} / ${esc(r.bno2 || '-')}${r.bnoDiffer ? ' ' + bad('(differ)') : ''}` : ''}`],
+      ['Postal code', `${S('Rules')}${zA || zB ? (zA && zB ? (zA === zB ? good : bad)(`${esc(a.ZipCode)} / ${esc(b.ZipCode)}`) : `${esc(a.ZipCode || '-')} / ${esc(b.ZipCode || '-')}`) : 'not given'}`],
+      ['City', `${S('Rules')}${a.CityName && b.CityName ? (cmpFold(a.CityName) === cmpFold(b.CityName) ? good : t => t)(`${esc(a.CityName)} / ${esc(b.CityName)}`) : `${esc(a.CityName || '-')} / ${esc(b.CityName || '-')}`}`]];
+    if (p.lk.dbl.length || p.lk.same.length) rows.push(['Listings', `${S('Links')}${[...p.lk.dbl.map(d => bad(`Double listing on ${esc(d.site)}`) + ` ${lk(d.a.url, `${p.i + 1}: ${d.a.id}`)} ${lk(d.b.url, `${p.j + 1}: ${d.b.id}`)}`), ...p.lk.same.map(d => good(`Same listing on ${esc(d.site)}`) + ` ${lk(d.a.url, `${d.a.id}`)}`)].join('<br>')}`]);
+    if (r.similar.length) rows.push(['Past corrections', `${S('Rules')}${r.similar.slice(0, 2).map(x => `${esc(L(x.verdict) || x.verdict)} for ${esc((x.names || []).join(' / '))} <span class="sub">(${esc(x.why.join(', '))})</span>`).join('<br>')}`]);
+    if (W) {
+      const ws = (x, i) => !x ? '' : x.state === 'checking' || x.state === 'waiting' ? `${i + 1}: checking…` : x.found ? `${i + 1}: found` : `${i + 1}: ${x.state === 'done' ? 'not found' : x.state}`;
+      rows.push(['Web', `${S('Web')}${ws(wa, p.i)} · ${ws(wb, p.j)}${w.sameOsm ? ' — ' + good('same place on OpenStreetMap') : ''}${w.addrDiffer ? ' — ' + bad('addresses on the web differ') : ''}`]);
+      if (w.mapDist != null) rows.push(['Distance', `${S('Web')}${(w.dist != null && w.dist > 1000 ? bad : w.dist != null && w.dist < 200 ? good : t => t)(`${cmpKm(w.mapDist)} ${w.dir}`)}${w.dist == null ? ' <span class="sub">(approximate, city level - not used for the verdict)</span>' : ''}`]);
+      const pw = (x, k) => [x && x.phone ? esc(x.phone) : '', ...cmpEff(k).webs.map(y => lk(y.url, `${y.host} (${y.src})`))].filter(Boolean).join(' ') || '-';
+      rows.push(['Phone / website', `${S('Web')}${p.i + 1}: ${pw(wa, p.i)} · ${p.j + 1}: ${pw(wb, p.j)}`]);
+      const ak = (x, k) => cmpEff(k).aka.length ? cmpEff(k).aka.slice(0, 6).map(n => `${w.aka && w.aka.name === n.name ? good(esc(n.name)) : esc(n.name)} ${n.url && cmpUrl(n.url) ? `<a href="${esc(cmpUrl(n.url))}" target="_blank" rel="noopener" class="sub">(${esc(n.src)})</a>` : ''}`).join(', ') : x && x.state === 'done' ? 'None found.' : '-';
+      rows.push(['Also known as', `${S('Web')}${p.i + 1}: ${ak(wa, p.i)}<br>${p.j + 1}: ${ak(wb, p.j)}`]);
+    }
+    return `<div class="pcard"><div class="ptitle">${nm(p.i)} <span class="sub">vs</span> ${nm(p.j)} <span class="verd ${cls}">${lbl}</span>${F.conf ? `<span class="conf conf-${F.conf.toLowerCase()}">Confidence: ${F.conf}</span>` : ''} ${S(F.src)}</div>
+      <div class="why">${esc(F.why)}</div>${F.conf === 'Low' ? '<div class="lowhint">Low confidence - please verify</div>' : ''}
+      ${p.sameAddr && r.nameRelation !== 'same' ? '<div class="amber">Same address, different names - possible AKA or two separate businesses, check the listings</div>' : ''}
+      ${cmpAddrView(p, R)}
+      ${p.lk.dbl.length ? `<div class="pline"><b>Double listing:</b> ${cmpSiteChips(p.lk.dbl, 'bad', p)}</div>` : ''}
+      ${p.lk.same.length ? `<div class="pline"><b>Same listing:</b> ${cmpSiteChips(p.lk.same, 'good', p)}</div>` : ''}
+
+      ${W && p.web ? `<div class="pline"><b>OpenStreetMap:</b> ${w.osm === 'same' ? good('Same OpenStreetMap entry') + ' ' + lk(wa.url, 'open') : w.osm === 'diff' ? bad('Different OpenStreetMap entries') + ` ${lk(wa.url, `${p.i + 1}: ${wa.name}`)} ${lk(wb.url, `${p.j + 1}: ${wb.name}`)}${w.mapDist != null ? ` · ${cmpKm(w.mapDist)} apart` : ''}` : '<span class="sub">Not found' + (wa && wa.osm ? ` for hotel ${p.j + 1}` : wb && wb.osm ? ` for hotel ${p.i + 1}` : '') + '</span>'}${w.samePhone ? ' · ' + good('same phone') : w.diffPhone ? ' · ' + bad('different phone') : ''}${w.sameWeb ? ' · ' + good('same website') : ''}</div>` : ''}
+      ${cmpDwCol(p)}
+      <div class="pline"><button type="button" class="link dtog" data-cmpdet="${key}" aria-expanded="${open}">${open ? '▾ Hide details' : '▸ Show details'}</button><button type="button" class="sm ghost" data-cmpfix="${key}">✎ Correction</button>${F.src === 'Correction' || r.numFixed ? '<span class="src src-c">Corrected</span>' : ''}</div>
+      ${open ? `<table class="kp"><tbody>${rows.map(([k, v]) => `<tr><th>${k}</th><td>${v}</td></tr>`).join('')}</tbody></table>` : ''}</div>`;
+}
+function cmpPaintPaste(R) {   // pasted pairs: compact summary on top, every pair opens to its full result
+  const W = CMP.web, busy = W && W.some(o => o.state === 'waiting' || o.state === 'checking'), done = W ? W.filter(o => o.state !== 'waiting' && o.state !== 'checking').length : 0;
+  R.pairs.forEach(p => p.fin = cmpVerdict(p, R));
+  const cnt = v => R.pairs.filter(p => p.fin.v === v).length;
+  const rows = R.pairs.map(p => { const [lbl, cls] = CMP_V[p.fin.v], k = p.i + '-' + p.j;
+    return `<tr><td><b>${p.pno}</b></td><td>${p.i + 1}. ${esc(R.hs[p.i].HotelName)}${cmpIdText(R.ids[p.i]) ? `<div class="sub">${esc(cmpIdText(R.ids[p.i]))}</div>` : ''}</td><td>${p.j + 1}. ${esc(R.hs[p.j].HotelName)}${cmpIdText(R.ids[p.j]) ? `<div class="sub">${esc(cmpIdText(R.ids[p.j]))}</div>` : ''}</td><td><span class="verd ${cls}">${lbl}</span></td><td>${p.fin.conf ? `<span class="conf conf-${p.fin.conf.toLowerCase()}">${p.fin.conf}</span>` : ''}</td><td><button type="button" class="sm ghost" data-popen="${k}" aria-expanded="${!!CMP.popen[k]}">${CMP.popen[k] ? '▾ Close' : '▸ Open'}</button></td></tr>`; }).join('');
+  $('cmpout').innerHTML = `<div class="sub" style="margin:6px 0">Checked ${fmtDT(R.at)} IST with the <b>${R.mode === 'rej' ? 'Rejected and Add New' : 'Duplicate and Mapping'}</b> rules · ${R.pairs.length} pair${R.pairs.length === 1 ? '' : 's'} (rows 1-2, 3-4, …) · <span class="nosave">not saved</span>${W ? ` · web check ${busy ? `running: ${done} of ${W.length} hotels` : 'done'}` : ''}</div>
+    <div class="psum">${Object.keys(CMP_V).map(v => cnt(v) ? `<span class="verd ${CMP_V[v][1]}">${cnt(v)} × ${CMP_V[v][0]}</span>` : '').join(' ')}</div>
+    <div class="tblwrap"><table class="ptbl psumt"><thead><tr><th>Pair</th><th>Hotel 1</th><th>Hotel 2</th><th>Result</th><th>Confidence</th><th></th></tr></thead><tbody>${rows}</tbody></table></div>
+    ${R.pairs.filter(p => CMP.popen[p.i + '-' + p.j]).map(p => `<div class="ppair" id="ppair-${p.pno}"><div class="sub"><b>Pair ${p.pno}</b> - rows ${p.i + 1} and ${p.j + 1}</div>${cmpPairCard(p, R)}</div>`).join('')}<div id="cmpfb"></div>`;
+  document.querySelectorAll('[data-popen]').forEach(b => b.onclick = () => { const k = b.dataset.popen; CMP.popen[k] = !CMP.popen[k]; cmpPaint(); if (CMP.popen[k]) { const p = R.pairs.find(x => x.i + '-' + x.j === k), el = p && document.getElementById('ppair-' + p.pno); if (el) el.scrollIntoView({ behavior: 'smooth', block: 'start' }); } });
+  document.querySelectorAll('[data-cmpdet]').forEach(b => b.onclick = () => { CMP.open[b.dataset.cmpdet] = !CMP.open[b.dataset.cmpdet]; cmpPaint(); });
+  document.querySelectorAll('[data-cmpfix]').forEach(b => b.onclick = () => cmpFix(R.pairs.find(p => p.i + '-' + p.j === b.dataset.cmpfix)));
+  cmpPaintFb();
+  if (CMP.tab === 'map') cmpMap();
+}
+async function cmpRunPaste() {   // rules first for every pair (fast), then the web check in the background - never blocking the verdicts
+  try { await cmpEngine(); } catch (e) { $('cmpout').innerHTML = `<div class="msg bad">Could not load the audit rules: ${esc(e.message || e)}</div>`; return; }
+  if (CMP.running) { CMP.stop = true; if (CMP.ctl) CMP.ctl.abort(); for (let k = 0; k < 50 && CMP.running; k++) await new Promise(r => setTimeout(r, 100)); }
+  if (cmpPasteT) cmpPasteFlush();   // text pasted a moment ago: detect it now
+  const X = cmpPasteRun(); if (!X) return;
+  CMP_AUD.gen++; cmpAudStop();   // no audit job for pasted pairs: nothing is saved
+  CMP.res = { ...X, at: new Date() }; CMP.web = null; CMP.open = {}; CMP.popen = {}; CMP.reasonEdited = false;
+  $('cmpout').classList.remove('hidden'); cmpPaint();
+  setTimeout(() => cmpWeb(), 50);
 }
 // ---------- map tab ----------
 let cmpLmap = null;
@@ -4049,9 +4308,9 @@ async function cmpMap() {
 function cmpText() { return cmpAudText() + cmpText0(); }
 function cmpText0() {
   const R = CMP.res; if (!R) return '';
-  const W = CMP.web, out = [`Compare hotels (manual check - not saved) - ${fmtDT(R.at)} IST - ${R.mode === 'rej' ? 'Rejected and Add New' : 'Duplicate and Mapping'} rules`];
-  R.hs.forEach((h, i) => out.push(`${i + 1}. ${[h.HotelName, h.Line1, h.CityName, h.StateName, h.ZipCode, h.CountryName].filter(Boolean).join(', ')}`));
-  R.pairs.forEach(p => { const F = cmpVerdict(p, R); out.push(`${p.i + 1} vs ${p.j + 1}: ${CMP_V[F.v][0]}${F.conf ? ` (confidence ${F.conf})` : ''} - ${F.why} [${F.src}]`); });
+  const W = CMP.web, out = [`Compare hotels (manual check - not saved) - ${fmtDT(R.at)} IST - ${R.mode === 'rej' ? 'Rejected and Add New' : 'Duplicate and Mapping'} rules${R.paste ? ' - pasted rows, pairs 1-2, 3-4, ...' : ''}`];
+  R.hs.forEach((h, i) => out.push(`${i + 1}. ${[h.HotelName, h.Line1, h.CityName, h.StateName, h.ZipCode, h.CountryName].filter(Boolean).join(', ')}${cmpIdText((R.ids || [])[i] || h) ? ` (${cmpIdText((R.ids || [])[i] || h)})` : ''}`));
+  R.pairs.forEach(p => { const F = cmpVerdict(p, R); out.push(`${p.pno ? `Pair ${p.pno}: ` : ''}${p.i + 1} vs ${p.j + 1}: ${CMP_V[F.v][0]}${F.conf ? ` (confidence ${F.conf})` : ''} - ${F.why} [${F.src}]`); });
   if (W) W.forEach((w, i) => out.push(`Web ${i + 1}: ${w.found ? [w.name, w.url, w.aka.length ? 'also known as: ' + w.aka.slice(0, 5).map(a => `${a.name} (${a.src})`).join(', ') : ''].filter(Boolean).join(' - ') : 'not found on the web'}`));
   return out.join('\n');
 }
@@ -4062,7 +4321,7 @@ const cmpWho = () => ME ? (ME.name || ME.email) : myName();
 const CMP_VLBL = { same: 'Same hotel', diff: 'Different hotels' };
 function cmpFbText(f) {
   const d = f.data || {};
-  if (f.kind === 'match') return `${esc((d.names || []).join(' vs '))}: <b>${d.mode === 'rej' ? (d.verdict === 'same' ? 'Error (same hotel)' : 'Not an Error (different hotels)') : CMP_VLBL[d.verdict] || d.verdict}</b>${d.reason ? ' - ' + esc(d.reason) : ''}${(d.links || []).length ? ' ' + d.links.map(l => lk(l.url, l.site || cmpHost(l.url))).join(' ') : ''}`;
+  if (f.kind === 'match') return `${esc((d.names || []).map((nm, k) => { const x = (d.ids || [])[k] || {}, id = [x.unicaId && 'UnicaId ' + x.unicaId, [x.supplier, x.supplierHotelId].filter(Boolean).join(' ')].filter(Boolean).join(', '); return id ? `${nm} (${id})` : nm; }).join(' vs '))}: <b>${d.mode === 'rej' ? (d.verdict === 'same' ? 'Error (same hotel)' : 'Not an Error (different hotels)') : CMP_VLBL[d.verdict] || d.verdict}</b>${d.reason ? ' - ' + esc(d.reason) : ''}${(d.links || []).length ? ' ' + d.links.map(l => lk(l.url, l.site || cmpHost(l.url))).join(' ') : ''}`;
   if (f.kind === 'number') return `${esc(d.hotel || '')}: "<b>${esc(d.number)}</b>" in "${esc(d.line1 || '')}" is ${d.type === 'building' ? 'the <b>building / house number</b>' : 'a <b>street number</b> (part of the street name)'}`;
   if (f.kind === 'aka') return `${esc(d.hotel || '')}: ${d.action === 'add' ? 'also known as' : '<b>not</b> another name:'} "<b>${esc(d.name)}</b>"${d.proof ? ` ${lk(d.proof, 'proof')}` : ''}`;
   if (f.kind === 'website') return `${esc(d.hotel || '')}: ${d.action === 'add' ? 'website' : '<b>not</b> its website:'} ${lk(d.url, cmpHost(cmpUrl(d.url)) || d.url)}`;
