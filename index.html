@@ -88,28 +88,6 @@
   .chk.warn { background: var(--warn-bg); border-color: var(--warn-line); color: var(--warn); }
   .chk.ok { background: var(--ok-bg); border-color: var(--ok-line); color: var(--ok); }
   .legend { display: grid; gap: 12px; }
-  .rcol { display: grid; gap: 16px; align-content: start; min-width: 0; }
-  .rcol .card-h { padding-top: 12px; padding-bottom: 12px; } .rcol .card-b { padding: 12px 16px; }
-  .rcol .legend { gap: 6px; } .rcol .lg { padding: 6px 10px; gap: 10px; } .rcol .lg b { font-size: 13px; } .rcol .lg span { font-size: 11.5px; line-height: 1.4; }
-  .rcol .note { margin-top: 8px; font-size: 11.5px; padding: 6px 10px; }
-  .cal-nav { display: flex; align-items: center; gap: 8px; margin-bottom: 8px; } .cal-nav b { flex: 1; text-align: center; font-size: 13.5px; }
-  .cal-nav button { height: 28px; min-height: 0; width: 32px; padding: 0 !important; font-size: 17px !important; line-height: 1; justify-content: center; }
-  .cal-grid { display: grid; grid-template-columns: repeat(7, minmax(0, 1fr)); gap: 4px; }
-  .cal-grid .dow { text-align: center; font-size: 11px; font-weight: 600; color: var(--muted); padding-bottom: 2px; }
-  .cal-grid .cd { height: 32px; min-height: 0; padding: 0; border-radius: 8px; border: 1px solid var(--line-2); background: var(--card); color: var(--ink); font-size: 12.5px; font-weight: 600; cursor: pointer; position: relative; }
-  .cal-grid .cd:hover { border-color: var(--blue-600); }
-  .cal-grid .cd.ok { background: #dcfae6; border-color: #75e0a7; color: #085d3a; }
-  .cal-grid .cd.miss { background: #fee4e2; border-color: #fda29b; color: #912018; }
-  .cal-grid .cd.fut { color: #98a2b3; background: transparent; }
-  .cal-grid .cd.today { box-shadow: 0 0 0 2px var(--blue-600) inset; }
-  .cal-grid .cd.sel { outline: 2px solid var(--blue-600); outline-offset: 1px; }
-  .cal-grid .cd i { position: absolute; right: 3px; top: 1px; font-size: 9px; font-style: normal; font-weight: 700; opacity: .8; }
-  .cal-leg { display: flex; gap: 12px; flex-wrap: wrap; margin-top: 8px; font-size: 11.5px; color: var(--muted); align-items: center; }
-  .cal-leg span::before { content: ''; display: inline-block; width: 10px; height: 10px; border-radius: 3px; margin-right: 5px; vertical-align: -1px; }
-  .cal-leg .l-ok::before { background: #dcfae6; border: 1px solid #75e0a7; } .cal-leg .l-miss::before { background: #fee4e2; border: 1px solid #fda29b; }
-  #calmsg { margin-top: 6px; font-size: 11.5px; }
-  html[data-theme="dark"] .cal-grid .cd.ok { background: rgba(18, 183, 106, .18); border-color: #067647; color: #75e0a7; }
-  html[data-theme="dark"] .cal-grid .cd.miss { background: rgba(240, 68, 56, .16); border-color: #7a271a; color: #fda29b; }
   .lg { display: flex; gap: 12px; align-items: flex-start; padding: 12px 14px; border-radius: 10px; border: 1px solid var(--line-2); }
   .lg .bar { width: 4px; align-self: stretch; border-radius: 4px; flex: none; }
   .lg b { display: block; font-size: 13.5px; }
@@ -802,7 +780,6 @@ body.mode-rej .uico:hover { border-color: #dc2626; color: #b91c1c; background: #
       </div>
     </section>
 
-    <div class="rcol">
     <section class="card">
       <div class="card-h"><div><h2>How each pair is judged</h2><p id="legendSub">One decision per pair of merged master IDs</p></div></div>
       <div class="card-b" id="legendBox">
@@ -814,16 +791,6 @@ body.mode-rej .uico:hover { border-color: #dc2626; color: #b91c1c; background: #
         <div class="note"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M12 8v5M12 16h.01" stroke-linecap="round"/></svg><span>Only Booking.com, Expedia and Hotels.com count for a double web; other sites are extra proof. Your corrections only flag similar pairs for manual check - the final decision stays with you.</span></div>
       </div>
     </section>
-    <section class="card" id="calcard">
-      <div class="card-h"><div><h2>File calendar</h2><p>Click a day to get its files from the Audit Files app</p></div><button type="button" class="sm ghost" id="calref" title="Check the Audit Files app again">Refresh</button></div>
-      <div class="card-b">
-        <div class="cal-nav"><button type="button" class="sm ghost" id="calprev" aria-label="Previous month">‹</button><b id="calmon"></b><button type="button" class="sm ghost" id="calnext" aria-label="Next month">›</button></div>
-        <div class="cal-grid" id="calgrid"></div>
-        <div class="cal-leg"><span class="l-ok">Files in the Audit Files app</span><span class="l-miss">No file for that day</span></div>
-        <div class="sub" id="calmsg"></div>
-      </div>
-    </section>
-    </div>
   </div>
 
   <section class="card" data-page="files" id="filescard">
@@ -1054,7 +1021,7 @@ function setMode(m, opts = {}) {
   document.title = m === 'rej' ? 'Rejected and Add New - Hotel Mapping Audit' : 'Duplicate and Mapping - Hotel Mapping Audit';
   try { localStorage.setItem('auditMode', m); } catch (e) {}
   if (!opts.init) { try { history.replaceState(null, '', m === 'rej' ? '#rejected' : '#duplicate'); } catch (e) {} }
-  selected.clear(); setMsg(''); try { calPaint(); } catch (e) {}
+  selected.clear(); setMsg('');
   if (currentJob && !inMode(currentJob)) { $('results').classList.add('hidden'); currentJob = null; current = null; }
   if (jobsData.length) renderJobs();
 }
@@ -1250,7 +1217,7 @@ async function spFind() {
   const d = $('spdate').value; if (!d) { toast('Pick the file date first.'); return; }
   $('spfind').disabled = true; $('splist').innerHTML = `<div class="sub sp-wait">Looking in the ${SP_LABEL}…</div>`;
   try {
-    SPLIST = await (await spFetch('list')).json(); CALAT = Date.now(); calPaint();
+    SPLIST = await (await spFetch('list')).json();
     spShow(SPLIST.files.filter(x => spWanted(x.name, d)), d);
   } catch (e) { $('splist').innerHTML = `<div class="msg bad sp-msg">Could not read the ${SP_LABEL}: ${esc(e.message)}</div>`; }
   finally { $('spfind').disabled = false; }
@@ -1294,42 +1261,6 @@ async function spAdd() {
   finally { const b = document.getElementById('spadd'); if (b) b.disabled = false; }
 }
 $('spfind').onclick = spFind;
-// ---------- File calendar (upload page): reads only the Audit Files app (the same source as "Get the day's files").
-// Green = files of that day are in the Audit Files app; red = a past day with no file there. Clicking a day runs "Get the day's files" for it.
-// Only this tab's file types count.
-let CALM = null, CALAT = 0, CALBUSY = false;
-const calTypes = () => new Set(MODES[MODE].types);
-function calData() {
-  const T2 = calTypes(), day = {};
-  ((SPLIST && SPLIST.files) || []).forEach(x => { if (!/\.(xlsx|xls|csv)$/i.test(x.name) || x.name.startsWith('~$') || /audit/i.test(x.name)) return; const det = detectType(x.name), d = dateInName(x.name); if (d && det && T2.has(det.type)) (day[d] || (day[d] = [])).push(x.name); });
-  return day;
-}
-function calPaint() {
-  const g = document.getElementById('calgrid'); if (!g) return;
-  const now = new Date(), today = ymd(now); if (!CALM) CALM = today.slice(0, 7);
-  const [y, m] = CALM.split('-').map(Number), first = new Date(y, m - 1, 1), days = new Date(y, m, 0).getDate(), lead = (first.getDay() + 6) % 7;   // weeks start on Monday
-  $('calmon').textContent = first.toLocaleDateString('en-GB', { month: 'long', year: 'numeric' });
-  const D = calData(), first0 = Object.keys(D).sort()[0] || '9999', pick = $('spdate').value, cells = ['Mo', 'Tu', 'We', 'Th', 'Fr', 'Sa', 'Su'].map(x => `<div class="dow">${x}</div>`);
-  for (let i = 0; i < lead; i++) cells.push('<div></div>');
-  for (let n = 1; n <= days; n++) {
-    const d = `${CALM}-${String(n).padStart(2, '0')}`, x = D[d] || [], none = !x.length && SPLIST && d < today && d >= first0;
-    const cls = x.length ? 'ok' : none ? 'miss' : d > today ? 'fut' : '';
-    const tip = x.length ? `${x.length} file${x.length > 1 ? 's' : ''} in the ${SP_LABEL}:\n${x.join('\n')}` : none ? `No file in the ${SP_LABEL} for this day` : 'No files for this day';
-    cells.push(`<button type="button" class="cd ${cls}${d === today ? ' today' : ''}${d === pick ? ' sel' : ''}" data-cald="${d}" title="${esc(ddmmyyyy(d) + '\n' + tip)}">${n}${x.length > 1 ? `<i>${x.length}</i>` : ''}</button>`);
-  }
-  g.innerHTML = cells.join('');
-  g.querySelectorAll('[data-cald]').forEach(b => b.onclick = () => { $('spdate').value = b.dataset.cald; spReset(); calPaint(); $('spbox').scrollIntoView({ behavior: 'smooth', block: 'center' }); spFind(); });
-}
-async function calLoad(force) {
-  if (CALBUSY || (!force && SPLIST && Date.now() - CALAT < 300000)) { calPaint(); return; }
-  CALBUSY = true; const msg = document.getElementById('calmsg'); if (msg) msg.textContent = `Checking the ${SP_LABEL}…`;
-  try { SPLIST = await (await spFetch('list')).json(); CALAT = Date.now(); if (msg) msg.textContent = ''; }
-  catch (e) { if (msg) msg.innerHTML = `<span style="color:var(--err)">Could not read the ${SP_LABEL} (${esc(e.message)}).</span>`; }
-  finally { CALBUSY = false; calPaint(); }
-}
-$('calprev').onclick = () => { const [y, m] = CALM.split('-').map(Number), d = new Date(y, m - 2, 1); CALM = `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}`; calPaint(); };
-$('calnext').onclick = () => { const [y, m] = CALM.split('-').map(Number), d = new Date(y, m, 1); CALM = `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}`; calPaint(); };
-$('calref').onclick = () => calLoad(true);
 $('spfolder').innerHTML = `· from the <b>${SP_LABEL}</b>`;
 $('spdate').value = ymd(new Date()); $('spdate').addEventListener('change', spReset);
 
@@ -1582,7 +1513,7 @@ async function loadJobs() {
   const wasBusy = currentJob && ['queued', 'processing'].includes(currentJob.status);
   data = (data || []).filter(j => j.env !== 'compare');   // pairs sent from the Compare page are not files
   jobsData = data; notifyDone(data);
-  renderJobs(); try { calPaint(); if (!SPLIST && document.body.dataset.page === 'upload' && TOKEN()) calLoad(); } catch (e) {} loadManualReviewers().then(ch => { if (ch) renderJobs(); }).catch(() => {});
+  renderJobs(); loadManualReviewers().then(ch => { if (ch) renderJobs(); }).catch(() => {});
   if (wasBusy) refreshResults();
   const busy = data.some(j => !j.removed_at && ['uploaded', 'queued', 'processing'].includes(j.status));
   timer = setTimeout(loadJobs, busy ? 10000 : 60000);
@@ -1971,7 +1902,7 @@ const badLink = (root, id) => [...root.querySelectorAll(`#${id} input`)].map(i =
 const readLinks = (root, id) => [...new Set([...root.querySelectorAll(`#${id} input`)].map(i => i.value.trim()).filter(Boolean))].slice(0, 30).map(url => ({ url, site: siteOfUrl(url) }));
 const rowsTxt = r => { r = (r || []).map(Number).sort((a, b) => a - b); return !r.length ? '' : r.length === 2 && r[1] === r[0] + 1 ? `Rows ${r[0]}-${r[1]}` : `Excel rows ${r.join(', ')}`; };   // Excel row numbers of the pair (header row not counted)
 const pairBad = p => !p.provisional && Array.isArray(p.excelRows) && p.excelRows.length > 0 && p.excelRows.length !== 2;
-const BUILD = '2026-12-17-aka-dw-1';
+const BUILD = '2026-12-17-fast-1';
 async function checkBuild() { try { const h = await fetch(location.pathname + '?v=' + Date.now(), { cache: 'no-store' }).then(r => r.text()); const m = h.match(/const BUILD = '([^']+)'/); if (m && m[1] !== BUILD && !document.getElementById('newver')) document.body.insertAdjacentHTML('afterbegin', `<div id="newver" style="position:fixed;top:8px;left:50%;transform:translateX(-50%);z-index:9999;background:#1d4ed8;color:#fff;padding:8px 14px;border-radius:10px;font-size:13px;box-shadow:0 6px 18px rgba(0,0,0,.2)">A newer version of the portal is available. <button type="button" onclick="location.reload()" style="margin-left:8px;background:#fff;color:#1d4ed8;border:0;border-radius:7px;padding:3px 10px;font-weight:700;cursor:pointer">Reload</button></div>`); } catch (e) {} }
 setTimeout(checkBuild, 15000); setInterval(checkBuild, 10 * 60 * 1000);
 const unitNum = u => String(parseInt(String(u || '').replace(/\D/g, ''), 10));
@@ -3741,7 +3672,7 @@ async function cmpRun(withWeb, audit) {
   if (n < 2 || hs.slice(0, n).some(h => !h)) { toast('Enter at least 2 hotels, one per line.'); return; }
   const mode0 = MODE === 'rej' ? 'rej' : 'dup';
   if (audit) {   // the audit card and the audit job start at once - they do not wait for the instant check's rules engine
-    cmpAudReset(); CMP.res = null; CMP.web = null; $('cmpout').classList.remove('hidden');
+    cmpAudReset(); CMP.res = null; CMP.web = null; CMP.qAt = null; $('cmpout').classList.remove('hidden');
     $('cmpout').innerHTML = cmpAudHtml({ hs: hs.slice(0, n), pairs: [] }) + '<div class="qlook"><span class="sub">Extra info: instant quick look loading…</span></div>';
     cmpAudStart({ hs: hs.slice(0, n), mode: mode0, pairs: cmpPairs(n).map(([i, j]) => ({ i, j })) });
   }
@@ -3869,7 +3800,7 @@ async function cmpWeb() {
   out.forEach(o => { if (o.state === 'waiting' || o.state === 'checking') o.state = 'stopped'; });
   CMP.running = false; $('cmpstop').classList.add('hidden'); $('cmpweb').disabled = false; $('cmpprog').classList.add('hidden');
   if (CMP.res !== R) return;
-  cmpEvalWeb();
+  cmpEvalWeb(); CMP.qAt = Date.now();   // the instant result is final from here: the clock stops
   cmpPaint();
 }
 function cmpEff(i) {   // other names and websites of hotel i: what the web check verified, adjusted by saved corrections
@@ -4073,6 +4004,16 @@ function cmpAudHtml(R) {
   const st = CMP_AUD.st; if (!st) return '';
   const done = CMP_AUD.rows.length && CMP_AUD.rows.length >= R.pairs.length, el = cmpAudClock(Date.now() - CMP_AUD.at);
   const head = `<div class="audh"><b>Audit result</b> <span class="sub">same research and rules as a file audit</span>`;
+  if (!done && CMP.qAt && R === CMP.res && R.pairs.length) {   // the instant check (auditor's rules + web check) has finished: show its result now, the clock stops
+    const s = st.status, qt = cmpAudClock(CMP.qAt - CMP_AUD.at);
+    const later = s === 'queued' || s === 'preparing' ? 'waiting for the audit runner (it starts at :12 IST every hour)' : s === 'processing' ? 'running now' : s === 'error' ? `<span class="mis">could not be sent: ${esc(CMP_AUD.err)}</span>` : s === 'failed' ? `<span class="mis">could not run: ${esc(st.notes || '')}</span>` : esc(s);
+    return `<div class="audcard"><div class="audh"><b>Result</b> <span class="sub">auditor's rules + web check · finished in ${qt}</span></div></div>` + R.pairs.map(p => {
+      const F = p.fin || cmpVerdict(p, R), [lbl, cls] = CMP_V[F.v], h0 = R.hs[p.i] || {};
+      const nm = akaNamesOf([], [R.hs[p.i].HotelName, R.hs[p.j].HotelName], [p.i, p.j].flatMap(k => { try { return cmpEff(k).aka.map(a => a.name); } catch (e) { return []; } }));
+      return `<div class="pcard audpair"><div class="ptitle">${R.pairs.length > 1 ? `${p.i + 1} vs ${p.j + 1} · ` : ''}<span class="verd ${cls}">${lbl}</span>${F.conf ? `<span class="conf conf-${String(F.conf).toLowerCase()}">Confidence: ${esc(F.conf)}</span>` : ''} <button type="button" class="sm ghost" data-cmpfix="${p.i}-${p.j}">✎ Correction</button></div>
+        <div class="why">${esc(F.why)}</div>${cmpDwCol(p)}${nm.length ? `<div class="pline"><b>Double web - other names</b> <span class="sub">(Booking.com, Expedia and Hotels.com searched separately for each other name)</span>${akaDwHtml(nm, [h0.CityName, h0.CountryName].filter(Boolean).join(' '))}</div>` : ''}</div>`; }).join('')
+      + `<div class="sub audlater">Full audit (Booking.com / Expedia / Hotels.com research by the audit runner): ${later}. It replaces this result here by itself when it finishes - no need to wait.</div>`;
+  }
   if (!done) {
     const s = st.status, step = s === 'preparing' ? 'Preparing the pair (reading coordinates from the quick look)…' : s === 'queued' ? 'Waiting for the audit runner - Compare jobs go first…'
       : s === 'processing' ? (st.notes && !/^Re-audit/.test(st.notes) ? esc(st.notes) + '…' : 'Researching Booking.com, Expedia and Hotels.com…') : s === 'error' ? `<span class="mis">Could not send the pair to the audit: ${esc(CMP_AUD.err)}</span>`
@@ -4271,7 +4212,6 @@ function showPage(pg, o = {}) {
     try { const u = new URL(location.href); if (pg === 'upload') u.searchParams.delete('page'); else u.searchParams.set('page', pg); if (u.href !== location.href) history[same || o.replace ? 'replaceState' : 'pushState']({ page: pg }, '', u.href); } catch (e) {}
   }
   if (!same && !o.keepScroll) window.scrollTo(0, 0);
-  if (pg === 'upload' && typeof calLoad === 'function' && TOKEN()) calLoad();
   autoRep();
 }
 document.querySelectorAll('[data-navgo]').forEach(b => b.onclick = () => showPage(b.dataset.navgo));
