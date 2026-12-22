@@ -570,6 +570,7 @@ body.mode-rej .uico:hover { border-color: #dc2626; color: #b91c1c; background: #
   #cmp .audprog { margin-top: 6px; display: flex; align-items: center; gap: 8px; flex-wrap: wrap; } #cmp .audpair { border-color: var(--brand, #2563eb); }
   #cmp .spin { width: 14px; height: 14px; border: 2px solid var(--line); border-top-color: var(--brand, #2563eb); border-radius: 50%; display: inline-block; animation: cmpspin .8s linear infinite; }
   @keyframes cmpspin { to { transform: rotate(360deg); } } #cmp .fblayer { background: #f4ebff; border-radius: 8px; padding: 4px 8px; } html[data-theme="dark"] #cmp .fblayer { background: #2a1d4a; }
+  #cmp .audsum { border: 2px solid var(--line); } #cmp .audsum .pline { margin-top: 6px; } #cmp .sumw { color: var(--warn); font-weight: 600; }
   #cmp .qlook { border: 1px dashed var(--line); border-radius: 12px; padding: 6px 10px; margin: 10px 0; } #cmp details.qlook > summary { cursor: pointer; font-weight: 700; } #cmp .qlh { margin: 2px 0 4px; }
   #cmp .audpair .kp th { white-space: nowrap; } #cmp .audpair a { overflow-wrap: anywhere; }
   #cmp .audpair a, #cmp .audcard a { color: #1d4ed8; } html[data-theme="dark"] #cmp .audpair a { color: #84adff; } #cmp .audpair .pline { display: block; line-height: 1.6; }
@@ -2034,7 +2035,7 @@ const badLink = (root, id) => [...root.querySelectorAll(`#${id} input`)].map(i =
 const readLinks = (root, id) => [...new Set([...root.querySelectorAll(`#${id} input`)].map(i => i.value.trim()).filter(Boolean))].slice(0, 30).map(url => ({ url, site: siteOfUrl(url) }));
 const rowsTxt = r => { r = (r || []).map(Number).sort((a, b) => a - b); return !r.length ? '' : r.length === 2 && r[1] === r[0] + 1 ? `Rows ${r[0]}-${r[1]}` : `Excel rows ${r.join(', ')}`; };   // Excel row numbers of the pair (header row not counted)
 const pairBad = p => !p.provisional && Array.isArray(p.excelRows) && p.excelRows.length > 0 && p.excelRows.length !== 2;
-const BUILD = '2026-12-22-cmp-1';
+const BUILD = '2026-12-22-cmp-2';
 async function checkBuild() { try { const h = await fetch(location.pathname + '?v=' + Date.now(), { cache: 'no-store' }).then(r => r.text()); const m = h.match(/const BUILD = '([^']+)'/); if (m && m[1] !== BUILD && !document.getElementById('newver')) document.body.insertAdjacentHTML('afterbegin', `<div id="newver" style="position:fixed;top:8px;left:50%;transform:translateX(-50%);z-index:9999;background:#1d4ed8;color:#fff;padding:8px 14px;border-radius:10px;font-size:13px;box-shadow:0 6px 18px rgba(0,0,0,.2)">A newer version of the portal is available. <button type="button" onclick="location.reload()" style="margin-left:8px;background:#fff;color:#1d4ed8;border:0;border-radius:7px;padding:3px 10px;font-weight:700;cursor:pointer">Reload</button></div>`); } catch (e) {} }
 setTimeout(checkBuild, 15000); setInterval(checkBuild, 10 * 60 * 1000);
 const unitNum = u => String(parseInt(String(u || '').replace(/\D/g, ''), 10));
@@ -4132,6 +4133,47 @@ async function cmpAudPoll(gen) {
 }
 const cmpAudClock = ms => { const s = Math.max(0, Math.round(ms / 1000)); return `${Math.floor(s / 60)}:${String(s % 60).padStart(2, '0')}`; };
 function cmpAudHotel(m, R) { const i = +m - 9100000001; return i >= 0 && i < R.hs.length ? i : -1; }
+// 22-12: one combined result for all hotels of a Compare, built ONLY from the finished pair verdicts (no extra research, no rule change).
+// Same property = groups whose every pair says same; any pair inside a linked group saying different = Conflict (never grouped automatically).
+function cmpAudSum(R) {
+  const n = R.hs.length, rows = CMP_AUD.rows; if (n < 3 || rows.length < R.pairs.length) return null;
+  const rej = R.mode === 'rej', cls = v => v === (rej ? 'Error' : 'Same') ? 's' : v === (rej ? 'Not an Error' : 'Different') ? 'd' : 'u';   // Rejected / Add New: Error = same property, Not an Error = different
+  const ed = rows.map((row, k) => { const d = row.data || {}, ms = (d.masters || []).map(m => cmpAudHotel(String(m), R)); const q = ms.length === 2 && ms.every(x => x >= 0) ? { i: Math.min(...ms), j: Math.max(...ms) } : R.pairs[k];
+    return { i: q.i, j: q.j, c: cls(row.verdict), v: row.verdict, why: d.reasonShort || '' }; });
+  const key = (a, b) => a < b ? a + '-' + b : b + '-' + a, E = {}; ed.forEach(e => E[key(e.i, e.j)] = e);
+  const par = [...Array(n).keys()], f = x => par[x] === x ? x : (par[x] = f(par[x]));
+  ed.filter(e => e.c === 's').forEach(e => { par[f(e.i)] = f(e.j); });
+  const comp = {}; for (let i = 0; i < n; i++) (comp[f(i)] = comp[f(i)] || []).push(i);
+  const groups = [], conflicts = [], unconf = [], inside = new Set();
+  Object.values(comp).filter(c => c.length > 1).forEach(c => {
+    const es = []; for (let a = 0; a < c.length; a++) for (let b = a + 1; b < c.length; b++) { const e = E[key(c[a], c[b])]; if (e) es.push(e); }
+    es.forEach(e => inside.add(key(e.i, e.j)));
+    if (es.some(e => e.c === 'd')) conflicts.push({ c, es }); else if (es.every(e => e.c === 's')) groups.push({ c, es }); else unconf.push({ c, es });
+  });
+  const diff = ed.filter(e => !inside.has(key(e.i, e.j)) && e.c === 'd'), manual = ed.filter(e => !inside.has(key(e.i, e.j)) && e.c !== 'd');
+  return { n, groups, conflicts, unconf, diff, manual, alone: Object.values(comp).filter(c => c.length === 1).map(c => c[0]) };
+}
+function cmpAudSumHtml(R) {
+  const S = cmpAudSum(R); if (!S) return '';
+  const hn = i => `<b>${i + 1}</b> ${esc(String((R.hs[i] || {}).HotelName || '').slice(0, 60))}`, pv = e => `${e.i + 1} vs ${e.j + 1}: <b>${esc(L(e.v))}</b> <span class="sub">${esc(e.why)}</span>`;
+  const sec = (t, cls, body) => body ? `<div class="pline"><b class="${cls}">${t}</b><br>${body}</div>` : '';
+  const same = S.groups.map(g => `${g.c.map(hn).join(' = ')} <span class="sub">(${g.es.map(e => `${e.i + 1} vs ${e.j + 1}: ${esc(e.why)}`).join('; ')})</span>`).join('<br>');
+  const diff = S.diff.map(e => `${e.i + 1} vs ${e.j + 1} <span class="sub">${esc(e.why)}</span>`).join('<br>');
+  const unc = [...S.manual.map(pv), ...S.unconf.map(g => `Hotels ${g.c.map(i => i + 1).join(', ')} are linked, but not every pair is confirmed: ${g.es.map(pv).join('; ')}`)].join('<br>');
+  const conf = S.conflicts.map(g => `Hotels ${g.c.map(hn).join(', ')} - not grouped: ${g.es.map(pv).join('; ')}`).join('<br>');
+  return `<div class="pcard audsum"><div class="ptitle"><b>Combined result - all ${S.n} hotels, ${R.pairs.length} pairs</b> <span class="sub">built only from the pair verdicts below</span></div>
+    ${sec('Same property', 'okm', same)}${sec('Different', 'mis', diff)}${sec('Could not be confirmed', 'sumw', unc)}${sec('Conflict - please check manually', 'mis', conf)}
+    ${S.alone.length && !S.groups.length && !S.conflicts.length && !S.unconf.length ? `<div class="sub">No two hotels were found to be the same property.</div>` : ''}</div>`;
+}
+function cmpAudSumText(R) {
+  const S = cmpAudSum(R); if (!S) return '';
+  const pv = e => `${e.i + 1} vs ${e.j + 1}: ${L(e.v)} - ${e.why}`, o = [`Combined result - all ${S.n} hotels, ${R.pairs.length} pairs (from the pair verdicts)`];
+  S.groups.forEach(g => o.push(`Same property: ${g.c.map(i => i + 1).join(' = ')}`));
+  S.diff.forEach(e => o.push(`Different: ${e.i + 1} vs ${e.j + 1} - ${e.why}`));
+  S.manual.forEach(e => o.push(`Could not be confirmed: ${pv(e)}`)); S.unconf.forEach(g => o.push(`Could not be confirmed: hotels ${g.c.map(i => i + 1).join(', ')} linked, not every pair confirmed`));
+  S.conflicts.forEach(g => o.push(`Conflict - please check manually: hotels ${g.c.map(i => i + 1).join(', ')} (${g.es.map(pv).join('; ')})`));
+  return o.join('\n') + '\n\n';
+}
 function cmpAudHtml(R) {
   const st = CMP_AUD.st; if (!st) return '';
   const done = CMP_AUD.rows.length && CMP_AUD.rows.length >= R.pairs.length, el = cmpAudClock(Date.now() - CMP_AUD.at);
@@ -4146,7 +4188,7 @@ function cmpAudHtml(R) {
   }
   const lk = (u, t) => `<a href="${esc(u)}" target="_blank" rel="noopener">${esc(t)}</a>`, who = m => { const i = cmpAudHotel(String(m || '').replace(/^M/i, ''), R); return i < 0 ? (m ? esc(String(m)) : '') : `hotel ${i + 1}`; };
   const ck = ((CMP_AUD.rows[0] || {}).data || {}).checkedAt, took = ck && CMP_AUD.at ? cmpAudClock(new Date(ck) - CMP_AUD.at) : el;   // when the result was saved
-  return `<div class="audcard">${head} <span class="sub">· finished in ${took}</span></div>` + CMP_AUD.rows.map((row, n) => {
+  return `<div class="audcard">${head} <span class="sub">· finished in ${took}</span></div>` + cmpAudSumHtml(R) + CMP_AUD.rows.map((row, n) => {
     const d = row.data || {}, p = R.pairs[n] || R.pairs[0], v = row.verdict, vc = /^(Error|Different)$/.test(v) ? 'v-diff' : /Manual/.test(v) ? 'v-unsure' : 'v-same';
     const dw = d.doubleWeb, L3 = d.listings || [], bySite = {}; L3.forEach(l => (bySite[l.site] = bySite[l.site] || []).push(l));
     const dwAll = (d.doubleWebAll || (dw ? [dw] : [])).filter(x => x && x.count >= 2), dwSet = new Set(dwAll.map(x => x.site)), sn = x => dwSet.has(x) ? `<span class="dwred">${esc(x)}</span>` : esc(x);   // a site with a double listing is shown in red everywhere
@@ -4178,7 +4220,7 @@ function cmpAudHtml(R) {
 }
 function cmpAudText() {   // for "Copy result"
   const R = CMP.res; if (!R || !CMP_AUD.rows.length) return '';
-  return CMP_AUD.rows.map((row, n) => { const d = row.data || {}, p = R.pairs[n] || R.pairs[0], dw = d.doubleWeb;
+  return cmpAudSumText(R) + CMP_AUD.rows.map((row, n) => { const d = row.data || {}, p = R.pairs[n] || R.pairs[0], dw = d.doubleWeb;
     return `Audit result${R.pairs.length > 1 ? ` ${p.i + 1} vs ${p.j + 1}` : ''}: ${L(row.verdict)}${d.confidence ? ` (${d.confidence})` : ''} - ${d.reasonShort || ''}` + (dw && dw.count >= 2 ? `\nDouble web on ${dw.site}: ${dw.count} listings (${dw.kind})` + ((d.doubleWebAll || []).length > 1 ? `; also on ${(d.doubleWebAll || []).slice(1).map(x => x.site).join(', ')}` : '') + (dw.listings || []).map(l => `\n  ${l.url}`).join('') : '\nDouble web: none')
       + (d.listings || []).map(l => `\n${l.site}: ${l.url}`).join('') + (d.links || []).map(l => `\nProof (${l.site || cmpHost(l.url)}): ${l.url}`).join(''); }).join('\n\n') + '\n\n';
 }
