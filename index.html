@@ -1483,6 +1483,10 @@ function statusCell(j) {
   if (j.status === 'done') return '<span class="pill p-ok">Audited</span>';
   if (j.status === 'failed') return `<span class="pill p-err">Failed</span> <button class="sm" data-retry="${j.id}">Retry</button>${j.notes ? `<div class="sub" style="max-width:260px;margin-top:4px">${esc(j.notes)}</div>` : ''}`;
   if (j.status === 'cancelled') return `<span class="pill p-neutral">Stopped</span> <button class="sm ghost" data-retry="${j.id}">Restart</button>`;
+  if (j.status === 'paused') {   // paused by a user: nothing more is audited until Resume; saved pairs are kept
+    const t = j.pairs_total || 0, d = Math.min(j.progress_done || 0, t), p = t ? Math.round(d / t * 100) : 0;
+    return `<span class="pill p-neutral">Paused</span> <button class="sm" data-resume="${j.id}">▶ Resume</button><div class="sub" style="margin-top:4px">${t ? `${d} / ${t} (${p}%) · ${t - d} pairs left` : ''}${j.notes ? `${t ? ' · ' : ''}${esc(j.notes)}` : ''}</div><div class="prog"><i style="width:${p}%;opacity:.45"></i></div>`;
+  }
   if (!REJ_READY && modeOf(j) === 'rej' && j.status !== 'processing') return `<span class="pill p-neutral">Waiting for setup</span><div class="sub" style="margin-top:4px;max-width:260px">The ${esc(TYPE[j.file_type] || 'Rejected Duplicate / Add New')} audit rules are being set up. This file starts automatically once they are live.</div>`;
   const total = j.pairs_total || 0, done = Math.min(j.progress_done || 0, total);
   const pct = total ? Math.round(done / total * 100) : 0;
@@ -1490,9 +1494,9 @@ function statusCell(j) {
   if (j.status !== 'processing') {
     const q = queuePos(j);
     const line = q.waits ? `In queue (#${q.pos}) - starts when a runner is free` : 'Starting within 15 min';
-    return `<span class="pill p-info">Audit in process</span><div class="sub" style="margin-top:4px">${total ? `${done} / ${total} (${pct}%) · ${total - done} pairs left · ` : ''}${line}${left ? ` · ${fmtLeft(left)} once running` : ''}</div><div class="prog"><i style="width:${pct}%"></i></div>`;
+    return `<span class="pill p-info">Audit in process</span> <button class="sm ghost" data-pause="${j.id}" title="Pause this file: saved pairs are kept, nothing more is audited until you press Resume">Pause</button><div class="sub" style="margin-top:4px">${total ? `${done} / ${total} (${pct}%) · ${total - done} pairs left · ` : ''}${line}${left ? ` · ${fmtLeft(left)} once running` : ''}</div><div class="prog"><i style="width:${pct}%"></i></div>`;
   }
-  return `<span class="pill p-info">Audit in process</span><div class="sub" style="margin-top:4px">${total ? `${done} / ${total} (${pct}%) · ${total - done} pairs left` : 'counting pairs'}${left ? ` · ${fmtLeft(left)}` : ''}</div><div class="prog"><i style="width:${pct}%"></i></div>${j.data_cleared ? `<div class="sub">${j.data_cleared} matched by data first, all being checked online</div>` : ''}`;
+  return `<span class="pill p-info">Audit in process</span> <button class="sm ghost" data-pause="${j.id}" title="Pause this file: saved pairs are kept, nothing more is audited until you press Resume">Pause</button><div class="sub" style="margin-top:4px">${total ? `${done} / ${total} (${pct}%) · ${total - done} pairs left` : 'counting pairs'}${left ? ` · ${fmtLeft(left)}` : ''}</div><div class="prog"><i style="width:${pct}%"></i></div>${j.data_cleared ? `<div class="sub">${j.data_cleared} matched by data first, all being checked online</div>` : ''}`;
 }
 function resultCell(j) {
   const s = j.summary || {};
@@ -1504,7 +1508,7 @@ function resultCell(j) {
 function jobRow(j) {
   const ext = extOf(j.file_name).slice(1) || 'file';
   const up = ts(j.created_at);
-  const canView = j.status === 'done' || j.status === 'processing' || j.status === 'cancelled' || j.status === 'failed';
+  const canView = j.status === 'done' || j.status === 'processing' || j.status === 'cancelled' || j.status === 'failed' || j.status === 'paused';
   return `<tr>
     <td><input type="checkbox" class="rowchk" data-sel="${j.id}" ${selected.has(j.id) ? 'checked' : ''} aria-label="Select ${esc(j.file_name)}"></td>
     <td><div class="file"><div class="x ${esc(ext)}">${esc(ext.toUpperCase())}</div><div><a href="#" data-dl="${esc(j.storage_path)}" title="Download the original file">${esc(j.file_name)}</a>${j.env !== 'live' ? ' <span class="count p-warn">test</span>' : ''}<div class="sub"><b>${countsLine(j)}</b></div>${j.notes && j.status !== 'failed' ? `<div class="sub">${esc(j.notes)}</div>` : ''}</div></div></td>
@@ -1535,7 +1539,7 @@ async function loadManualReviewers(force) {
 // file-wise manual audit status: Pending until someone clicks it, then Done (who + when)
 function manStatus(j) {
   if (j.manual_completed_at) return `<div><span class="mstat done" title="Manual audit completed">✓ Done</span></div><div class="mstatby">${esc(prettyWho(j.manual_completed_by) || '')} · ${fmtDT(j.manual_completed_at)}</div>${isAdmin() ? `<button class="sm ghost" data-mundo="${j.id}" style="margin-top:4px">Set back to Pending</button>` : ''}`;
-  if (['queued', 'uploaded', 'processing'].includes(j.status)) return '<div><span class="mstat pend" title="The file is still being audited">⏳ Pending</span></div>';
+  if (['queued', 'uploaded', 'processing', 'paused'].includes(j.status)) return '<div><span class="mstat pend" title="The file is still being audited">⏳ Pending</span></div>';
   return `<div><button type="button" class="mstat pend" data-mdone="${j.id}" title="Click when the manual audit of this file is complete">⏳ Pending</button></div>`;
 }
 async function setManualDone(j, done) {
@@ -1564,7 +1568,7 @@ function countsLine(j) {   // same pair count everywhere: upload preview, files 
 }
 let SETTINGS = { archive_days: 30 };
 async function loadSettings() { try { const { data } = await sb.from(T('portal_settings')).select('key,value'); (data || []).forEach(r => SETTINGS[r.key] = r.value); } catch (e) {} }
-const isArchived = j => !['queued', 'uploaded', 'processing'].includes(j.status) && Date.now() - +ts(j.created_at) > (Number(SETTINGS.archive_days) || 30) * 864e5;
+const isArchived = j => !['queued', 'uploaded', 'processing', 'paused'].includes(j.status) && Date.now() - +ts(j.created_at) > (Number(SETTINGS.archive_days) || 30) * 864e5;
 let showArch = false;
 const oldRules = j => !!j.summary && (modeOf(j) === 'rej' ? (j.summary.version || 0) < 3 : !j.summary.version);
 function setConn(ok, text) { $('conn').textContent = text; $('conndot').classList.toggle('off', !ok); const md = document.querySelector('#mconn .dot'); if (md) { md.classList.toggle('off', !ok); $('mconn').title = text; } }
@@ -1688,6 +1692,8 @@ function renderJobs() {
   $('chkall').onchange = () => { list.forEach(j => $('chkall').checked ? selected.add(j.id) : selected.delete(j.id)); renderJobs(); };
   renderOverall(live); renderActbar();
   document.querySelectorAll('[data-retry]').forEach(b => b.onclick = () => retryJob(jobsData.find(j => j.id === b.dataset.retry)));
+  document.querySelectorAll('[data-pause]').forEach(b => b.onclick = () => pauseJob(jobsData.find(j => j.id === b.dataset.pause)));
+  document.querySelectorAll('[data-resume]').forEach(b => b.onclick = () => resumeJob(jobsData.find(j => j.id === b.dataset.resume)));
 }
 function paintPager(pages, total, range) {
   $('pager').classList.toggle('hidden', total <= 5);
@@ -1771,6 +1777,22 @@ async function restoreJob(j) {
   if (['processing', 'cancelled'].includes(j.status)) Object.assign(patch, { status: 'queued', heartbeat_at: null });
   const { error } = await sb.from(T('audit_jobs')).update(patch).eq('id', j.id);
   if (error) alert('Could not restore: ' + error.message); else logAct('File restored', { job_id: j.id, file_name: j.file_name }); loadJobs();
+}
+async function pauseJob(j) {   // the runner stops this file at its next save; pairs already saved stay
+  if (!j) return;
+  const name = await askName('Pause audit?', `Pause <b>${esc(j.file_name)}</b>? Pairs already audited are kept. Nothing more is audited for this file until you press Resume (pairs being researched right now are not saved and are redone after Resume).`);
+  if (!name) return;
+  saveName(name);
+  const { data, error } = await sb.from(T('audit_jobs')).update({ status: 'paused', heartbeat_at: null, notes: `Paused by ${name} on ${fmtDT(new Date())} IST` }).eq('id', j.id).in('status', ['uploaded', 'queued', 'processing']).select('id');
+  if (error) { alert('Could not pause: ' + error.message); return; }
+  if (!data || !data.length) { toast('This file is no longer running.'); loadJobs(); return; }
+  logAct('Audit paused', { job_id: j.id, file_name: j.file_name }); toast('Paused.'); loadJobs();
+}
+async function resumeJob(j) {   // back to the queue: the next free runner continues with the pairs not audited yet
+  if (!j) return;
+  const { error } = await sb.from(T('audit_jobs')).update({ status: 'queued', cancel_requested: false, heartbeat_at: null, attempt: 0, notes: `Resumed by ${myName() || 'user'} on ${fmtDT(new Date())} IST` }).eq('id', j.id).eq('status', 'paused');
+  if (error) { alert('Could not resume: ' + error.message); return; }
+  logAct('Audit resumed', { job_id: j.id, file_name: j.file_name }); toast('Resumed - the next free runner continues this file.'); loadJobs();
 }
 async function retryJob(j) {
   const { error } = await sb.from(T('audit_jobs')).update({ status: 'queued', cancel_requested: false, heartbeat_at: null, attempt: 0, notes: null }).eq('id', j.id);
@@ -2012,7 +2034,7 @@ const badLink = (root, id) => [...root.querySelectorAll(`#${id} input`)].map(i =
 const readLinks = (root, id) => [...new Set([...root.querySelectorAll(`#${id} input`)].map(i => i.value.trim()).filter(Boolean))].slice(0, 30).map(url => ({ url, site: siteOfUrl(url) }));
 const rowsTxt = r => { r = (r || []).map(Number).sort((a, b) => a - b); return !r.length ? '' : r.length === 2 && r[1] === r[0] + 1 ? `Rows ${r[0]}-${r[1]}` : `Excel rows ${r.join(', ')}`; };   // Excel row numbers of the pair (header row not counted)
 const pairBad = p => !p.provisional && Array.isArray(p.excelRows) && p.excelRows.length > 0 && p.excelRows.length !== 2;
-const BUILD = '2026-12-17-progress-1';
+const BUILD = '2026-12-22-pause-1';
 async function checkBuild() { try { const h = await fetch(location.pathname + '?v=' + Date.now(), { cache: 'no-store' }).then(r => r.text()); const m = h.match(/const BUILD = '([^']+)'/); if (m && m[1] !== BUILD && !document.getElementById('newver')) document.body.insertAdjacentHTML('afterbegin', `<div id="newver" style="position:fixed;top:8px;left:50%;transform:translateX(-50%);z-index:9999;background:#1d4ed8;color:#fff;padding:8px 14px;border-radius:10px;font-size:13px;box-shadow:0 6px 18px rgba(0,0,0,.2)">A newer version of the portal is available. <button type="button" onclick="location.reload()" style="margin-left:8px;background:#fff;color:#1d4ed8;border:0;border-radius:7px;padding:3px 10px;font-weight:700;cursor:pointer">Reload</button></div>`); } catch (e) {} }
 setTimeout(checkBuild, 15000); setInterval(checkBuild, 10 * 60 * 1000);
 const unitNum = u => String(parseInt(String(u || '').replace(/\D/g, ''), 10));
@@ -4116,7 +4138,7 @@ function cmpAudHtml(R) {
   const head = `<div class="audh"><b>Audit result</b> <span class="sub">same research and rules as a file audit</span>`;
   if (!done && CMP.qAt && R === CMP.res && R.pairs.length) {   // the instant check (auditor's rules + web check) has finished: show its result now, the clock stops
     const s = st.status, qt = cmpAudClock(CMP.qAt - CMP_AUD.at);
-    const later = s === 'queued' || s === 'preparing' ? 'waiting for the audit runner (it starts at :12 IST every hour)' : s === 'processing' ? 'running now' : s === 'error' ? `<span class="mis">could not be sent: ${esc(CMP_AUD.err)}</span>` : s === 'failed' ? `<span class="mis">could not run: ${esc(st.notes || '')}</span>` : esc(s);
+    const later = s === 'queued' || s === 'preparing' ? 'waiting for a Compare runner (usually picked up within a minute)' : s === 'processing' ? 'running now' : s === 'error' ? `<span class="mis">could not be sent: ${esc(CMP_AUD.err)}</span>` : s === 'failed' ? `<span class="mis">could not run: ${esc(st.notes || '')}</span>` : esc(s);
     return `<div class="audcard"><div class="audh"><b>Result</b> <span class="sub">auditor's rules + web check · finished in ${qt}</span></div></div>` + R.pairs.map(p => {
       const F = p.fin || cmpVerdict(p, R), [lbl, cls] = CMP_V[F.v], h0 = R.hs[p.i] || {};
       const nm = akaNamesOf([], [R.hs[p.i].HotelName, R.hs[p.j].HotelName], [p.i, p.j].flatMap(k => { try { return cmpEff(k).aka.map(a => a.name); } catch (e) { return []; } }));
