@@ -2035,7 +2035,7 @@ const badLink = (root, id) => [...root.querySelectorAll(`#${id} input`)].map(i =
 const readLinks = (root, id) => [...new Set([...root.querySelectorAll(`#${id} input`)].map(i => i.value.trim()).filter(Boolean))].slice(0, 30).map(url => ({ url, site: siteOfUrl(url) }));
 const rowsTxt = r => { r = (r || []).map(Number).sort((a, b) => a - b); return !r.length ? '' : r.length === 2 && r[1] === r[0] + 1 ? `Rows ${r[0]}-${r[1]}` : `Excel rows ${r.join(', ')}`; };   // Excel row numbers of the pair (header row not counted)
 const pairBad = p => !p.provisional && Array.isArray(p.excelRows) && p.excelRows.length > 0 && p.excelRows.length !== 2;
-const BUILD = '2026-12-22-same100-1';
+const BUILD = '2026-12-22-same100-2';
 async function checkBuild() { try { const h = await fetch(location.pathname + '?v=' + Date.now(), { cache: 'no-store' }).then(r => r.text()); const m = h.match(/const BUILD = '([^']+)'/); if (m && m[1] !== BUILD && !document.getElementById('newver')) document.body.insertAdjacentHTML('afterbegin', `<div id="newver" style="position:fixed;top:8px;left:50%;transform:translateX(-50%);z-index:9999;background:#1d4ed8;color:#fff;padding:8px 14px;border-radius:10px;font-size:13px;box-shadow:0 6px 18px rgba(0,0,0,.2)">A newer version of the portal is available. <button type="button" onclick="location.reload()" style="margin-left:8px;background:#fff;color:#1d4ed8;border:0;border-radius:7px;padding:3px 10px;font-weight:700;cursor:pointer">Reload</button></div>`); } catch (e) {} }
 setTimeout(checkBuild, 15000); setInterval(checkBuild, 10 * 60 * 1000);
 const unitNum = u => String(parseInt(String(u || '').replace(/\D/g, ''), 10));
@@ -2362,8 +2362,9 @@ function render() {
   paintErrType(pairs);
   const rows = pairs.filter(p => ok(p) && errMatch(p) && !VIEW.hideV.includes(finalVerdict(p)) && (!rv || (p.reviewers || []).includes(rv)) && (!q || JSON.stringify(p).toLowerCase().includes(q)));
   shown = rows;
-  if (filter === 'exact') $('pairchk').insertAdjacentHTML('beforeend', `<div class="msg" style="margin-bottom:10px;display:flex;gap:10px;align-items:center;flex-wrap:wrap"><span><b>100% same:</b> name and address identical in both hotels of the pair (only leading, trailing and double spaces ignored). ${rows.length} pair${rows.length === 1 ? '' : 's'} shown.</span><button type="button" class="sm" id="exactDl"${rows.length ? '' : ' disabled'}>Download these ${rows.length} pairs (Excel, 2 rows per pair)</button></div>`);
+  if (filter === 'exact') $('pairchk').insertAdjacentHTML('beforeend', `<div class="msg" style="margin-bottom:10px;display:flex;gap:10px;align-items:center;flex-wrap:wrap"><span><b>100% same:</b> name and address identical in both hotels of the pair (only leading, trailing and double spaces ignored). ${rows.length} pair${rows.length === 1 ? '' : 's'} shown.</span><button type="button" class="sm" id="exactDl"${rows.length ? '' : ' disabled'}>Download these ${rows.length} pairs (Excel, 2 rows per pair)</button><button type="button" class="sm ghost" id="exactErr"${rows.some(p => finalVerdict(p) !== V[0] && !p.provisional && !corrOf(p)) ? '' : ' disabled'}>Mark as Error (add to Errors sheet)…</button><span class="sub">Marks the pairs shown here that are not Error yet; you choose the reason. Every pair with the decision Error goes to the Errors sheet automatically (it refreshes every hour).</span></div>`);
   if ($('exactDl')) $('exactDl').onclick = () => exactXlsx(rows);
+  if ($('exactErr')) $('exactErr').onclick = () => correctPairs(rows.filter(p => finalVerdict(p) !== V[0]), V[0]);
   const hid = pairs.filter(p => VIEW.hideV.includes(finalVerdict(p))).length;
   const tbl = $('rtable'); tbl.querySelectorAll('tbody').forEach(t => t.remove());
   tbl.insertAdjacentHTML('beforeend', rows.length ? rows.map((p, i) => pairBlock(p, i)).join('') : `<tbody id="rbody"><tr><td colspan="8" class="empty">No pairs match.${hid ? ` ${hid} pair(s) are hidden by the Show checkboxes.` : ''}</td></tr></tbody>`);
@@ -2465,14 +2466,14 @@ const needName = async (title, text) => ME ? myName() : (myName() || await askNa
 const WHY = { double_web_wrong: 'Double web is wrong', aka_missed: 'Also / formerly known as was missed', address_mismatch: 'Address mismatch', other: 'Other' };
 const hotelsOf = p => [...new Set((p.props || []).map(x => x.hotelName))].join(' / ');
 const correctPair = p => correctPairs([p]);
-async function correctPairs(list) {
+async function correctPairs(list, pre) {   // pre: decision to show first (e.g. Error from the 100% same view)
   await loadPresets();
   list = list.filter(p => !p.provisional && !corrOf(p)); if (!list.length) { toast('These rows are already corrected or still being checked.'); return; }
   const one = list.length === 1, job = currentJob, V = MODES[modeOf(job)].verdicts;
   const opts = one ? V.filter(v => v !== finalVerdict(list[0])) : V;
   const res = await modal({ title: one ? `Mark ${list[0].unitId} as wrong` : `Mark ${list.length} rows as wrong`,
     body: `<div class="sub">${one ? `Audit decision: <b>${esc(L(list[0].verdict))}</b> · ${esc(hotelsOf(list[0]))}` : `Rows: ${esc(list.map(p => p.unitId).join(', '))}. The same decision and reason are saved for each; rows that already have the chosen decision are skipped.`}</div>
-      <label class="f">Correct decision <select id="mv">${opts.map(v => `<option value="${v}">${L(v)}</option>`).join('')}</select></label>
+      <label class="f">Correct decision <select id="mv">${opts.map(v => `<option value="${v}"${v === pre ? ' selected' : ''}>${L(v)}</option>`).join('')}</select></label>
       <label class="f">What was wrong <select id="mc"><option value="">Choose a reason…</option>${Object.entries(WHY).map(([k, l]) => `<option value="${k}">${l}</option>`).join('')}${(PRESETS || []).filter(x => x.active !== false).map(x => `<option value="preset:${esc(x.label)}">${esc(x.label)}</option>`).join('')}</select></label>
       <label class="f">Details <span class="sub" style="font-weight:400">(required for "Other")</span> <textarea id="mr" placeholder="e.g. Booking.com shows two separate properties at different addresses"></textarea></label>
       ${linkRows('mlinks', [])}
