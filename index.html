@@ -2035,7 +2035,7 @@ const badLink = (root, id) => [...root.querySelectorAll(`#${id} input`)].map(i =
 const readLinks = (root, id) => [...new Set([...root.querySelectorAll(`#${id} input`)].map(i => i.value.trim()).filter(Boolean))].slice(0, 30).map(url => ({ url, site: siteOfUrl(url) }));
 const rowsTxt = r => { r = (r || []).map(Number).sort((a, b) => a - b); return !r.length ? '' : r.length === 2 && r[1] === r[0] + 1 ? `Rows ${r[0]}-${r[1]}` : `Excel rows ${r.join(', ')}`; };   // Excel row numbers of the pair (header row not counted)
 const pairBad = p => !p.provisional && Array.isArray(p.excelRows) && p.excelRows.length > 0 && p.excelRows.length !== 2;
-const BUILD = '2026-12-22-same100-2';
+const BUILD = '2026-12-22-same100-3';
 async function checkBuild() { try { const h = await fetch(location.pathname + '?v=' + Date.now(), { cache: 'no-store' }).then(r => r.text()); const m = h.match(/const BUILD = '([^']+)'/); if (m && m[1] !== BUILD && !document.getElementById('newver')) document.body.insertAdjacentHTML('afterbegin', `<div id="newver" style="position:fixed;top:8px;left:50%;transform:translateX(-50%);z-index:9999;background:#1d4ed8;color:#fff;padding:8px 14px;border-radius:10px;font-size:13px;box-shadow:0 6px 18px rgba(0,0,0,.2)">A newer version of the portal is available. <button type="button" onclick="location.reload()" style="margin-left:8px;background:#fff;color:#1d4ed8;border:0;border-radius:7px;padding:3px 10px;font-weight:700;cursor:pointer">Reload</button></div>`); } catch (e) {} }
 setTimeout(checkBuild, 15000); setInterval(checkBuild, 10 * 60 * 1000);
 const unitNum = u => String(parseInt(String(u || '').replace(/\D/g, ''), 10));
@@ -2329,6 +2329,7 @@ function exactOf(p) {
   for (let k = 2; k <= 8; k++) if (a[k] !== b[k]) return false;
   return true;
 }
+function exactClear() { $('errq').value = ''; $('search').value = ''; $('rrev').value = ''; }   // the 100% same view shows every such pair: other filters are cleared
 const exactHow = p => p.autoExact ? 'auto - exact match' : p.exactException ? `full audit (${p.exactException})` : 'full audit (audited before the exact-match rule)';
 function exactXlsx(pairs) {   // one row per hotel record: 2 rows per pair, in Excel row order, like the audit file
   const job = currentJob || {}, rows = [['Pair', 'Excel row', 'Record', 'Audit type', 'Verdict', 'Decided by', 'Master ID', 'Supplier', 'Hotel name', 'Address', 'City', 'Country', 'Mapper']];
@@ -2355,16 +2356,20 @@ function render() {
   const nconf = pairs.filter(conflictOf).length, nflag = pairs.filter(flagOf).length, nver = pairs.filter(verifOf).length;
   const cards = [['All pairs', pairs.length, null, '#64748b'], [L(V[0]), counts[V[0]], V[0], '#d92d20'], [L(V[1]), counts[V[1]], V[1], '#12b76a'], [V[2], counts[V[2]], V[2], '#f79009'], ['Corrected by you', ncorr, 'corrected', '#2563eb'], ['Similar to past correction', nsim, 'similar', '#ea580c'], ['Conflict', nconf, 'conflict', '#ca8a04'], ['Flagged for senior review', nflag, 'flagged', '#b42318'], ['Manually verified (Done)', nver, 'verified', '#059669'], ['Different mappers in pair', pairs.filter(mapperDiff).length, 'mapper', '#b42318'], ['100% same', pairs.filter(exactOf).length, 'exact', '#0e7490'], ['Not verified yet', pairs.length - nver, 'unverified', '#475467']];
   $('stats').innerHTML = cards.map(([k, v, f, c]) => `<button class="stat ${filter === f ? 'active' : ''}" style="--c:${c}" data-f="${f ?? ''}"><div class="v">${v}</div><div class="l">${k}</div></button>`).join('');
-  document.querySelectorAll('.stat').forEach(el => el.onclick = () => { filter = el.dataset.f || null; saveResume(); render(); });
+  document.querySelectorAll('.stat').forEach(el => el.onclick = () => { filter = el.dataset.f || null; if (filter === 'exact') exactClear(); saveResume(); render(); });
   const q = $('search').value.trim().toLowerCase();
   const ok = p => !filter || (filter === 'corrected' ? !!corrOf(p) : filter === 'similar' ? (p.similar || []).length : filter === 'conflict' ? !!conflictOf(p) : filter === 'flagged' ? !!flagOf(p) : filter === 'verified' ? !!verifOf(p) : filter === 'unverified' ? !verifOf(p) : filter === 'mapper' ? mapperDiff(p) : filter === 'exact' ? exactOf(p) : finalVerdict(p) === filter);
   const rv = $('rrev').value;
   paintErrType(pairs);
   const rows = pairs.filter(p => ok(p) && errMatch(p) && !VIEW.hideV.includes(finalVerdict(p)) && (!rv || (p.reviewers || []).includes(rv)) && (!q || JSON.stringify(p).toLowerCase().includes(q)));
   shown = rows;
-  if (filter === 'exact') $('pairchk').insertAdjacentHTML('beforeend', `<div class="msg" style="margin-bottom:10px;display:flex;gap:10px;align-items:center;flex-wrap:wrap"><span><b>100% same:</b> name and address identical in both hotels of the pair (only leading, trailing and double spaces ignored). ${rows.length} pair${rows.length === 1 ? '' : 's'} shown.</span><button type="button" class="sm" id="exactDl"${rows.length ? '' : ' disabled'}>Download these ${rows.length} pairs (Excel, 2 rows per pair)</button><button type="button" class="sm ghost" id="exactErr"${rows.some(p => finalVerdict(p) !== V[0] && !p.provisional && !corrOf(p)) ? '' : ' disabled'}>Mark as Error (add to Errors sheet)…</button><span class="sub">Marks the pairs shown here that are not Error yet; you choose the reason. Every pair with the decision Error goes to the Errors sheet automatically (it refreshes every hour).</span></div>`);
-  if ($('exactDl')) $('exactDl').onclick = () => exactXlsx(rows);
-  if ($('exactErr')) $('exactErr').onclick = () => correctPairs(rows.filter(p => finalVerdict(p) !== V[0]), V[0]);
+  if (filter === 'exact') {
+    const allEx = pairs.filter(exactOf), hidN = allEx.length - rows.length;
+    $('pairchk').insertAdjacentHTML('beforeend', `<div class="msg" style="margin-bottom:10px;display:flex;gap:10px;align-items:center;flex-wrap:wrap"><span><b>100% same:</b> name and address identical in both hotels of the pair (only leading, trailing and double spaces ignored). <b>${allEx.length}</b> pair${allEx.length === 1 ? '' : 's'} in this file, each shown separately${hidN ? ` - <b class="mis">${hidN} hidden</b> by the Error filter, search, reviewer or Show checkboxes` : ''}.</span>${hidN ? '<button type="button" class="sm" id="exactAll">Show all</button>' : ''}<button type="button" class="sm" id="exactDl"${allEx.length ? '' : ' disabled'}>Download all ${allEx.length} pairs (Excel, 2 rows per pair)</button><button type="button" class="sm ghost" id="exactErr"${rows.some(p => finalVerdict(p) !== V[0] && !p.provisional && !corrOf(p)) ? '' : ' disabled'}>Mark as Error (add to Errors sheet)…</button><span class="sub">Mark as Error works on the pairs shown below that are not Error yet; you choose the reason. Every pair with the decision Error goes to the Errors sheet automatically (it refreshes every hour).</span></div>`);
+    if ($('exactAll')) $('exactAll').onclick = () => { exactClear(); VIEW.hideV = []; try { document.querySelectorAll('[data-vv]').forEach(c => c.checked = true); saveView(); } catch (e) {} render(); };
+    $('exactDl').onclick = () => exactXlsx(allEx);
+    $('exactErr').onclick = () => correctPairs(rows.filter(p => finalVerdict(p) !== V[0]), V[0]);
+  }
   const hid = pairs.filter(p => VIEW.hideV.includes(finalVerdict(p))).length;
   const tbl = $('rtable'); tbl.querySelectorAll('tbody').forEach(t => t.remove());
   tbl.insertAdjacentHTML('beforeend', rows.length ? rows.map((p, i) => pairBlock(p, i)).join('') : `<tbody id="rbody"><tr><td colspan="8" class="empty">No pairs match.${hid ? ` ${hid} pair(s) are hidden by the Show checkboxes.` : ''}</td></tr></tbody>`);
