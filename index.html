@@ -905,7 +905,7 @@ body.mode-rej .uico:hover { border-color: #dc2626; color: #b91c1c; background: #
     <div class="cmpbar">
       <button type="button" class="btn ghost" id="cmpadd">+ Add hotel</button>
       <button type="button" class="btn" id="cmpgo">Compare</button>
-      <button type="button" class="btn ghost" id="cmpweb">Check on web again</button>
+      <button type="button" class="btn ghost hidden" id="cmpweb">Check on web again</button>
       <button type="button" class="btn ghost hidden" id="cmpstop">Stop</button>
       <button type="button" class="btn ghost" id="cmpcopy" disabled>Copy result</button>
       <button type="button" class="btn ghost" id="cmpclear">Clear</button>
@@ -2034,7 +2034,7 @@ const badLink = (root, id) => [...root.querySelectorAll(`#${id} input`)].map(i =
 const readLinks = (root, id) => [...new Set([...root.querySelectorAll(`#${id} input`)].map(i => i.value.trim()).filter(Boolean))].slice(0, 30).map(url => ({ url, site: siteOfUrl(url) }));
 const rowsTxt = r => { r = (r || []).map(Number).sort((a, b) => a - b); return !r.length ? '' : r.length === 2 && r[1] === r[0] + 1 ? `Rows ${r[0]}-${r[1]}` : `Excel rows ${r.join(', ')}`; };   // Excel row numbers of the pair (header row not counted)
 const pairBad = p => !p.provisional && Array.isArray(p.excelRows) && p.excelRows.length > 0 && p.excelRows.length !== 2;
-const BUILD = '2026-12-22-pause-1';
+const BUILD = '2026-12-22-cmp-1';
 async function checkBuild() { try { const h = await fetch(location.pathname + '?v=' + Date.now(), { cache: 'no-store' }).then(r => r.text()); const m = h.match(/const BUILD = '([^']+)'/); if (m && m[1] !== BUILD && !document.getElementById('newver')) document.body.insertAdjacentHTML('afterbegin', `<div id="newver" style="position:fixed;top:8px;left:50%;transform:translateX(-50%);z-index:9999;background:#1d4ed8;color:#fff;padding:8px 14px;border-radius:10px;font-size:13px;box-shadow:0 6px 18px rgba(0,0,0,.2)">A newer version of the portal is available. <button type="button" onclick="location.reload()" style="margin-left:8px;background:#fff;color:#1d4ed8;border:0;border-radius:7px;padding:3px 10px;font-weight:700;cursor:pointer">Reload</button></div>`); } catch (e) {} }
 setTimeout(checkBuild, 15000); setInterval(checkBuild, 10 * 60 * 1000);
 const unitNum = u => String(parseInt(String(u || '').replace(/\D/g, ''), 10));
@@ -3667,7 +3667,7 @@ function cmpPaintInputs() {
       <button type="button" class="link lktog" data-cmplt="${i}" aria-expanded="${open ? 'true' : 'false'}">${open ? '▾' : '▸'} Paste listing links (optional)${n ? ` · ${n} added` : ''}</button>
       <div class="lkbox${open ? '' : ' hidden'}">${CMP_SITES.map(s => { const L2 = cmpListing(h.links[s], s); return `<label class="lkin"><span>${esc(s)}</span><input type="url" data-cmpl="${i}" data-site="${esc(s)}" value="${esc(h.links[s] || '')}" placeholder="Paste the ${esc(s === 'Other' ? 'property' : s)} page link"><small class="lkid" id="cmpid${i}_${CMP_SITES.indexOf(s)}">${L2 ? (L2.id ? `${esc(L2.site)} ID <b>${esc(L2.id)}</b>` : `<i>${esc(L2.bad || '')}</i>`) : ''}</small></label>`; }).join('')}</div>
     </div>${i >= 2 ? `<button type="button" class="sm ghost" data-cmprm="${i}" title="Remove hotel ${i + 1}" style="margin-top:4px">✕</button>` : ''}</div>`; }).join('');
-  document.querySelectorAll('[data-cmpi]').forEach(x => { x.oninput = () => { CMP.hotels[+x.dataset.cmpi].t = x.value; $('cmpp' + x.dataset.cmpi).innerHTML = cmpFields(cmpParse(x.value)); }; x.onkeydown = e => { if (e.key === 'Enter') cmpRun(); }; });
+  document.querySelectorAll('[data-cmpi]').forEach(x => { x.oninput = () => { CMP.hotels[+x.dataset.cmpi].t = x.value; $('cmpp' + x.dataset.cmpi).innerHTML = cmpFields(cmpParse(x.value)); }; x.onkeydown = e => { if (e.key === 'Enter') cmpRun(undefined, true); }; });
   document.querySelectorAll('[data-cmpl]').forEach(x => x.oninput = () => { const i = +x.dataset.cmpl, s = x.dataset.site; CMP.hotels[i].links[s] = x.value; const L2 = cmpListing(x.value, s); $(`cmpid${i}_${CMP_SITES.indexOf(s)}`).innerHTML = L2 ? (L2.id ? `${esc(L2.site)} ID <b>${esc(L2.id)}</b>` : `<i>${esc(L2.bad || '')}</i>`) : ''; });
   document.querySelectorAll('[data-cmplt]').forEach(b => b.onclick = () => { CMP.lopen[b.dataset.cmplt] = !CMP.lopen[b.dataset.cmplt]; cmpPaintInputs(); });
   document.querySelectorAll('[data-cmprm]').forEach(b => b.onclick = () => { CMP.hotels.splice(+b.dataset.cmprm, 1); CMP.lopen = {}; cmpPaintInputs(); });
@@ -3805,10 +3805,10 @@ async function cmpRun(withWeb, audit) {
   const mode0 = MODE === 'rej' ? 'rej' : 'dup';
   if (audit) {   // the audit card and the audit job start at once - they do not wait for the instant check's rules engine
     cmpAudReset(); CMP.res = null; CMP.web = null; CMP.qAt = null; $('cmpout').classList.remove('hidden');
-    $('cmpout').innerHTML = cmpAudHtml({ hs: hs.slice(0, n), pairs: [] }) + '<div class="qlook"><span class="sub">Extra info: instant quick look loading…</span></div>';
+    $('cmpout').innerHTML = cmpAudHtml({ hs: hs.slice(0, n), pairs: [] });
     cmpAudStart({ hs: hs.slice(0, n), mode: mode0, pairs: cmpPairs(n).map(([i, j]) => ({ i, j })) });
   }
-  try { await cmpEngine(); } catch (e) { $('cmpout').innerHTML = `<div class="msg bad">Could not load the audit rules: ${esc(e.message || e)}</div>`; return; }
+  try { await cmpEngine(); } catch (e) { if (!audit) $('cmpout').innerHTML = `<div class="msg bad">Could not load the audit rules: ${esc(e.message || e)}</div>`; return; }   // with the full audit running, its card stays on screen
   if (CMP.running) { CMP.stop = true; if (CMP.ctl) CMP.ctl.abort(); for (let k = 0; k < 50 && CMP.running; k++) await new Promise(r => setTimeout(r, 100)); }
   const mode = MODE === 'rej' ? 'rej' : 'dup';
   CMP.res = { hs: hs.slice(0, n), mode, at: new Date(), pairs: cmpBuildPairs(hs.slice(0, n), mode) };
@@ -3912,12 +3912,13 @@ async function cmpLookup(h, signal) {
   }
   return out;
 }
-function cmpProg(t, pct) { $('cmpprog').classList.remove('hidden'); $('cmpprogt').textContent = t; $('cmpprogb').style.width = Math.round(pct) + '%'; }
+function cmpProg(t, pct) { return;   // 22-12: the background web check (coordinates for the audit, map) runs silently
+  $('cmpprog').classList.remove('hidden'); $('cmpprogt').textContent = t; $('cmpprogb').style.width = Math.round(pct) + '%'; }
 async function cmpWeb() {
   if (!CMP.res || CMP.running) return;
   const R = CMP.res;
   CMP.running = true; CMP.stop = false; const ctl = new AbortController(); CMP.ctl = ctl;
-  $('cmpstop').classList.remove('hidden'); $('cmpweb').disabled = true;
+  $('cmpweb').disabled = true;
   const hs = R.hs, out = hs.map(() => ({ state: 'waiting' })); CMP.web = out; cmpPaint();
   for (let i = 0; i < hs.length && !CMP.stop; i++) {
     out[i].state = 'checking'; const t0 = Date.now(); cmpPaint();
@@ -4018,17 +4019,16 @@ const cmpUrl = u => { const t = String(u || '').trim().split(/[;\s]+/)[0]; if (!
 const cmpHost = u => { try { return new URL(u).hostname.replace(/^www\./, '').toLowerCase(); } catch (e) { return ''; } };
 const lk = (u, t) => { const h = cmpUrl(u); return h ? `<a class="lkchip" href="${esc(h)}" target="_blank" rel="noopener" title="${esc(h)}">${esc(t)}</a>` : ''; };
 function cmpPaint() {   // the audit card first (with its loading state from the first second); the instant check only inside the collapsed "Extra info"
-  const R = CMP.res; $('cmpcopy').disabled = !R; $('cmptabs').classList.toggle('hidden', !R);
+  const R = CMP.res, audDone = !!(CMP_AUD.rows.length && CMP_AUD.R && CMP_AUD.rows.length >= CMP_AUD.R.pairs.length); $('cmpcopy').disabled = !audDone; $('cmptabs').classList.toggle('hidden', !(R && audDone));
+  if (!audDone) CMP.tab = 'result';   // only the full audit result is shown; the Map tab appears with it
   document.querySelectorAll('[data-cmptab]').forEach(b => b.setAttribute('aria-pressed', b.dataset.cmptab === CMP.tab ? 'true' : 'false'));
-  if (!R) { $('cmpout').innerHTML = CMP_AUD.st && CMP_AUD.R ? cmpAudHtml(CMP_AUD.R) + '<div class="qlook"><span class="sub">Extra info: instant quick look loading…</span></div>' : ''; $('cmpmapw').classList.add('hidden'); return; }   // audit card before the quick look is ready
+  if (!R) { $('cmpout').innerHTML = CMP_AUD.st && CMP_AUD.R ? cmpAudHtml(CMP_AUD.R) : ''; $('cmpmapw').classList.add('hidden'); return; }   // audit card before the quick look is ready
   $('cmpout').classList.toggle('hidden', CMP.tab !== 'result'); $('cmpmapw').classList.toggle('hidden', CMP.tab !== 'map');
   R.pairs.forEach(p => p.fin = cmpVerdict(p, R));
-  const extra = cmpExtraHtml(R);
-  $('cmpout').innerHTML = cmpAudHtml(R) + (CMP_AUD.st ? `<details class="qlook"${CMP.qlOpen ? ' open' : ''}><summary>Extra info <span class="sub">instant quick look (portal rules + OpenStreetMap / Wikidata) - not the audit</span></summary>${extra}</details>` : `<div class="qlook">${extra}</div>`) + '<div id="cmpfb"></div>';
-  const qd = document.querySelector('#cmpout details.qlook'); if (qd) qd.ontoggle = () => { CMP.qlOpen = qd.open; };
+  $('cmpout').innerHTML = cmpAudHtml(R) + (audDone ? '<div id="cmpfb"></div>' : '');   // 22-12: the instant quick look is no longer shown - only the full audit (Double web) result
   document.querySelectorAll('[data-cmpfix]').forEach(b => b.onclick = () => cmpFix(R.pairs.find(p => p.i + '-' + p.j === b.dataset.cmpfix)));
   document.querySelectorAll('[data-audcp]').forEach(b => b.onclick = async () => { try { await navigator.clipboard.writeText(b.dataset.audcp); toast('Reason copied.'); } catch (e) { prompt('Copy the reason:', b.dataset.audcp); } });
-  cmpPaintFb();
+  if (audDone) cmpPaintFb();
   if (CMP.tab === 'map') cmpMap();
 }
 function cmpExtraHtml(R) {   // only what the audit card does not already show
@@ -4136,23 +4136,13 @@ function cmpAudHtml(R) {
   const st = CMP_AUD.st; if (!st) return '';
   const done = CMP_AUD.rows.length && CMP_AUD.rows.length >= R.pairs.length, el = cmpAudClock(Date.now() - CMP_AUD.at);
   const head = `<div class="audh"><b>Audit result</b> <span class="sub">same research and rules as a file audit</span>`;
-  if (!done && CMP.qAt && R === CMP.res && R.pairs.length) {   // the instant check (auditor's rules + web check) has finished: show its result now, the clock stops
-    const s = st.status, qt = cmpAudClock(CMP.qAt - CMP_AUD.at);
-    const later = s === 'queued' || s === 'preparing' ? 'waiting for a Compare runner (usually picked up within a minute)' : s === 'processing' ? 'running now' : s === 'error' ? `<span class="mis">could not be sent: ${esc(CMP_AUD.err)}</span>` : s === 'failed' ? `<span class="mis">could not run: ${esc(st.notes || '')}</span>` : esc(s);
-    return `<div class="audcard"><div class="audh"><b>Result</b> <span class="sub">auditor's rules + web check · finished in ${qt}</span></div></div>` + R.pairs.map(p => {
-      const F = p.fin || cmpVerdict(p, R), [lbl, cls] = CMP_V[F.v], h0 = R.hs[p.i] || {};
-      const nm = akaNamesOf([], [R.hs[p.i].HotelName, R.hs[p.j].HotelName], [p.i, p.j].flatMap(k => { try { return cmpEff(k).aka.map(a => a.name); } catch (e) { return []; } }));
-      return `<div class="pcard audpair"><div class="ptitle">${R.pairs.length > 1 ? `${p.i + 1} vs ${p.j + 1} · ` : ''}<span class="verd ${cls}">${lbl}</span>${F.conf ? `<span class="conf conf-${String(F.conf).toLowerCase()}">Confidence: ${esc(F.conf)}</span>` : ''} <button type="button" class="sm ghost" data-cmpfix="${p.i}-${p.j}">✎ Correction</button></div>
-        <div class="why">${esc(F.why)}</div>${cmpDwCol(p)}${nm.length ? `<div class="pline"><b>Double web - other names</b> <span class="sub">(Booking.com, Expedia and Hotels.com searched separately for each other name)</span>${akaDwHtml(nm, [h0.CityName, h0.CountryName].filter(Boolean).join(' '))}</div>` : ''}</div>`; }).join('')
-      + `<div class="sub audlater">Full audit (Booking.com / Expedia / Hotels.com research by the audit runner): ${later}. It replaces this result here by itself when it finishes - no need to wait.</div>`;
-  }
   if (!done) {
-    const s = st.status, step = s === 'preparing' ? 'Preparing the pair (reading coordinates from the quick look)…' : s === 'queued' ? 'Waiting for the audit runner - Compare jobs go first…'
-      : s === 'processing' ? (st.notes && !/^Re-audit/.test(st.notes) ? esc(st.notes) + '…' : 'Researching Booking.com, Expedia and Hotels.com…') : s === 'error' ? `<span class="mis">Could not send the pair to the audit: ${esc(CMP_AUD.err)}</span>`
+    const s = st.status, step = s === 'preparing' ? 'Checking… sending the pair to the audit' : s === 'queued' ? 'Checking… waiting for a Compare runner'
+      : s === 'processing' ? 'Checking… full Double web check on Booking.com, Expedia and Hotels.com' : s === 'error' ? `<span class="mis">Could not send the pair to the audit: ${esc(CMP_AUD.err)}</span>`
       : s === 'failed' ? `<span class="mis">The audit could not run: ${esc(st.notes || '')}</span>` : s === 'cancelled' ? 'Stopped.' : esc(s);
-    const slow = s === 'queued' && Date.now() - CMP_AUD.at > 120000 ? `<div class="sub">The runner has not picked it up yet. It checks every 15 s while it runs; it restarts every hour at :12 IST, so between about :08 and :14 IST a Compare waits for the restart. Your quick look below is ready meanwhile.</div>` : '';
+    const slow = s === 'queued' && Date.now() - CMP_AUD.at > 120000 ? `<div class="sub">A Compare runner has not picked it up yet. Keep this page open - the result appears here by itself.</div>` : '';
     const live = !['error', 'failed', 'cancelled'].includes(s);
-    return `<div class="audcard">${head}</div><div class="audprog">${live ? '<span class="spin" aria-hidden="true"></span> ' : ''}${step}${live ? ` <span class="audrun">Running… <b id="audclk">${el}</b></span>` : ''}</div>${slow}<div class="sub">The instant quick look is in "Extra info" below while you wait.</div></div>`;
+    return `<div class="audcard">${head}</div><div class="audprog">${live ? '<span class="spin" aria-hidden="true"></span> ' : ''}${step}${live ? ` <span class="audrun">Running… <b id="audclk">${el}</b></span>` : ''}</div>${slow}<div class="sub">The result is shown here when the full audit has finished.</div></div>`;
   }
   const lk = (u, t) => `<a href="${esc(u)}" target="_blank" rel="noopener">${esc(t)}</a>`, who = m => { const i = cmpAudHotel(String(m || '').replace(/^M/i, ''), R); return i < 0 ? (m ? esc(String(m)) : '') : `hotel ${i + 1}`; };
   const ck = ((CMP_AUD.rows[0] || {}).data || {}).checkedAt, took = ck && CMP_AUD.at ? cmpAudClock(new Date(ck) - CMP_AUD.at) : el;   // when the result was saved
@@ -4213,7 +4203,7 @@ async function cmpMap() {
   if (have.length === 1) cmpLmap.setView([have[0].lat, have[0].lon], have[0].level === 'city' ? 11 : 16);
   else cmpLmap.fitBounds(have.map(x => [x.lat, x.lon]), { padding: [40, 40], maxZoom: 17 });
 }
-function cmpText() { return cmpAudText() + cmpText0(); }
+function cmpText() { return cmpAudText(); }   // 22-12: the full audit result only
 function cmpText0() {
   const R = CMP.res; if (!R) return '';
   const W = CMP.web, out = [`Compare hotels (manual check - not saved) - ${fmtDT(R.at)} IST - ${R.mode === 'rej' ? 'Rejected and Add New' : 'Duplicate and Mapping'} rules`];
