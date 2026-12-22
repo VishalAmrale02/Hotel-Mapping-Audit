@@ -425,7 +425,7 @@
   .bno { font-size: 12.5px; margin-top: 2px; } .bno b { font-size: 13px; }
   .dist { font-size: 12px; color: var(--muted); margin: 2px 0 8px; }
   .tagx { display: inline-block; margin: 6px 4px 0 0; padding: 2px 8px; border-radius: 6px; font-size: 11.5px; font-weight: 700; }
-  .tag-conf { background: #fde68a; color: #78350f; } .tag-flag { background: #fee4e2; color: #b42318; } .tag-learn { background: #dcfce7; color: #166534; } .tag-reuse { background: #e0f2fe; color: #075985; }
+  .tag-conf { background: #fde68a; color: #78350f; } .tag-flag { background: #fee4e2; color: #b42318; } .tag-learn { background: #dcfce7; color: #166534; } .tag-reuse { background: #e0f2fe; color: #075985; } .tag-exact { background: #ecfeff; color: #0e7490; border: 1px solid #a5f3fc; }
   .pnote { margin-top: 6px; font-size: 12px; padding: 6px 9px; border-radius: 8px; background: #fefce8; border: 1px solid #fde68a; color: #713f12; max-width: 260px; white-space: normal; }
   html[data-theme="dark"] .pnote { background: #2c2508; border-color: #6b5a12; color: #fde68a; }
   .pacts { display: flex; flex-direction: column; gap: 6px; align-items: flex-start; }
@@ -2035,7 +2035,7 @@ const badLink = (root, id) => [...root.querySelectorAll(`#${id} input`)].map(i =
 const readLinks = (root, id) => [...new Set([...root.querySelectorAll(`#${id} input`)].map(i => i.value.trim()).filter(Boolean))].slice(0, 30).map(url => ({ url, site: siteOfUrl(url) }));
 const rowsTxt = r => { r = (r || []).map(Number).sort((a, b) => a - b); return !r.length ? '' : r.length === 2 && r[1] === r[0] + 1 ? `Rows ${r[0]}-${r[1]}` : `Excel rows ${r.join(', ')}`; };   // Excel row numbers of the pair (header row not counted)
 const pairBad = p => !p.provisional && Array.isArray(p.excelRows) && p.excelRows.length > 0 && p.excelRows.length !== 2;
-const BUILD = '2026-12-22-cmp-2';
+const BUILD = '2026-12-22-same100-1';
 async function checkBuild() { try { const h = await fetch(location.pathname + '?v=' + Date.now(), { cache: 'no-store' }).then(r => r.text()); const m = h.match(/const BUILD = '([^']+)'/); if (m && m[1] !== BUILD && !document.getElementById('newver')) document.body.insertAdjacentHTML('afterbegin', `<div id="newver" style="position:fixed;top:8px;left:50%;transform:translateX(-50%);z-index:9999;background:#1d4ed8;color:#fff;padding:8px 14px;border-radius:10px;font-size:13px;box-shadow:0 6px 18px rgba(0,0,0,.2)">A newer version of the portal is available. <button type="button" onclick="location.reload()" style="margin-left:8px;background:#fff;color:#1d4ed8;border:0;border-radius:7px;padding:3px 10px;font-weight:700;cursor:pointer">Reload</button></div>`); } catch (e) {} }
 setTimeout(checkBuild, 15000); setInterval(checkBuild, 10 * 60 * 1000);
 const unitNum = u => String(parseInt(String(u || '').replace(/\D/g, ''), 10));
@@ -2317,6 +2317,28 @@ function similarWhy(p, q) {
   if ((q.props || []).some(y => y.street && pa.has(foldW(y.street)))) why.push('same address');
   return why;
 }
+// 22-12: EXACT MATCH (file audits): both records have identical name and address (HotelName, Line1, Line2, CityName, StateName,
+// ZipCode, CountryName); only leading, trailing and double spaces are ignored. New audits mark the pairs they decided this way
+// (autoExact); older audits are recognised from the saved supplier data (dataSig) - same test, the verdict is the one already saved.
+const exNorm = v => String(v ?? '').replace(/ {2,}/g, ' ').trim();
+function exactOf(p) {
+  if (p.autoExact) return true;
+  const s = String(p.dataSig || '').split('|'); if (s.length !== 23) return false;
+  const a = s.slice(0, 11).map(exNorm), b = s.slice(12, 23).map(exNorm);
+  if (!a[2] || !(a[3] || a[4])) return false;
+  for (let k = 2; k <= 8; k++) if (a[k] !== b[k]) return false;
+  return true;
+}
+const exactHow = p => p.autoExact ? 'auto - exact match' : p.exactException ? `full audit (${p.exactException})` : 'full audit (audited before the exact-match rule)';
+function exactXlsx(pairs) {   // one row per hotel record: 2 rows per pair, in Excel row order, like the audit file
+  const job = currentJob || {}, rows = [['Pair', 'Excel row', 'Record', 'Audit type', 'Verdict', 'Decided by', 'Master ID', 'Supplier', 'Hotel name', 'Address', 'City', 'Country', 'Mapper']];
+  pairs.forEach(p => (p.props || []).slice(0, 2).forEach((d, k) => rows.push([p.pairNo || '', d.row || (p.excelRows || [])[k] || '', k + 1, TYPE[job.file_type] || job.file_type || '', L(finalVerdict(p)), exactHow(p),
+    d.masterId || '', d.supplier || '', d.hotelName || '', d.address || '', d.city || '', d.country || '', d.mapper || ''])));
+  const ws = XLSX.utils.aoa_to_sheet(rows), wb = XLSX.utils.book_new(); ws['!cols'] = [6, 9, 7, 16, 14, 22, 12, 16, 34, 48, 16, 16, 22].map(w => ({ wch: w }));
+  XLSX.utils.book_append_sheet(wb, ws, '100% same');
+  XLSX.writeFile(wb, `${String(job.file_name || 'file').replace(/\.[^.]+$/, '')} - 100% SAME - ${ymd(new Date())}.xlsx`, { compression: true });
+  try { logAct('100% same rows downloaded', { details: { pairs: pairs.length } }); } catch (e) {}
+}
 // ---------- the results table: one bordered block per pair ----------
 let shown = [], focusU = null;
 function render() {
@@ -2331,15 +2353,17 @@ function render() {
   $('pairchk').innerHTML = reauditBanner(pairs) + (badP.length ? `<div class="msg bad" style="margin-bottom:10px"><b>Pair check: ${badP.length} of ${pairs.length} pair${badP.length > 1 ? 's' : ''} in this file ${badP.length > 1 ? 'are' : 'is'} not exactly 2 hotels.</b> They were built by the old grouping (same master ID / UniqueId merged into one pair): ${esc(badP.slice(0, 15).map(p => `${p.unitId} (rows ${(p.excelRows || []).slice(0, 8).join(', ')}${(p.excelRows || []).length > 8 ? ', …' : ''})`).join('; '))}${badP.length > 15 ? '; …' : ''}.<br>To rebuild every pair as exactly 2 hotels in Excel row order: upload the same file again and choose <b>Audit all pairs again</b>. This file and its saved decisions stay in the history.</div>` : '');
   const ncorr = pairs.filter(p => corrOf(p)).length, nsim = pairs.filter(p => (p.similar || []).length).length;
   const nconf = pairs.filter(conflictOf).length, nflag = pairs.filter(flagOf).length, nver = pairs.filter(verifOf).length;
-  const cards = [['All pairs', pairs.length, null, '#64748b'], [L(V[0]), counts[V[0]], V[0], '#d92d20'], [L(V[1]), counts[V[1]], V[1], '#12b76a'], [V[2], counts[V[2]], V[2], '#f79009'], ['Corrected by you', ncorr, 'corrected', '#2563eb'], ['Similar to past correction', nsim, 'similar', '#ea580c'], ['Conflict', nconf, 'conflict', '#ca8a04'], ['Flagged for senior review', nflag, 'flagged', '#b42318'], ['Manually verified (Done)', nver, 'verified', '#059669'], ['Different mappers in pair', pairs.filter(mapperDiff).length, 'mapper', '#b42318'], ['Not verified yet', pairs.length - nver, 'unverified', '#475467']];
+  const cards = [['All pairs', pairs.length, null, '#64748b'], [L(V[0]), counts[V[0]], V[0], '#d92d20'], [L(V[1]), counts[V[1]], V[1], '#12b76a'], [V[2], counts[V[2]], V[2], '#f79009'], ['Corrected by you', ncorr, 'corrected', '#2563eb'], ['Similar to past correction', nsim, 'similar', '#ea580c'], ['Conflict', nconf, 'conflict', '#ca8a04'], ['Flagged for senior review', nflag, 'flagged', '#b42318'], ['Manually verified (Done)', nver, 'verified', '#059669'], ['Different mappers in pair', pairs.filter(mapperDiff).length, 'mapper', '#b42318'], ['100% same', pairs.filter(exactOf).length, 'exact', '#0e7490'], ['Not verified yet', pairs.length - nver, 'unverified', '#475467']];
   $('stats').innerHTML = cards.map(([k, v, f, c]) => `<button class="stat ${filter === f ? 'active' : ''}" style="--c:${c}" data-f="${f ?? ''}"><div class="v">${v}</div><div class="l">${k}</div></button>`).join('');
   document.querySelectorAll('.stat').forEach(el => el.onclick = () => { filter = el.dataset.f || null; saveResume(); render(); });
   const q = $('search').value.trim().toLowerCase();
-  const ok = p => !filter || (filter === 'corrected' ? !!corrOf(p) : filter === 'similar' ? (p.similar || []).length : filter === 'conflict' ? !!conflictOf(p) : filter === 'flagged' ? !!flagOf(p) : filter === 'verified' ? !!verifOf(p) : filter === 'unverified' ? !verifOf(p) : filter === 'mapper' ? mapperDiff(p) : finalVerdict(p) === filter);
+  const ok = p => !filter || (filter === 'corrected' ? !!corrOf(p) : filter === 'similar' ? (p.similar || []).length : filter === 'conflict' ? !!conflictOf(p) : filter === 'flagged' ? !!flagOf(p) : filter === 'verified' ? !!verifOf(p) : filter === 'unverified' ? !verifOf(p) : filter === 'mapper' ? mapperDiff(p) : filter === 'exact' ? exactOf(p) : finalVerdict(p) === filter);
   const rv = $('rrev').value;
   paintErrType(pairs);
   const rows = pairs.filter(p => ok(p) && errMatch(p) && !VIEW.hideV.includes(finalVerdict(p)) && (!rv || (p.reviewers || []).includes(rv)) && (!q || JSON.stringify(p).toLowerCase().includes(q)));
   shown = rows;
+  if (filter === 'exact') $('pairchk').insertAdjacentHTML('beforeend', `<div class="msg" style="margin-bottom:10px;display:flex;gap:10px;align-items:center;flex-wrap:wrap"><span><b>100% same:</b> name and address identical in both hotels of the pair (only leading, trailing and double spaces ignored). ${rows.length} pair${rows.length === 1 ? '' : 's'} shown.</span><button type="button" class="sm" id="exactDl"${rows.length ? '' : ' disabled'}>Download these ${rows.length} pairs (Excel, 2 rows per pair)</button></div>`);
+  if ($('exactDl')) $('exactDl').onclick = () => exactXlsx(rows);
   const hid = pairs.filter(p => VIEW.hideV.includes(finalVerdict(p))).length;
   const tbl = $('rtable'); tbl.querySelectorAll('tbody').forEach(t => t.remove());
   tbl.insertAdjacentHTML('beforeend', rows.length ? rows.map((p, i) => pairBlock(p, i)).join('') : `<tbody id="rbody"><tr><td colspan="8" class="empty">No pairs match.${hid ? ` ${hid} pair(s) are hidden by the Show checkboxes.` : ''}</td></tr></tbody>`);
@@ -2382,7 +2406,8 @@ function pairBlock(p, i) {
     pairBad(p) ? `<span class="tagx tag-flag" title="Excel rows ${esc((p.excelRows || []).join(', '))}">Pair check: ${(p.excelRows || []).length} hotel rows, not 2</span>` : '',
     p.pairGroup3 ? `<span class="tagx tag-g3" title="Same reviewer, date and time on 6 rows: the 3 pairs were separated by hotel (Excel rows ${esc((p.excelRows || []).join(' + '))})">Auto-detected 3-pair group</span>` : '',
     p.pairingCheck ? `<span class="tagx tag-flag" title="Same reviewer, date and time on 6 rows, but the hotels did not split into 3 clear pairs, so the normal 2-row pairing was kept (Excel rows ${esc((p.excelRows || []).join(' + '))})">Pairing needs manual check</span>` : '',
-    p.reusedFrom ? '<span class="tagx tag-reuse">Unchanged - earlier result kept</span>' : ''].join('');
+    p.reusedFrom ? '<span class="tagx tag-reuse">Unchanged - earlier result kept</span>' : '',
+    exactOf(p) ? `<span class="tagx tag-exact" title="Name and address identical in both records">${p.autoExact ? '100% same - auto' : '100% same'}</span>` : ''].join('');
   const vf = verifOf(p);
   return `<tbody class="pg${focusU === p.unitId ? ' focus' : ''}${vf ? ' verified' : ''}" data-u="${esc(p.unitId)}"><tr class="pglabel"><td colspan="8">Pair ${p.pairNo || i + 1}<span class="sub">${esc(p.unitId)} · ${esc(L(v))}</span></td></tr><tr class="prow${selRows.has(p.unitId) ? ' sel' : ''}">
     <td class="c-chk"><input type="checkbox" class="rowchk" data-rsel="${esc(p.unitId)}" ${selRows.has(p.unitId) ? 'checked' : ''} ${p.provisional ? 'disabled' : ''} aria-label="Select ${esc(p.unitId)}"></td>
