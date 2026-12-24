@@ -1442,7 +1442,7 @@ $('upload').onclick = async () => {
 };
 
 // ---------- jobs list ----------
-let jobsData = [], timer = null; const selected = new Set();
+let jobsData = [], timer = null, lastJobsAt = 0; const selected = new Set();
 // Upload history on the Upload page: this tab's uploaded files, newest first, 5 per page.
 // "Removed files" switches the same list to the removed ones; Restore works for 24 hours. This is the only place removed files are listed.
 let HISTP = 0, HISTREM = false;
@@ -1618,10 +1618,14 @@ async function loadJobs() {
   data = (data || []).filter(j => j.env !== 'compare');   // pairs sent from the Compare page are not files
   jobsData = data; notifyDone(data);
   renderJobs(); try { histPaint(); } catch (e) {} try { calPaint(); if (!SPLIST && document.body.dataset.page === 'upload' && TOKEN()) calLoad(); } catch (e) {} loadManualReviewers().then(ch => { if (ch) renderJobs(); }).catch(() => {});
-  if (wasBusy) refreshResults();
+  autoRefreshResults(wasBusy);
   const busy = data.some(j => !j.removed_at && ['uploaded', 'queued', 'processing'].includes(j.status));
-  timer = setTimeout(loadJobs, busy ? 10000 : 60000);
+  // Less data: the full list is read every 30 s while files run (the 5 s progress poll below covers the running ones), every 60 s otherwise;
+  // a background tab reads it every 5 min (every 60 s if it must send the 'Audit complete' notification) and catches up when it is shown again.
+  lastJobsAt = Date.now();
+  timer = setTimeout(loadJobs, document.hidden ? (busy && notifyOn() ? 60000 : 300000) : busy ? 30000 : 60000);
 }
+document.addEventListener('visibilitychange', () => { if (document.hidden || !lastJobsAt) return; if (Date.now() - lastJobsAt > 10000) loadJobs(); else autoRefreshResults(false); });
 // live progress: every 5 s, while a file is being audited, only the running / waiting files are read again (small request) and the list is redrawn
 let progBusy = false;
 setInterval(async () => {
@@ -1633,7 +1637,7 @@ setInterval(async () => {
     if (!error && data) {
       let ch = false;
       data.forEach(r => { const j = jobsData.find(x => x.id === r.id); if (j && (j.progress_done !== r.progress_done || j.status !== r.status || j.pairs_total !== r.pairs_total)) { Object.assign(j, r); ch = true; } });
-      if (ch) renderJobs();
+      if (ch) { renderJobs(); autoRefreshResults(false); }
     }
   } catch (e) {}
   progBusy = false;
@@ -1829,14 +1833,28 @@ async function loadPairs(job) {
       links: (p.proofLinks || []).filter(l => !otaOf(l.url) && !/google\./.test(l.url) && isPropertyPage(l.url)), doubleWeb: null,
       props: (p.properties || []).map(x => ({ ...x, city: '' })) }));
   }
-  let all = [], from = 0;
-  for (;;) {
-    const { data, error } = await sb.from(T('audit_pairs')).select('unit_id,verdict,provisional,data').eq('job_id', job.id).order('pair_no').range(from, from + 999);
-    if (error) throw error;
-    all = all.concat(data.map(r => ({ ...r.data, verdict: r.verdict, provisional: r.provisional })));
-    if (data.length < 1000) break; from += 1000;
-  }
-  return all;
+  // Less data: a small list (unit, verdict, updated_at) is read first, and the full data only for the pairs that are new or changed since the last load of this file.
+  const PSEL = 'unit_id,verdict,provisional,data,updated_at', full = () => fetchAll(() => sb.from(T('audit_pairs')).select(PSEL).eq('job_id', job.id).order('pair_no'));
+  const out = r => ({ ...pairClone(r.data), verdict: r.verdict, provisional: r.provisional });
+  const light = await fetchAll(() => sb.from(T('audit_pairs')).select('unit_id,verdict,provisional,updated_at').eq('job_id', job.id).order('pair_no'));
+  if (new Set(light.map(r => r.unit_id)).size !== light.length) { PAIRC = { job: null, rows: new Map() }; return (await full()).map(out); }
+  const have = PAIRC.job === job.id ? PAIRC.rows : new Map(), rows = new Map(), need = [];
+  light.forEach(r => { const h = have.get(r.unit_id); if (h && h.updated_at === r.updated_at) rows.set(r.unit_id, h); else need.push(r.unit_id); });
+  if (need.length > 200 || need.length > light.length / 2) (await full()).forEach(r => rows.set(r.unit_id, r));
+  else for (let i = 0; i < need.length; i += 50) { const { data, error } = await sb.from(T('audit_pairs')).select(PSEL).eq('job_id', job.id).in('unit_id', need.slice(i, i + 50)); if (error) throw error; data.forEach(r => rows.set(r.unit_id, r)); }
+  PAIRC = { job: job.id, rows };
+  return light.map(r => rows.get(r.unit_id)).filter(Boolean).map(out);
+}
+let PAIRC = { job: null, rows: new Map() };   // pairs of the open file as downloaded: unit id -> row
+const pairClone = x => typeof structuredClone === 'function' ? structuredClone(x) : JSON.parse(JSON.stringify(x));
+// The open file is reloaded by the timers only when its status / progress changed (or once a minute while it runs), and never in a background tab.
+let RES_SIG = '', RES_AT = 0;
+const resSig = j => j ? [j.id, j.status, j.progress_done, j.pairs_total, j.attempt].join('|') : '';
+function autoRefreshResults(busy) {
+  if (!currentJob || document.hidden) return;
+  const j = jobsData.find(x => x.id === currentJob.id) || currentJob;
+  if (resSig(j) === RES_SIG && !(busy && Date.now() - RES_AT > 60000)) return;
+  refreshResults();
 }
 async function loadCorrections(job) {
   const { data } = await sb.from(T('corrections')).select('*').eq('job_id', job.id).is('removed_at', null).order('created_at');
@@ -1854,8 +1872,9 @@ async function viewJob(job) {
 }
 async function refreshResults() {
   const job = jobsData.find(j => j.id === currentJob.id) || currentJob; currentJob = job;
+  RES_SIG = resSig(job); RES_AT = Date.now();
   try { current = await loadPairs(job); corrections = await loadCorrections(job); decisions = await loadDecisions(job); await loadExtras(job); }
-  catch (e) { $('rsub').textContent = 'Could not load results: ' + (e.message || e); return; }
+  catch (e) { RES_AT = 0; $('rsub').textContent = 'Could not load results: ' + (e.message || e); return; }
   const s = job.summary || {};
   const inproc = job.status !== 'done';
   paintRsub();
@@ -2035,7 +2054,7 @@ const badLink = (root, id) => [...root.querySelectorAll(`#${id} input`)].map(i =
 const readLinks = (root, id) => [...new Set([...root.querySelectorAll(`#${id} input`)].map(i => i.value.trim()).filter(Boolean))].slice(0, 30).map(url => ({ url, site: siteOfUrl(url) }));
 const rowsTxt = r => { r = (r || []).map(Number).sort((a, b) => a - b); return !r.length ? '' : r.length === 2 && r[1] === r[0] + 1 ? `Rows ${r[0]}-${r[1]}` : `Excel rows ${r.join(', ')}`; };   // Excel row numbers of the pair (header row not counted)
 const pairBad = p => !p.provisional && Array.isArray(p.excelRows) && p.excelRows.length > 0 && p.excelRows.length !== 2;
-const BUILD = '2026-12-22-same100-3';
+const BUILD = '2026-12-24-lessdata-1';
 async function checkBuild() { try { const h = await fetch(location.pathname + '?v=' + Date.now(), { cache: 'no-store' }).then(r => r.text()); const m = h.match(/const BUILD = '([^']+)'/); if (m && m[1] !== BUILD && !document.getElementById('newver')) document.body.insertAdjacentHTML('afterbegin', `<div id="newver" style="position:fixed;top:8px;left:50%;transform:translateX(-50%);z-index:9999;background:#1d4ed8;color:#fff;padding:8px 14px;border-radius:10px;font-size:13px;box-shadow:0 6px 18px rgba(0,0,0,.2)">A newer version of the portal is available. <button type="button" onclick="location.reload()" style="margin-left:8px;background:#fff;color:#1d4ed8;border:0;border-radius:7px;padding:3px 10px;font-weight:700;cursor:pointer">Reload</button></div>`); } catch (e) {} }
 setTimeout(checkBuild, 15000); setInterval(checkBuild, 10 * 60 * 1000);
 const unitNum = u => String(parseInt(String(u || '').replace(/\D/g, ''), 10));
@@ -4151,11 +4170,12 @@ async function cmpAudStart(R) {
   } catch (e) { if (CMP_AUD.gen === gen) { CMP_AUD.st = { status: 'error' }; CMP_AUD.err = String(e.message || e); cmpPaint(); } }
 }
 async function cmpAudPoll(gen) {
-  const j = CMP_AUD.job; if (!j || CMP_AUD.gen !== gen) return;
+  const j = CMP_AUD.job; if (!j || CMP_AUD.gen !== gen || document.hidden) return;
   try {
     const { data } = await sb.from(T('audit_jobs')).select('status,notes,started_at,heartbeat_at,processed_at,progress_done,pairs_total').eq('id', j.id).single();
     if (!data || CMP_AUD.gen !== gen) return; CMP_AUD.st = data;
-    if (data.progress_done || data.status === 'done') { const r = await sb.from(T('audit_pairs')).select('unit_id,verdict,provisional,data').eq('job_id', j.id).order('pair_no'); if (!r.error) CMP_AUD.rows = (r.data || []).filter(x => !x.provisional); }
+    const sig = [gen, j.id, data.status, data.progress_done].join('|');   // less data: the rows are read again only when the progress moved
+    if ((data.progress_done || data.status === 'done') && CMP_AUD.sig !== sig) { const r = await sb.from(T('audit_pairs')).select('unit_id,verdict,provisional,data').eq('job_id', j.id).order('pair_no'); if (!r.error) { CMP_AUD.rows = (r.data || []).filter(x => !x.provisional); CMP_AUD.sig = sig; } }
     if (['done', 'failed', 'cancelled'].includes(data.status)) { clearInterval(CMP_AUD.poll); CMP_AUD.poll = null; }
   } catch (e) {}
   if (CMP_AUD.gen !== gen) return;
