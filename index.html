@@ -446,6 +446,13 @@
   @media (max-width: 720px) { .setw { grid-template-columns: minmax(0, 1fr); min-height: 0; } .setnav { flex-direction: row; overflow-x: auto; border-right: 0; border-bottom: 1px solid var(--line); padding: 0 0 8px; } .setnav button { white-space: nowrap; } .setnav button small { display: none; } }
   .esconn { border: 1px solid var(--line); border-radius: 10px; padding: 10px 12px; display: grid; gap: 8px; } .esconn .acts { display: flex; gap: 8px; }
   .esrow { display: flex; gap: 8px; align-items: center; margin-bottom: 6px; } .esrow [data-ey] { width: 72px; height: 34px; } .esrow [data-ep], .esrow [data-eu] { flex: 1; min-width: 0; height: 34px; } .esconn code { font-size: 12px; word-break: break-all; }
+  .satog { display: grid; grid-template-columns: 1fr 1fr; gap: 4px; padding: 4px; border: 1px solid var(--line, #eaecf0); border-radius: 10px; }
+  .satog label { cursor: pointer; }
+  .satog input { position: absolute; opacity: 0; width: 1px; height: 1px; }
+  .satog span { display: flex; flex-direction: column; gap: 2px; padding: 10px 12px; border-radius: 7px; }
+  .satog small { font-size: 12px; opacity: .8; }
+  .satog input:checked + span { background: #2563eb; color: #fff; }
+  .satog input:focus-visible + span { outline: 2px solid #2563eb; outline-offset: 2px; }
   .estabs { display: grid; grid-template-columns: 150px 1fr 120px; gap: 6px 8px; align-items: center; } .estabs input { height: 34px; } .estabs .ex { font-size: 12px; color: var(--muted, #667085); }
   .errsh { display: block; margin-top: 6px; }
   .errsh.done { background: var(--ok) !important; border-color: var(--ok) !important; color: #fff !important; }
@@ -2054,7 +2061,7 @@ const badLink = (root, id) => [...root.querySelectorAll(`#${id} input`)].map(i =
 const readLinks = (root, id) => [...new Set([...root.querySelectorAll(`#${id} input`)].map(i => i.value.trim()).filter(Boolean))].slice(0, 30).map(url => ({ url, site: siteOfUrl(url) }));
 const rowsTxt = r => { r = (r || []).map(Number).sort((a, b) => a - b); return !r.length ? '' : r.length === 2 && r[1] === r[0] + 1 ? `Rows ${r[0]}-${r[1]}` : `Excel rows ${r.join(', ')}`; };   // Excel row numbers of the pair (header row not counted)
 const pairBad = p => !p.provisional && Array.isArray(p.excelRows) && p.excelRows.length > 0 && p.excelRows.length !== 2;
-const BUILD = '2026-12-24-lessdata-1';
+const BUILD = '2026-12-26-search-account-1';
 async function checkBuild() { try { const h = await fetch(location.pathname + '?v=' + Date.now(), { cache: 'no-store' }).then(r => r.text()); const m = h.match(/const BUILD = '([^']+)'/); if (m && m[1] !== BUILD && !document.getElementById('newver')) document.body.insertAdjacentHTML('afterbegin', `<div id="newver" style="position:fixed;top:8px;left:50%;transform:translateX(-50%);z-index:9999;background:#1d4ed8;color:#fff;padding:8px 14px;border-radius:10px;font-size:13px;box-shadow:0 6px 18px rgba(0,0,0,.2)">A newer version of the portal is available. <button type="button" onclick="location.reload()" style="margin-left:8px;background:#fff;color:#1d4ed8;border:0;border-radius:7px;padding:3px 10px;font-weight:700;cursor:pointer">Reload</button></div>`); } catch (e) {} }
 setTimeout(checkBuild, 15000); setInterval(checkBuild, 10 * 60 * 1000);
 const unitNum = u => String(parseInt(String(u || '').replace(/\D/g, ''), 10));
@@ -2853,15 +2860,28 @@ function showHelp() {
   document.querySelector('.modal').classList.add('wide');
 }
 $('helpbtn').onclick = showHelp;
+// ---------- search account: whose Claude account runs the hotel searches ----------
+// Only the choice is stored here (portal_settings 'search_account'). The scheduled audits of each account read it before they take a file and
+// stop when it names the other account, so one pair is never audited twice. Each account writes 'search_account_seen_<key>' when it checks in.
+const SEARCH_ACCOUNTS = [['pratiksha', 'Pratiksha'], ['mayur', 'Mayur']];
+const saName = k => (SEARCH_ACCOUNTS.find(x => x[0] === k) || ['', k])[1];
+const saNow = () => SEARCH_ACCOUNTS.some(x => x[0] === SETTINGS.search_account) ? SETTINGS.search_account : 'pratiksha';   // nothing saved yet = Pratiksha's account, as before
+const saSeen = k => { const d = new Date(SETTINGS['search_account_seen_' + k] || NaN); return isNaN(d) ? null : d; };
+const saSeenText = k => { const d = saSeen(k); return d ? `last checked in ${fmtDT(d)} IST` : 'has not checked in yet'; };
 // ---------- admin settings ----------
 const isAdmin = () => !!(ME && ME.admin);
 $('setbtn').onclick = async () => {
-  const pr = await loadPresets(true), on = pr.filter(x => x.active !== false).length;
-  const SECS = [['gen', 'General', `Archive after ${esc(SETTINGS.archive_days ?? 30)} days`], ['pr', 'Preset reasons', `${on} shown of ${pr.length}`], ['es', 'Error sheets', esSheets().length ? esSheets().map(x => x.year).join(', ') : 'Not set up'], ['notif', 'Notifications', 'Teams / Slack']];
+  await loadSettings();   // another admin may have changed them since this page was opened
+  const pr = await loadPresets(true), on = pr.filter(x => x.active !== false).length, sa0 = saNow();
+  const SECS = [['gen', 'General', `Archive after ${esc(SETTINGS.archive_days ?? 30)} days`], ['sa', 'Search account', `${saName(sa0)}'s account`], ['pr', 'Preset reasons', `${on} shown of ${pr.length}`], ['es', 'Error sheets', esSheets().length ? esSheets().map(x => x.year).join(', ') : 'Not set up'], ['notif', 'Notifications', 'Teams / Slack']];
   const esRow = (y, pa, u) => `<div class="esrow"><input type="text" inputmode="numeric" data-ey value="${esc(y)}" placeholder="Year" aria-label="Year"><input type="text" data-ep value="${esc(pa)}" placeholder="Path in your OneDrive, e.g. /Error sheets/Errors ${esc(y || 2026)}.xlsx" aria-label="Path of the file in OneDrive"><input type="text" data-eu value="${esc(u)}" placeholder="Link to open it (optional)" aria-label="OneDrive link to open the file"><button type="button" class="sm ghost" data-ex>Remove</button></div>`;
   const ask = modal({ title: 'Settings (admin)', body: `<div class="setw"><nav class="setnav" aria-label="Settings sections">${SECS.map(([k, l, d], i) => `<button type="button" data-sp="${k}" aria-current="${i ? 'false' : 'true'}"><b>${l}</b><small>${d}</small></button>`).join('')}</nav>
     <div class="setp">
       <section data-spp="gen"><h3>General</h3><label class="f">Move files to the Archive after (days) <input type="text" inputmode="numeric" id="sday" value="${esc(SETTINGS.archive_days ?? 30)}"></label><div class="sub">Archived files still count in Reports.</div></section>
+      <section data-spp="sa" hidden><h3>Search account</h3><div class="sub">The Claude account that searches the hotels and audits the files.</div>
+        <div class="satog" role="radiogroup" aria-label="Search account">${SEARCH_ACCOUNTS.map(([k, l]) => `<label><input type="radio" name="sacc" value="${k}" ${k === sa0 ? 'checked' : ''}><span><b>${l}</b><small>${saSeenText(k)}</small></span></label>`).join('')}</div>
+        <div class="msg warn hidden" id="sawarn"></div>
+        <div class="sub">A file that is already being audited finishes on the account that started it. Waiting and new files go to the chosen account.</div></section>
       <section data-spp="pr" hidden><h3>Preset reasons</h3><div class="sub">The reasons offered when a decision is marked wrong or changed. Untick to hide; order = number.</div>
         <div class="simlist">${pr.map((x, i) => `<label style="align-items:center"><input type="checkbox" data-pa="${i}" ${x.active !== false ? 'checked' : ''}><input type="text" data-pl="${i}" value="${esc(x.label)}" style="flex:1;height:32px"><input type="text" data-ps="${i}" value="${esc(x.sort ?? i + 1)}" style="width:56px;height:32px"></label>`).join('')}</div>
         <label class="f">Add a preset reason <input type="text" id="snew" placeholder="e.g. Different floor / tower"></label></section>
@@ -2876,11 +2896,12 @@ $('setbtn').onclick = async () => {
       <section data-spp="notif" hidden><h3>Notifications</h3><div class="sub">Weekly summary to Teams / Slack: <b>Not connected</b> (coming later).</div></section>
     </div></div><div class="msg bad merr"></div>`,
     buttons: [{ label: 'Cancel', cls: 'ghost', value: null }, { label: 'Save', validate: m => { const ok = /^\d{1,4}$/.test(m.querySelector('#sday').value.trim()) && +m.querySelector('#sday').value > 0; if (!ok) { setSec('gen'); return 'Days must be a whole number above 0.'; } const e = esCheck(m) || esTabCheck(m); if (e) setSec('es'); return e; },
-      value: m => ({ days: +m.querySelector('#sday').value.trim(), rows: pr.map((x, i) => ({ id: x.id, label: m.querySelector(`[data-pl="${i}"]`).value.trim() || x.label, active: m.querySelector(`[data-pa="${i}"]`).checked, sort: +m.querySelector(`[data-ps="${i}"]`).value || 0 })), add: m.querySelector('#snew').value.trim(), sheets: esRead(m), tabs: esTabRead(m) }) }] });
+      value: m => ({ days: +m.querySelector('#sday').value.trim(), rows: pr.map((x, i) => ({ id: x.id, label: m.querySelector(`[data-pl="${i}"]`).value.trim() || x.label, active: m.querySelector(`[data-pa="${i}"]`).checked, sort: +m.querySelector(`[data-ps="${i}"]`).value || 0 })), add: m.querySelector('#snew').value.trim(), sheets: esRead(m), tabs: esTabRead(m), acc: m.querySelector('[name="sacc"]:checked').value }) }] });
   const box = document.querySelector('.modal'); box.classList.add('wide', 'setm');
   const setSec = k => { box.querySelectorAll('[data-sp]').forEach(b => b.setAttribute('aria-current', b.dataset.sp === k ? 'true' : 'false')); box.querySelectorAll('[data-spp]').forEach(x => x.hidden = x.dataset.spp !== k); };
   box.querySelectorAll('[data-sp]').forEach(b => b.onclick = () => setSec(b.dataset.sp));
   const esWire = () => box.querySelectorAll('[data-ex]').forEach(b => b.onclick = () => b.closest('.esrow').remove());
+  box.querySelectorAll('[name="sacc"]').forEach(i => i.onchange = () => { const w = box.querySelector('#sawarn'), bad = i.value !== sa0 && !saSeen(i.value); w.textContent = bad ? `${saName(i.value)}'s account has not checked in yet. If its scheduled audits are not set up, files will wait and not be audited.` : ''; w.classList.toggle('hidden', !bad); });
   paintEsConn(box.querySelector('#esconn'));
   const esEx = () => box.querySelectorAll('[data-et]').forEach(i => { const x = box.querySelector(`[data-etx="${i.dataset.et}"]`), d = ymd(new Date()); x.textContent = i.value.trim() ? '→ ' + esFill(i.value, d) : ''; });
   box.querySelectorAll('[data-et]').forEach(i => i.oninput = esEx); esEx();
@@ -2892,6 +2913,10 @@ $('setbtn').onclick = async () => {
   for (const x of r.rows) { const o = pr.find(y => y.id === x.id); if (o.label !== x.label || (o.active !== false) !== x.active || (o.sort ?? 0) !== x.sort) await sb.from(T('reason_presets')).update({ label: x.label, active: x.active, sort: x.sort, updated_by: who, updated_at: new Date().toISOString() }).eq('id', x.id); }
   if (JSON.stringify(r.tabs) !== JSON.stringify(esTabs())) { const e3 = (await sb.from(T('portal_settings')).upsert({ key: 'error_tabs', value: JSON.stringify(r.tabs), updated_by: who, updated_at: new Date().toISOString() })).error; if (e3) alert('Could not save the tab names: ' + e3.message); }
   if (JSON.stringify(r.sheets) !== JSON.stringify(esSheets())) { const e2 = (await sb.from(T('portal_settings')).upsert({ key: 'error_sheets', value: JSON.stringify(r.sheets), updated_by: who, updated_at: new Date().toISOString() })).error; if (e2) alert('Could not save the error sheets: ' + e2.message); }
+  if (r.acc !== sa0) {
+    const e4 = (await sb.from(T('portal_settings')).upsert({ key: 'search_account', value: r.acc, updated_by: who, updated_at: new Date().toISOString() })).error;
+    if (e4) alert('Could not change the search account: ' + e4.message); else await logAct('Search account changed', { details: { from: saName(sa0), to: saName(r.acc) } });
+  }
   if (r.add) await sb.from(T('reason_presets')).insert({ label: r.add, sort: Math.max(0, ...r.rows.map(x => x.sort)) + 1, created_by: who });
   if (a.error) alert('Could not save: ' + a.error.message); else { await logAct('Settings changed', { details: { archive_days: r.days, preset_added: r.add || null } }); toast('Settings saved.'); }
   await loadSettings(); await loadPresets(true); renderJobs();
