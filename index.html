@@ -583,7 +583,7 @@ body.mode-rej .uico:hover { border-color: #dc2626; color: #b91c1c; background: #
   #cmp .audpair .kp th { white-space: nowrap; } #cmp .audpair a { overflow-wrap: anywhere; }
   #cmp .audpair a, #cmp .audcard a { color: #1d4ed8; } html[data-theme="dark"] #cmp .audpair a { color: #84adff; } #cmp .audpair .pline { display: block; line-height: 1.6; }
   #cmp .dwred { color: #d92d20; font-weight: 700; } html[data-theme="dark"] #cmp .dwred { color: #f97066; } #cmp .audpair .kp th .dwred { color: #d92d20; }
-  .lkst { font-size: 10px; } .hproof { margin-top: 6px; } .hpr { margin-top: 3px; overflow-wrap: anywhere; } .lkclosed { border-left: 4px solid #d92d20; padding: 4px 8px; margin-top: 6px; background: var(--err-bg, #fef3f2); border-radius: 6px; } .akshow { margin-top: 3px; overflow-wrap: anywhere; }
+  .lkst { font-size: 10px; } .lkpair { display: inline-flex; flex-wrap: wrap; align-items: center; gap: 3px; max-width: 100%; } .lkpair.one { flex-wrap: nowrap; } .lkpair.one .lkchip { padding: 0 5px; } .lkpair.one .lkst { padding: 2px 4px; } .lsrow { display: flex; align-items: center; gap: 4px; margin: 1px 0 3px 8px; } .lsrow a { flex: none; } .hproof { margin-top: 6px; } .hpr { margin-top: 3px; overflow-wrap: anywhere; } .lkclosed { border-left: 4px solid #d92d20; padding: 4px 8px; margin-top: 6px; background: var(--err-bg, #fef3f2); border-radius: 6px; } .akshow { margin-top: 3px; overflow-wrap: anywhere; }
   #cmp .dwtop { border-left: 4px solid #d92d20; padding: 4px 8px; margin: 6px 0; background: var(--err-bg, #fef3f2); border-radius: 6px; } #cmp .dwtop:has(.okm) { border-left-color: #12b76a; background: transparent; }
   #cmp .fbsec { margin: 16px 0 4px; } #cmp .fbsec > summary { cursor: pointer; font-size: 15px; } #cmp .fblist li.fbnew { background: #ecfdf3; border-radius: 6px; padding: 2px 4px; }
   #cmp .newtag { background: #12b76a; color: #fff; border-radius: 6px; padding: 0 6px; font-size: 11px; font-weight: 700; } html[data-theme="dark"] #cmp .fblist li.fbnew { background: #053321; }
@@ -2244,7 +2244,7 @@ const badLink = (root, id) => [...root.querySelectorAll(`#${id} input`)].map(i =
 const readLinks = (root, id) => [...new Set([...root.querySelectorAll(`#${id} input`)].map(i => i.value.trim()).filter(Boolean))].slice(0, 30).map(url => ({ url, site: siteOfUrl(url) }));
 const rowsTxt = r => { r = (r || []).map(Number).sort((a, b) => a - b); return !r.length ? '' : r.length === 2 && r[1] === r[0] + 1 ? `Rows ${r[0]}-${r[1]}` : `Excel rows ${r.join(', ')}`; };   // Excel row numbers of the pair (header row not counted)
 const pairBad = p => !p.provisional && Array.isArray(p.excelRows) && p.excelRows.length > 0 && p.excelRows.length !== 2;
-const BUILD = '2026-12-28-other-names-3';
+const BUILD = '2026-12-28-listing-status';
 async function checkBuild() { try { const h = await fetch(location.pathname + '?v=' + Date.now(), { cache: 'no-store' }).then(r => r.text()); const m = h.match(/const BUILD = '([^']+)'/); if (m && m[1] !== BUILD && !document.getElementById('newver')) document.body.insertAdjacentHTML('afterbegin', `<div id="newver" style="position:fixed;top:8px;left:50%;transform:translateX(-50%);z-index:9999;background:#1d4ed8;color:#fff;padding:8px 14px;border-radius:10px;font-size:13px;box-shadow:0 6px 18px rgba(0,0,0,.2)">A newer version of the portal is available. <button type="button" onclick="location.reload()" style="margin-left:8px;background:#fff;color:#1d4ed8;border:0;border-radius:7px;padding:3px 10px;font-weight:700;cursor:pointer">Reload</button></div>`); } catch (e) {} }
 setTimeout(checkBuild, 15000); setInterval(checkBuild, 10 * 60 * 1000);
 const unitNum = u => String(parseInt(String(u || '').replace(/\D/g, ''), 10));
@@ -2383,10 +2383,13 @@ const proofHtml = p => { if (!Array.isArray(p.hotelProof)) return '';
   const hs = [...new Map((p.props || []).map(x => [String(x.masterId), x])).keys()], of = m => p.hotelProof.filter(l => /both/i.test(l.forMaster) || (String(l.forMaster).match(/\d+/g) || []).includes(m));
   return `<div class="hproof"><b>Live page of each hotel</b>${(hs.length ? hs : ['']).map((m, i) => { const l = m ? of(m) : p.hotelProof; return `<div class="hpr"><b>Hotel ${i + 1}:</b> ${l.length ? l.map(x => `<div><a href="${esc(x.url)}" target="_blank" rel="noopener">${esc(x.site || siteOfUrl(x.url))} ↗</a> <code>${esc(x.name)}</code><div class="sub">${esc(x.address)}</div></div>`).join('') : '<span class="mis">no live page with name and address</span>'}</div>`; }).join('')}</div>`; };
 const akaNote = p => (p.aka || []).length || (p.links || []).some(l => AKA_RX.test(l.whatItShows || '')) ? '' : p.akaSearch ? `No other name found. ${(p.akaSearch.sitesChecked || []).length ? 'Websites checked: ' + p.akaSearch.sitesChecked.join(', ') : 'Websites checked: not recorded'}` : '';
+// each listing of one website with its own status right beside it (only when at least one of them was really opened or tried)
+const siteLsts = (p, site) => { const ls = (p.listings || []).filter(l => l && l.url && l.site === site); return ls.some(l => lkState(l)) ? ls.map((l, i) => `<div class="lsrow"><a href="${esc(l.url)}" target="_blank" rel="noopener" title="${esc(l.name || '')}">Listing${ls.length > 1 ? ' ' + (i + 1) : ''} ↗</a>${lkBadge(l)}</div>`).join('') : ''; };
 function dwCell(p) {
   if (p.provisional) return '<span class="sub">Online check running…</span>';
   const ss = siteStatusOf(p);
-  const line = `<div class="ss">${OTAS.map(s => { const v = ss[s] || 'not found'; const multi = /^[2-9]|^\d{2}/.test(v); return `${esc(OTA_SHORT[s])}: ${multi ? `<b style="color:var(--err)">${esc(v)}</b>` : esc(v === 'blocked' ? 'could not be checked' : v)}`; }).join(' | ')}</div>`;
+  const rows = OTAS.some(s => siteLsts(p, s));
+  const line = `<div class="ss">${OTAS.map(s => { const v = ss[s] || 'not found'; const multi = /^[2-9]|^\d{2}/.test(v); return `${esc(OTA_SHORT[s])}: ${multi ? `<b style="color:var(--err)">${esc(v)}</b>` : esc(v === 'blocked' ? 'could not be checked' : v)}${siteLsts(p, s)}`; }).map(x => rows ? `<div>${x}</div>` : x).join(rows ? '' : ' | ')}</div>`;
   const legacyNote = p.legacy ? '<div class="sub" style="margin-top:4px">Audited with the old rules - select the file and choose Re-audit for a full per-site check.</div>' : '';
   const d = p.doubleWeb;
   if (!d) return `<div class="dw">${!p.siteStatus ? '' : p.autoExact ? '<b>Double web not searched</b> <span class="sub">(100% same pair, decided from the file)</span>' : '<b>No double web found.</b> <span class="sub">Websites searched:</span>'}${line}${proofHtml(p)}${closedHtml(p)}${legacyNote}</div>`;
@@ -2399,7 +2402,7 @@ function dwCell(p) {
 function linkChips(list) {
   const nameOf = l => { const n = String(l.site || '').replace(/\s*\(.*\)\s*$/, '').trim(); return !n || /^(official( site)?|other|hotel website|website|extra proof)$/i.test(n) ? siteOfUrl(l.url) : n; }, cnt = {}, seen = {};
   list.forEach(l => { const n = nameOf(l); cnt[n] = (cnt[n] || 0) + 1; });
-  return list.map(l => { const n = nameOf(l), k = cnt[n] > 1 ? ` ${seen[n] = (seen[n] || 0) + 1}` : ''; return `<a class="lkchip" href="${esc(l.url)}" target="_blank" rel="noopener" title="${esc([l.site && nameOf(l) !== l.site ? l.site : '', l.tip, l.url].filter(Boolean).join('\n'))}">${esc(n + k)}</a>${l.st ? lkBadge(l.st) : ''}`; }).join('');
+  return list.map(l => { const n = nameOf(l), k = cnt[n] > 1 ? ` ${seen[n] = (seen[n] || 0) + 1}` : ''; return `<span class="lkpair${l.st && lkState(l.st) === 'open' ? ' one' : ''}"><a class="lkchip" href="${esc(l.url)}" target="_blank" rel="noopener" title="${esc([l.site && nameOf(l) !== l.site ? l.site : '', l.tip, l.url].filter(Boolean).join('\n'))}">${esc(n + k)}</a>${l.st ? lkBadge(l.st) : ''}</span>`; }).join('');
 }
 // "Also / formerly known as" names -> separate Booking.com / Expedia / Hotels.com search links for each name (double web check of the other names)
 function akaFold(x) { return String(x || '').toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '').replace(/[^a-z0-9]+/g, ' ').trim(); }
