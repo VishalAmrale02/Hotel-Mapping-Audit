@@ -615,6 +615,7 @@ body.mode-rej .uico:hover { border-color: #dc2626; color: #b91c1c; background: #
   /* place in the current filter ("5 / 33"), reviewer heading and Reviewer summary table */
   .rpos { font-size: 15px; font-weight: 700; padding: 4px 12px; border-radius: 999px; background: #1e40af; color: #fff; white-space: nowrap; max-width: 100%; overflow: hidden; text-overflow: ellipsis; } .rpos:empty { display: none; }
   .serial { display: inline-block; margin-right: 12px; padding: 3px 14px; border-radius: 999px; background: #1e40af; color: #fff; font-size: 14px; font-weight: 600; line-height: 1.3; white-space: nowrap; vertical-align: middle; } .serial b { font-size: 22px; font-weight: 800; }
+  .oyochip { height: 40px; padding: 0 16px; border-radius: 999px; border: 1px solid var(--line); background: var(--card); color: inherit; } .oyochip:hover { background: var(--neutral-bg); } .oyochip[aria-pressed="true"], .oyochip[aria-pressed="true"]:hover { background: #1e40af; border-color: #1e40af; color: #fff; }
   .pglabel .fileno { font-size: 14px; } .pglabel .cfor { display: inline-block; }
   .revhead { display: flex; gap: 8px 12px; flex-wrap: wrap; align-items: center; margin: 0 0 12px; padding: 10px 12px; border: 1px solid #93c5fd; border-radius: 10px; background: var(--blue-50); color: #0f172a; } .revhead .revtag { height: auto; min-height: 30px; padding: 4px 12px; border-radius: 999px; white-space: normal; overflow-wrap: anywhere; }
   .listhead { margin: 12px 0 8px; font-size: 15px; font-weight: 700; }
@@ -911,6 +912,7 @@ body.mode-rej .uico:hover { border-color: #dc2626; color: #b91c1c; background: #
           <input type="text" id="search" placeholder="Search hotel, address, master ID, reason…">
         </div>
         <label class="sub">Reviewer <select id="rrev"><option value="">All reviewers</option></select></label>
+        <button type="button" class="oyochip" id="oyochip" aria-pressed="false" title="Show only pairs where a hotel name or also-known-as name has the word OYO or Capital O. Works together with the other filters.">OYO</button>
       </div>
       <div class="viewbar" id="viewbar"></div>
       <div class="selhelp" id="selhelp"><b>Select:</b><button type="button" class="link" id="selAll">All pairs in this file</button><button type="button" class="link" id="selShown">All filtered pairs</button><button type="button" class="link" id="selPend">All pending pairs</button><span class="sub">(pending = no person's decision yet)</span></div>
@@ -1889,7 +1891,7 @@ async function loadCorrections(job) {
 }
 async function viewJob(job) {
   if (!currentJob || currentJob.id !== job.id) focusU = null;
-  currentJob = job; filter = null; openMore = new Set(); selRows = SEL.get(job.id) || new Set(); SEL.set(job.id, selRows); SELNAME.set(job.id, job.file_name); history_ = new Map(); $('search').value = ''; $('rrev').value = '';
+  currentJob = job; filter = null; OYO = false; openMore = new Set(); selRows = SEL.get(job.id) || new Set(); SEL.set(job.id, selRows); SELNAME.set(job.id, job.file_name); history_ = new Map(); $('search').value = ''; $('rrev').value = '';
   saveResume();
   showPage('files');
   $('results').classList.remove('hidden');
@@ -2004,8 +2006,16 @@ const revKey = () => $('rrev').value;
 const revNames = () => { const m = new Map(); (current || []).forEach(p => ownersOf(p).forEach(o => { const h = m.get(o.key); if (!h) m.set(o.key, { name: o.name, email: o.email }); else if (!h.email && o.email) h.email = o.email; })); return m; };
 const revName = k => (revNames().get(k) || {}).name || k;
 const ofRev = (p, k) => ownersOf(p).some(o => o.key === k);
-const scopePairs = () => { const k = revKey(); return k ? (current || []).filter(p => ofRev(p, k)) : current || []; };   // the selected reviewer's pairs, or the whole file
-const fileTag = k => k ? ' - ' + revName(k).replace(/[\\/:*?"<>|\x00-\x1f]+/g, ' ').trim() : '';   // reviewer in the name of a download
+const revPairs = () => { const k = revKey(); return k ? (current || []).filter(p => ofRev(p, k)) : current || []; };   // the selected reviewer's pairs, or the whole file
+// OYO filter (view only, no audit rule uses it): a whole word "OYO" (also "OYO123") or "Capital O" in a hotel name, or in an also-known-as name shown for the pair
+const OYO_RX = /(?<![\p{L}\p{N}])(?:oyo(?!\p{L})|capital\s+o(?![\p{L}\p{N}]))/iu;
+let OYO = false, OYOC = new WeakMap();
+function oyoOf(p) {
+  let v = OYOC.get(p); if (v === undefined) { const own = (p.props || []).map(x => x.hotelName); OYOC.set(p, v = [...own, ...akaNamesOf(p.aka, own)].some(n => OYO_RX.test(String(n || '')))); } return v;
+}
+const scopePairs = () => OYO ? revPairs().filter(oyoOf) : revPairs();   // what the counts and downloads are about: reviewer and OYO filter
+$('oyochip').onclick = () => { OYO = !OYO; render(); };
+const fileTag = k => (k ? ' - ' + revName(k).replace(/[\\/:*?"<>|\x00-\x1f]+/g, ' ').trim() : '') + (OYO ? ' - OYO' : '');   // reviewer and OYO filter in the name of a download
 function fillReviewers() {
   const names = [...revNames()].sort((a, b) => (a[0] === NOREV) - (b[0] === NOREV) || a[1].name.localeCompare(b[1].name)), sel = $('rrev'), keep = sel.value;
   sel.innerHTML = '<option value="">All reviewers</option>' + names.map(([k, n]) => `<option value="${esc(k)}">${esc(n.name)}</option>`).join(''); sel.value = names.some(([k]) => k === keep) ? keep : '';
@@ -2060,13 +2070,13 @@ function paintRevSum() {
 $('revq').oninput = () => paintRevSum();
 try { if (localStorage.getItem('auditRevSum') === '0') $('revsum').open = false; } catch (e) {}
 $('revsum').addEventListener('toggle', () => { try { localStorage.setItem('auditRevSum', $('revsum').open ? '1' : '0'); } catch (e) {} });
-function revSheetRows(s, only) {   // table for Excel / CSV: all reviewers with the file totals, or one reviewer
+function revSheetRows(s, only, oyo) {   // table for Excel / CSV: all reviewers with the file totals, or one reviewer
   const line = (n, m, r) => [n, m, ...REVCOLS.map(([k]) => r[k]), r.total ? r.err / r.total : 0], l = only ? s.list.filter(r => r.key === only) : s.list;
-  return [['Reviewer name', 'Email', ...REVCOLS.map(([, x]) => x), 'Error %'], ...l.map(r => line(r.name, r.email, r)), ...(only ? [] : [line('All reviewers, rows', '', s.sum), line('File total, pairs', '', s.pairs)])];
+  return [['Reviewer name', 'Email', ...REVCOLS.map(([, x]) => x), 'Error %'], ...l.map(r => line(r.name, r.email, r)), ...(only ? [] : [line('All reviewers, rows', '', s.sum), line(oyo ? 'OYO pairs, total' : 'File total, pairs', '', s.pairs)])];
 }
-function revSheet(s, job, only) {
-  const rows = revSheetRows(s, only), n = rows.length, c = only ? null : revChecks(s, job);
-  rows.push([], [revUnit(s)], ...(only ? [[`Only the selected reviewer: ${revName(only)}`]] : [...(c.ok ? [] : c.bad.map(t => ['Does not add up: ' + t])), ...c.notes.map(t => [t])]));
+function revSheet(s, job, only, oyo) {   // oyo: s holds only the OYO pairs, so it is not compared with the whole file
+  const rows = revSheetRows(s, only, oyo), n = rows.length, c = only || oyo ? { ok: true, notes: [] } : revChecks(s, job);
+  rows.push([], [revUnit(s)], ...(oyo ? [['Only the OYO pairs (OYO filter)']] : []), ...(only ? [[`Only the selected reviewer: ${revName(only)}`]] : [...(c.ok ? [] : c.bad.map(t => ['Does not add up: ' + t])), ...c.notes.map(t => [t])]));
   const ws = XLSX.utils.aoa_to_sheet(rows); for (let r = 2; r <= n; r++) if (ws['I' + r]) ws['I' + r].z = '0.0%';
   ws['!cols'] = [26, 34, 9, 9, 13, 20, 18, 16, 9].map(w => ({ wch: w })); return ws;
 }
@@ -2077,10 +2087,10 @@ $('revcsv').onclick = () => {
   const u = URL.createObjectURL(new Blob(['\ufeff' + [...rows, [], [revUnit(s)], ...revChecks(s, currentJob).bad.map(t => ['Does not add up: ' + t])].map(r => r.map(cell).join(',')).join('\r\n')], { type: 'text/csv;charset=utf-8' })), a = document.createElement('a');
   a.href = u; a.download = currentJob.file_name.replace(/\.[^.]+$/, '') + ' - REVIEWER SUMMARY.csv'; document.body.appendChild(a); a.click(); a.remove(); setTimeout(() => URL.revokeObjectURL(u), 30000);
 };
-function paintRevHead(scope) {
+function paintRevHead() {
   const k = revKey(), el = $('revhead'); el.classList.toggle('hidden', !k); if (!k) { el.innerHTML = ''; return; }
   const r = (REVS && REVS.list.find(x => x.key === k)) || { total: 0, err: 0 };
-  el.innerHTML = `<button type="button" class="sm revtag" title="Remove the reviewer filter and show the whole file again">Reviewer: ${esc(revName(k))} ✕</button><b>${plur(r.total, 'row')} in ${plur(scope.length, 'pair')} · ${plur(r.err, 'error row')}</b><span class="sub">The cards below count this reviewer's pairs; the Reviewer summary table counts rows.</span>`;
+  el.innerHTML = `<button type="button" class="sm revtag" title="Remove the reviewer filter and show the whole file again">Reviewer: ${esc(revName(k))} ✕</button><b>${plur(r.total, 'row')} in ${plur(revPairs().length, 'pair')} · ${plur(r.err, 'error row')}</b><span class="sub">The cards below count this reviewer's pairs and follow the search and filters. The Reviewer summary table counts rows of the whole file.</span>`;
   el.querySelector('.revtag').onclick = () => setReviewer('');
 }
 // ---------- place in the filtered list: "Error: 15 / 33" (worked out from the list on the page, never saved) ----------
@@ -2514,32 +2524,36 @@ function exactXlsx(pairs) {   // one row per hotel record: 2 rows per pair, in E
 let shown = [], focusU = null;
 function render() {
   if (!current) return;
-  const pairs = current, scope = scopePairs(), rk = revKey();   // scope = what every count on the page is about: the file, or the selected reviewer's pairs
+  const pairs = current, scope = scopePairs(), rk = revKey();   // scope = the file, or the selected reviewer's pairs, or only the OYO pairs of these
   const V = MODES[modeOf(currentJob)].verdicts;
-  paintRevSum(); paintRevHead(scope);
+  paintRevSum(); paintRevHead();
+  const q = $('search').value.trim().toLowerCase(), seen = p => !VIEW.hideV.includes(finalVerdict(p)) && (!q || JSON.stringify(p).toLowerCase().includes(q));
+  const inView = rk ? scope.filter(seen) : scope;   // inside a reviewer the chips and cards also follow search, Show and the error type; without a reviewer they stay the file's counts
+  paintErrType(inView, pairs);
+  const live = rk ? inView.filter(errMatch) : scope;
+  const nOyo = revPairs().filter(oyoOf).length; $('oyochip').textContent = `OYO (${nOyo})`; $('oyochip').setAttribute('aria-pressed', OYO); $('oyochip').disabled = !nOyo && !OYO;
   const counts = {}; V.forEach(v => counts[v] = 0);
-  scope.forEach(p => counts[finalVerdict(p)] = (counts[finalVerdict(p)] || 0) + 1);
+  live.forEach(p => counts[finalVerdict(p)] = (counts[finalVerdict(p)] || 0) + 1);
   for (const u of [...selRows]) if (!pairs.some(p => p.unitId === u)) selRows.delete(u);
   const badP = pairs.filter(pairBad);
   $('pairchk').dataset.ra = '1';
   $('pairchk').innerHTML = reauditBanner(pairs) + (badP.length ? `<div class="msg bad" style="margin-bottom:10px"><b>Pair check: ${badP.length} of ${pairs.length} pair${badP.length > 1 ? 's' : ''} in this file ${badP.length > 1 ? 'are' : 'is'} not exactly 2 hotels.</b> They were built by the old grouping (same master ID / UniqueId merged into one pair): ${esc(badP.slice(0, 15).map(p => `${p.unitId} (rows ${(p.excelRows || []).slice(0, 8).join(', ')}${(p.excelRows || []).length > 8 ? ', …' : ''})`).join('; '))}${badP.length > 15 ? '; …' : ''}.<br>To rebuild every pair as exactly 2 hotels in Excel row order: upload the same file again and choose <b>Audit all pairs again</b>. This file and its saved decisions stay in the history.</div>` : '');
-  const ncorr = scope.filter(p => corrOf(p)).length, nsim = scope.filter(p => (p.similar || []).length).length;
-  const nconf = scope.filter(conflictOf).length, nflag = scope.filter(flagOf).length, nver = scope.filter(verifOf).length;
-  const cards = [['All pairs', scope.length, null, '#64748b'], [L(V[0]), counts[V[0]], V[0], '#d92d20'], [L(V[1]), counts[V[1]], V[1], '#12b76a'], [V[2], counts[V[2]], V[2], '#f79009'], ['Corrected by you', ncorr, 'corrected', '#2563eb'], ['Similar to past correction', nsim, 'similar', '#ea580c'], ['Conflict', nconf, 'conflict', '#ca8a04'], ['Flagged for senior review', nflag, 'flagged', '#b42318'], ['Manually verified (Done)', nver, 'verified', '#059669'], ['Different mappers in pair', scope.filter(mapperDiff).length, 'mapper', '#b42318'], ['100% same', scope.filter(exactOf).length, 'exact', '#0e7490'], ['Not verified yet', scope.length - nver, 'unverified', '#475467']];
+  const ncorr = live.filter(p => corrOf(p)).length, nsim = live.filter(p => (p.similar || []).length).length;
+  const nconf = live.filter(conflictOf).length, nflag = live.filter(flagOf).length, nver = live.filter(verifOf).length;
+  const cards = [['All pairs', live.length, null, '#64748b'], [L(V[0]), counts[V[0]], V[0], '#d92d20'], [L(V[1]), counts[V[1]], V[1], '#12b76a'], [V[2], counts[V[2]], V[2], '#f79009'], ['Corrected by you', ncorr, 'corrected', '#2563eb'], ['Similar to past correction', nsim, 'similar', '#ea580c'], ['Conflict', nconf, 'conflict', '#ca8a04'], ['Flagged for senior review', nflag, 'flagged', '#b42318'], ['Manually verified (Done)', nver, 'verified', '#059669'], ['Different mappers in pair', live.filter(mapperDiff).length, 'mapper', '#b42318'], ['100% same', live.filter(exactOf).length, 'exact', '#0e7490'], ['Not verified yet', live.length - nver, 'unverified', '#475467']];
   $('stats').innerHTML = cards.map(([k, v, f, c]) => `<button class="stat ${filter === f ? 'active' : ''}" style="--c:${c}" data-f="${f ?? ''}"><div class="v">${v}</div><div class="l">${k}</div></button>`).join('');
-  document.querySelectorAll('.stat').forEach(el => el.onclick = () => { filter = el.dataset.f || null; if (filter === 'exact') exactClear(); saveResume(); render(); });
-  const q = $('search').value.trim().toLowerCase();
+  document.querySelectorAll('.stat').forEach(el => el.onclick = () => { filter = el.dataset.f || null; if (filter === 'exact' && !revKey()) exactClear(); saveResume(); render(); });
   const ok = p => !filter || (filter === 'corrected' ? !!corrOf(p) : filter === 'similar' ? (p.similar || []).length : filter === 'conflict' ? !!conflictOf(p) : filter === 'flagged' ? !!flagOf(p) : filter === 'verified' ? !!verifOf(p) : filter === 'unverified' ? !verifOf(p) : filter === 'mapper' ? mapperDiff(p) : filter === 'exact' ? exactOf(p) : finalVerdict(p) === filter);
-  paintErrType(scope, pairs);
-  const rows = scope.filter(p => ok(p) && errMatch(p) && !VIEW.hideV.includes(finalVerdict(p)) && (!q || JSON.stringify(p).toLowerCase().includes(q)));
+  const rows = (rk ? live : scope.filter(p => errMatch(p) && seen(p))).filter(ok);
   shown = rows;
   const hidV = V.filter(v => VIEW.hideV.includes(v)), extra = [ERRTYPES.find(t => t.toLowerCase() === errQ()) || $('errq').value.trim(), $('search').value.trim()].filter(Boolean).map(t => `"${t}"`).join(' + ');
-  FNAME = (cards.find(c => c[2] === filter) || cards[0])[0] + (extra ? ` + ${extra}` : '');
-  $('listhead').textContent = `${rk ? revName(rk) + ' · ' : ''}${FNAME} · Showing ${rows.length} of ${plur(scope.length, 'pair')}${hidV.length ? ` (${hidV.map(L).join(', ')} hidden by the Show checkboxes)` : ''}`;
-  $('selAll').textContent = rk ? 'All pairs of this reviewer' : 'All pairs in this file';
+  const card = (cards.find(c => c[2] === filter) || cards[0])[0];
+  FNAME = (OYO ? filter ? `OYO + ${card}` : 'OYO' : card) + (extra ? ` + ${extra}` : '');
+  $('listhead').textContent = `${rk ? revName(rk) + ' · ' : ''}${FNAME} · Showing ${rows.length} of ${OYO ? `${scope.length} OYO pair${scope.length === 1 ? '' : 's'}` : plur(scope.length, 'pair')}${hidV.length ? ` (${hidV.map(L).join(', ')} hidden by the Show checkboxes)` : ''}`;
+  $('selAll').textContent = `All ${OYO ? 'OYO ' : ''}pairs ${rk ? 'of this reviewer' : 'in this file'}`;
   if (filter === 'exact') {
     const allEx = scope.filter(exactOf), hidN = allEx.length - rows.length;
-    $('pairchk').insertAdjacentHTML('beforeend', `<div class="msg" style="margin-bottom:10px;display:flex;gap:10px;align-items:center;flex-wrap:wrap"><span><b>100% same:</b> name and address identical in both hotels of the pair (only leading, trailing and double spaces ignored). <b>${allEx.length}</b> pair${allEx.length === 1 ? '' : 's'} ${rk ? 'of this reviewer' : 'in this file'}, each shown separately${hidN ? ` - <b class="mis">${hidN} hidden</b> by the Error filter, search or Show checkboxes` : ''}.</span>${hidN ? '<button type="button" class="sm" id="exactAll">Show all</button>' : ''}<button type="button" class="sm" id="exactDl"${allEx.length ? '' : ' disabled'}>Download all ${allEx.length} pairs (Excel, 2 rows per pair)</button><button type="button" class="sm ghost" id="exactErr"${rows.some(p => finalVerdict(p) !== V[0] && !p.provisional && !corrOf(p)) ? '' : ' disabled'}>Mark as Error (add to Errors sheet)…</button><span class="sub">Mark as Error works on the pairs shown below that are not Error yet; you choose the reason. Every pair with the decision Error goes to the Errors sheet automatically (it refreshes every hour).</span></div>`);
+    $('pairchk').insertAdjacentHTML('beforeend', `<div class="msg" style="margin-bottom:10px;display:flex;gap:10px;align-items:center;flex-wrap:wrap"><span><b>100% same:</b> name and address identical in both hotels of the pair (only leading, trailing and double spaces ignored). <b>${allEx.length}</b> pair${allEx.length === 1 ? '' : 's'} ${OYO ? 'with OYO ' : ''}${rk ? 'of this reviewer' : 'in this file'}, each shown separately${hidN ? ` - <b class="mis">${hidN} hidden</b> by the Error filter, search or Show checkboxes` : ''}.</span>${hidN ? '<button type="button" class="sm" id="exactAll">Show all</button>' : ''}<button type="button" class="sm" id="exactDl"${allEx.length ? '' : ' disabled'}>Download all ${allEx.length} pairs (Excel, 2 rows per pair)</button><button type="button" class="sm ghost" id="exactErr"${rows.some(p => finalVerdict(p) !== V[0] && !p.provisional && !corrOf(p)) ? '' : ' disabled'}>Mark as Error (add to Errors sheet)…</button><span class="sub">Mark as Error works on the pairs shown below that are not Error yet; you choose the reason. Every pair with the decision Error goes to the Errors sheet automatically (it refreshes every hour).</span></div>`);
     if ($('exactAll')) $('exactAll').onclick = () => { exactClear(); VIEW.hideV = []; try { document.querySelectorAll('[data-vv]').forEach(c => c.checked = true); saveView(); } catch (e) {} render(); };
     $('exactDl').onclick = () => exactXlsx(allEx);
     $('exactErr').onclick = () => correctPairs(rows.filter(p => finalVerdict(p) !== V[0]), V[0]);
@@ -3005,7 +3019,7 @@ function showHelp() {
   <h3>Photos</h3><p>Photos of both hotels are shown side by side for Manual Check pairs, with the site name. Photos alone never decide an Error; they support name, address and Double Web. Use the purple picture icon to search Google Images yourself.</p>
   <h3>Red text, distance and map</h3><p>Words that differ between the two hotel names and addresses are red. When both have coordinates, the distance and a map are shown.</p>
   <h3>Conflicts and flags</h3><p>If two reviewers give different decisions for the same pair, it is marked <b>Conflict</b> for the admin. <b>Flag for senior</b> marks a pair for a senior reviewer; both have their own filter cards.</p>
-  <h3>Reviewer summary and pair numbers</h3><ul><li><b>5 / 33</b> is the pair's place in the list you filtered; <b>Pair 20</b> is its place in the file.</li><li>The Reviewer summary counts <b>rows</b>: the result of a pair is given to each of its hotel rows, and each row counts once, for its own mapper (Mapped by). The cards count <b>pairs</b>.</li><li>Click a reviewer to switch the whole page and the downloads to that reviewer.</li></ul>
+  <h3>Reviewer summary and pair numbers</h3><ul><li><b>5 / 33</b> is the pair's place in the list you filtered; <b>Pair 20</b> is its place in the file.</li><li>The Reviewer summary counts <b>rows</b>: the result of a pair is given to each of its hotel rows, and each row counts once, for its own mapper (Mapped by). The cards count <b>pairs</b>.</li><li><b>OYO</b> shows pairs where a hotel name or also-known-as name has the word OYO or Capital O. It changes the view and the downloads, never a result.</li><li>Click a reviewer to switch the whole page and the downloads to that reviewer.</li></ul>
   <h3>Files</h3><ul><li>The pair count is the same everywhere; "Total rows in file" is shown next to it.</li><li>A pair that appears more than once: you choose on upload to keep one or keep all.</li><li>Uploading the same file again: you can audit only new or changed pairs; unchanged pairs keep their result and manual decision.</li><li>Files older than ${Number(SETTINGS.archive_days) || 30} days move to the Archive; they still count in Reports.</li></ul>
   <h3>Shortcuts</h3><p><b>J</b>/↓ next pair · <b>K</b>/↑ previous · <b>A</b> accept suggestion · <b>N</b> change suggestion · <b>P</b> open photos · <b>F</b> flag · <b>?</b> this page. Undo (top bar) reverses one of your last 10 actions.</p></div>`, buttons: [{ label: 'Close', value: null }] });
   document.querySelector('.modal').classList.add('wide');
@@ -3387,7 +3401,7 @@ async function downloadExcel(kind, btn) {
     step = async t => { btn.innerHTML = t; await new Promise(r => setTimeout(r, 20)); };
   const fin = pairs.filter(p => !p.provisional), want = kind === 'err' ? V.find(v => v === 'Error' || v === 'Different') : kind === 'man' ? 'Needs Manual Check' : null;
   const take = fin.filter(p => mine.has(p) && (!want || finalVerdict(p) === want));
-  if (!take.length) { toast(want || rk ? `No ${want ? L(want) + ' ' : ''}rows ${rk ? `of ${revName(rk)} ` : ''}in this file${job.status !== 'done' ? ' so far' : ''}.` : 'Nothing has been audited yet.'); return; }
+  if (!take.length) { toast(want || rk || OYO ? `No ${want ? L(want) + ' ' : ''}rows ${rk ? `of ${revName(rk)} ` : ''}${OYO ? 'with OYO ' : ''}in this file${job.status !== 'done' ? ' so far' : ''}.` : 'Nothing has been audited yet.'); return; }
   btn.dataset.busy = '1'; btn.disabled = true;
   try {
     if (kind === 'err' || kind === 'man') {   // error-sheet layout (see downloadErrSheet); the file name is unchanged
@@ -3424,11 +3438,11 @@ async function downloadExcel(kind, btn) {
     first.forEach((u, i) => [['B', u[0]], ['C', u[1]]].forEach(([col, url]) => { const cell = nws[col + (i + 2)]; if (cell && cell.v && url) cell.l = { Target: url }; }));
     nws['!cols'] = [{ wch: 18 }, { wch: 60 }, { wch: 60 }, { wch: 45 }]; nws['!autofilter'] = { ref: XLSX.utils.encode_range({ s: { r: 0, c: 0 }, e: { r: out.length - 1, c: out[0].length - 1 } }) };
     const total = Math.max(job.pairs_total || 0, pairs.length), aud = fin.filter(p => mine.has(p)), n = v => aud.filter(p => finalVerdict(p) === v).length;
-    const summ = [...(inproc ? [[`PARTIAL - audit still in process: ${fin.length}/${total} pairs audited; only these are in this file`], []] : []), ...(want ? [[`Only "${L(want)}" rows: ${take.length} pairs`], []] : []), ['Pairs in file', total], ['Total rows in file', job.rows_total ?? aoa.slice(1).filter(r => r && r.some(v => v != null && v !== '')).length], ...(rk ? [['Reviewer', revName(rk)], ['Pairs of this reviewer', mine.size], ['The counts below are for this reviewer only']] : []), [], ['Decision', 'Pairs'], ...V.map(v => [L(v), n(v)]), ['Audited', aud.length], ...(inproc && !rk ? [['Not audited yet', total - fin.length]] : []), [], ['Corrected by you', aud.filter(p => corrOf(p)).length], ['Suggestions decided', aud.filter(p => decOf(p)).length], ['Similar to past correction', aud.filter(p => (p.similar || []).length).length], [], ['Generated', fmtDT(new Date()) + ' IST']];
+    const summ = [...(inproc ? [[`PARTIAL - audit still in process: ${fin.length}/${total} pairs audited; only these are in this file`], []] : []), ...(want ? [[`Only "${L(want)}" rows: ${take.length} pairs`], []] : []), ['Pairs in file', total], ['Total rows in file', job.rows_total ?? aoa.slice(1).filter(r => r && r.some(v => v != null && v !== '')).length], ...(rk ? [['Reviewer', revName(rk)]] : []), ...(OYO ? [['Filter', 'OYO pairs only']] : []), ...(rk || OYO ? [['Pairs with this selection', mine.size], ['The counts below are for this selection only']] : []), [], ['Decision', 'Pairs'], ...V.map(v => [L(v), n(v)]), ['Audited', aud.length], ...(inproc && !rk && !OYO ? [['Not audited yet', total - fin.length]] : []), [], ['Corrected by you', aud.filter(p => corrOf(p)).length], ['Suggestions decided', aud.filter(p => decOf(p)).length], ['Similar to past correction', aud.filter(p => (p.similar || []).length).length], [], ['Generated', fmtDT(new Date()) + ' IST']];
     const owb = XLSX.utils.book_new();
     XLSX.utils.book_append_sheet(owb, nws, (wb.SheetNames[0] || 'Audit').slice(0, 31) === 'Audit Summary' ? 'Audit' : (wb.SheetNames[0] || 'Audit').slice(0, 31));
     XLSX.utils.book_append_sheet(owb, XLSX.utils.aoa_to_sheet(summ), 'Audit Summary');
-    XLSX.utils.book_append_sheet(owb, revSheet(reviewerSummary(fin), job, rk), 'Reviewer summary');
+    XLSX.utils.book_append_sheet(owb, revSheet(reviewerSummary(OYO ? fin.filter(oyoOf) : fin), job, rk, OYO), 'Reviewer summary');
     XLSX.writeFile(owb, job.file_name.replace(/\.[^.]+$/, '') + (kind === 'err' ? ' - ERROR ROWS' : kind === 'man' ? ' - MANUAL CHECK ROWS' : ' - AUDITED') + fileTag(rk) + (inproc ? ` - PARTIAL ${fin.length} of ${total}` : '') + '.xlsx', { compression: true });
     }
   } catch (e) { alert('Could not build the Excel file: ' + (e.message || e)); }
@@ -3466,7 +3480,7 @@ function exportLine(p, cs, ds) {
   const reason = x ? (x.reason || (x.no_reason ? 'No reason (monthly error / not an error)' : '')) : shortReason(p.reasonShort || p.reasonDetail || '');
   return { cat: catOf(v), decision: catOf(v), reason: String(reason || '').slice(0, 32000), links, by: x ? (who === 'c' ? x.corrected_by : x.decided_by) || '' : 'Audit (automatic)', at: x ? fmtDT(x.created_at) : p.checkedAt ? fmtDT(p.checkedAt) : '' };
 }
-async function buildDownload(sets, cat, multi, step, rk) {   // rk: only this reviewer's pairs, in every file
+async function buildDownload(sets, cat, multi, step, rk) {   // rk: only this reviewer's pairs, in every file; the OYO filter too
   const files = [];
   for (const [i, st] of sets.entries()) { await step(`Reading ${i + 1}/${sets.length}: ${st.job.file_name.slice(0, 30)}…`); files.push({ ...st, sheet: await sheetOf(st.job) }); }
   const head = []; files.forEach(f => f.sheet.head.forEach(h => { if (!head.includes(h)) head.push(h); }));
@@ -3475,7 +3489,7 @@ async function buildDownload(sets, cat, multi, step, rk) {   // rk: only this re
   for (const f of files) {
     const idx = head.map(h => f.sheet.head.indexOf(h));
     const users = rk && multi ? sheetUsers(f.sheet).users : null;
-    const list = f.pairs.filter(p => !users || rowOwners(p, users).some(o => o.key === rk)).map(p => ({ p, e: exportLine(p, f.cs, f.ds) })).filter(x => !cat || x.e.cat === cat);
+    const list = f.pairs.filter(p => (!users || rowOwners(p, users).some(o => o.key === rk)) && (!OYO || oyoOf(p))).map(p => ({ p, e: exportLine(p, f.cs, f.ds) })).filter(x => !cat || x.e.cat === cat);
     list.sort((a, b) => cat ? 0 : CATS.indexOf(a.e.cat) - CATS.indexOf(b.e.cat));
     for (const { p, e } of list) {
       const k = f.job.file_name + '|' + e.cat; counts.set(k, (counts.get(k) || 0) + 1);
@@ -3491,7 +3505,7 @@ async function downloadOptions() {
   if (!currentJob) return;
   const job = currentJob, rk = revKey(), mine = scopePairs(), filtered = (shown || []).length !== mine.length;
   const others = jobsData.filter(j => !j.removed_at && inMode(j) && (j.pairs_total || j.progress_done)).sort((a, b) => String(dateInName(b.file_name) || b.created_at).localeCompare(String(dateInName(a.file_name) || a.created_at)));
-  const r = await modal({ title: 'Download options', body: `<div class="dlopt">${rk ? `<div class="msg" style="margin-bottom:10px">Reviewer selected: <b>${esc(revName(rk))}</b>. Only pairs with at least one row of this reviewer are downloaded. Remove the reviewer filter to download everything.</div>` : ''}
+  const r = await modal({ title: 'Download options', body: `<div class="dlopt">${rk ? `<div class="msg" style="margin-bottom:10px">Reviewer selected: <b>${esc(revName(rk))}</b>. Only pairs with at least one row of this reviewer are downloaded. Remove the reviewer filter to download everything.</div>` : ''}${OYO ? '<div class="msg" style="margin-bottom:10px"><b>OYO filter is on.</b> Only OYO pairs are downloaded.</div>' : ''}
       <b>Which pairs</b>
       <label class="opt"><input type="radio" name="dlcat" value="" checked><span><b>All categories in one Excel</b> (Error + Not an Error + Manual Check) with a "Category" column</span></label>
       <label class="opt"><input type="radio" name="dlcat" value="one"><span>Only one category: <select id="dlone"><option>Error</option><option>Not an Error</option><option>Manual Check</option></select></span></label>
@@ -3517,17 +3531,17 @@ async function downloadOptions() {
   try {
     const sets = [];
     if (r.multi) { for (const id of r.ids) { const j = jobsData.find(x => x.id === id); if (j) { await step(`Loading ${j.file_name.slice(0, 30)}…`); sets.push(await exportSet(j)); } } }
-    else sets.push(await exportSet(job, r.flt || rk ? new Set((r.flt ? shown || [] : mine).map(p => p.unitId)) : null));
+    else sets.push(await exportSet(job, r.flt || rk || OYO ? new Set((r.flt ? shown || [] : mine).map(p => p.unitId)) : null));
     const { out, counts } = await buildDownload(sets, r.cat, r.multi, step, rk);
     if (out.length < 2) { toast(`No ${r.cat ? `"${r.cat}" ` : ''}pairs to download${r.flt && !r.multi ? ' with the current filter' : ''}.`); return; }
     await step('Writing Excel…');
     const ws = XLSX.utils.aoa_to_sheet(out, { cellDates: true }); ws['!autofilter'] = { ref: XLSX.utils.encode_range({ s: { r: 0, c: 0 }, e: { r: out.length - 1, c: out[0].length - 1 } }) };
-    const sum = [['Download', r.cat || 'All categories'], ['Files', sets.length], ['Filter on screen', !r.multi && r.flt ? 'Yes (only pairs shown)' : 'No'], ...(rk ? [['Reviewer', revName(rk)]] : []), ['Generated', fmtDT(new Date()) + ' IST'], [], ['File', ...CATS, 'Total pairs'],
+    const sum = [['Download', r.cat || 'All categories'], ['Files', sets.length], ['Filter on screen', !r.multi && r.flt ? 'Yes (only pairs shown)' : 'No'], ...(rk ? [['Reviewer', revName(rk)]] : []), ...(OYO ? [['OYO filter', 'Yes (only OYO pairs)']] : []), ['Generated', fmtDT(new Date()) + ' IST'], [], ['File', ...CATS, 'Total pairs'],
       ...sets.map(st => { const n = CATS.map(c => counts.get(st.job.file_name + '|' + c) || 0); return [st.job.file_name, ...n, n.reduce((a, b) => a + b, 0)]; })];
     const wb = XLSX.utils.book_new(); XLSX.utils.book_append_sheet(wb, ws, r.cat ? r.cat.slice(0, 31) : 'All categories'); XLSX.utils.book_append_sheet(wb, XLSX.utils.aoa_to_sheet(sum), 'Summary');
     const tag = r.cat ? r.cat.toUpperCase() : 'ALL CATEGORIES', base = r.multi ? `${sets.length} files - ${TAB_NAME()}` : job.file_name.replace(/\.[^.]+$/, '');
     XLSX.writeFile(wb, `${base} - ${tag}${fileTag(rk)}${!r.multi && r.flt ? ' - FILTERED' : ''} - ${ymd(new Date())}.xlsx`, { compression: true });
-    logAct('Results downloaded', { job_id: r.multi ? null : job.id, file_name: r.multi ? null : job.file_name, details: { category: r.cat || 'all', files: sets.map(st => st.job.file_name), filtered: !r.multi && r.flt, reviewer: rk ? revName(rk) : null, rows: out.length - 1 } });
+    logAct('Results downloaded', { job_id: r.multi ? null : job.id, file_name: r.multi ? null : job.file_name, details: { category: r.cat || 'all', files: sets.map(st => st.job.file_name), filtered: !r.multi && r.flt, reviewer: rk ? revName(rk) : null, oyo: OYO, rows: out.length - 1 } });
   } catch (e) { alert('Could not build the Excel file: ' + (e.message || e)); }
   finally { btn.innerHTML = label; btn.disabled = false; }
 }
