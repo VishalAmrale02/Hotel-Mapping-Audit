@@ -583,7 +583,7 @@ body.mode-rej .uico:hover { border-color: #dc2626; color: #b91c1c; background: #
   #cmp .audpair .kp th { white-space: nowrap; } #cmp .audpair a { overflow-wrap: anywhere; }
   #cmp .audpair a, #cmp .audcard a { color: #1d4ed8; } html[data-theme="dark"] #cmp .audpair a { color: #84adff; } #cmp .audpair .pline { display: block; line-height: 1.6; }
   #cmp .dwred { color: #d92d20; font-weight: 700; } html[data-theme="dark"] #cmp .dwred { color: #f97066; } #cmp .audpair .kp th .dwred { color: #d92d20; }
-  .hproof { margin-top: 6px; } .hpr { margin-top: 3px; overflow-wrap: anywhere; } .akshow { margin-top: 3px; overflow-wrap: anywhere; }
+  .dwsite { font-size: 13px; line-height: 1.6; } .dwsite b { font-weight: 600; } .dwsite .multi { color: var(--err); } .dw .lst { margin: 4px 0 8px; overflow-wrap: anywhere; } .dw .lst a { font-weight: 600; } .akshow { margin-top: 3px; overflow-wrap: anywhere; }
   #cmp .dwtop { border-left: 4px solid #d92d20; padding: 4px 8px; margin: 6px 0; background: var(--err-bg, #fef3f2); border-radius: 6px; } #cmp .dwtop:has(.okm) { border-left-color: #12b76a; background: transparent; }
   #cmp .fbsec { margin: 16px 0 4px; } #cmp .fbsec > summary { cursor: pointer; font-size: 15px; } #cmp .fblist li.fbnew { background: #ecfdf3; border-radius: 6px; padding: 2px 4px; }
   #cmp .newtag { background: #12b76a; color: #fff; border-radius: 6px; padding: 0 6px; font-size: 11px; font-weight: 700; } html[data-theme="dark"] #cmp .fblist li.fbnew { background: #053321; }
@@ -2244,7 +2244,7 @@ const badLink = (root, id) => [...root.querySelectorAll(`#${id} input`)].map(i =
 const readLinks = (root, id) => [...new Set([...root.querySelectorAll(`#${id} input`)].map(i => i.value.trim()).filter(Boolean))].slice(0, 30).map(url => ({ url, site: siteOfUrl(url) }));
 const rowsTxt = r => { r = (r || []).map(Number).sort((a, b) => a - b); return !r.length ? '' : r.length === 2 && r[1] === r[0] + 1 ? `Rows ${r[0]}-${r[1]}` : `Excel rows ${r.join(', ')}`; };   // Excel row numbers of the pair (header row not counted)
 const pairBad = p => !p.provisional && Array.isArray(p.excelRows) && p.excelRows.length > 0 && p.excelRows.length !== 2;
-const BUILD = '2026-12-28-no-link-status';
+const BUILD = '2026-12-28-clean-double-web';
 async function checkBuild() { try { const h = await fetch(location.pathname + '?v=' + Date.now(), { cache: 'no-store' }).then(r => r.text()); const m = h.match(/const BUILD = '([^']+)'/); if (m && m[1] !== BUILD && !document.getElementById('newver')) document.body.insertAdjacentHTML('afterbegin', `<div id="newver" style="position:fixed;top:8px;left:50%;transform:translateX(-50%);z-index:9999;background:#1d4ed8;color:#fff;padding:8px 14px;border-radius:10px;font-size:13px;box-shadow:0 6px 18px rgba(0,0,0,.2)">A newer version of the portal is available. <button type="button" onclick="location.reload()" style="margin-left:8px;background:#fff;color:#1d4ed8;border:0;border-radius:7px;padding:3px 10px;font-weight:700;cursor:pointer">Reload</button></div>`); } catch (e) {} }
 setTimeout(checkBuild, 15000); setInterval(checkBuild, 10 * 60 * 1000);
 const unitNum = u => String(parseInt(String(u || '').replace(/\D/g, ''), 10));
@@ -2374,21 +2374,14 @@ function siteStatusOf(p) {
 }
 // Only the listing count is shown for a website. Link checks stay in the saved data; the page shows no link status (28-12-2026).
 const ssShow = v => v === 'blocked' ? 'no count' : String(v || 'not found').replace(/,\s*\d+ closed/, '');
-// Proof of each hotel (new audits): the live pages that were opened, with the name and address shown there.
-const proofHtml = p => { if (!Array.isArray(p.hotelProof)) return '';
-  const hs = [...new Map((p.props || []).map(x => [String(x.masterId), x])).keys()], of = m => p.hotelProof.filter(l => /both/i.test(l.forMaster) || (String(l.forMaster).match(/\d+/g) || []).includes(m));
-  return `<div class="hproof"><b>Live page of each hotel</b>${(hs.length ? hs : ['']).map((m, i) => { const l = m ? of(m) : p.hotelProof; return `<div class="hpr"><b>Hotel ${i + 1}:</b> ${l.length ? l.map(x => `<div><a href="${esc(x.url)}" target="_blank" rel="noopener">${esc(x.site || siteOfUrl(x.url))} ↗</a> <code>${esc(x.name)}</code><div class="sub">${esc(x.address)}</div></div>`).join('') : '<span class="mis">no live page with name and address</span>'}</div>`; }).join('')}</div>`; };
-const akaNote = p => (p.aka || []).length || (p.links || []).some(l => AKA_RX.test(l.whatItShows || '')) ? '' : p.akaSearch ? `No other name found. ${(p.akaSearch.sitesChecked || []).length ? 'Websites checked: ' + p.akaSearch.sitesChecked.join(', ') : 'Websites checked: not recorded'}` : '';
+// Double web column (28-12-2026): only the website, its number of listings, and the name and address of each double web listing.
 function dwCell(p) {
   if (p.provisional) return '<span class="sub">Online check running…</span>';
-  const ss = siteStatusOf(p);
-  const line = `<div class="ss">${OTAS.map(s => { const v = ssShow(ss[s]); const multi = /^[2-9]|^\d{2}/.test(v); return `${esc(OTA_SHORT[s])}: ${multi ? `<b style="color:var(--err)">${esc(v)}</b>` : esc(v)}`; }).join(' | ')}</div>`;
-  const legacyNote = p.legacy ? '<div class="sub" style="margin-top:4px">Audited with the old rules - select the file and choose Re-audit for a full per-site check.</div>' : '';
-  const d = p.doubleWeb;
-  if (!d) return `<div class="dw">${!p.siteStatus ? '' : p.autoExact ? '<b>Double web not searched</b> <span class="sub">(100% same pair, decided from the file)</span>' : '<b>No double web found.</b> <span class="sub">Websites searched:</span>'}${line}${proofHtml(p)}${legacyNote}</div>`;
-  const same = d.kind === 'identical';
-  const diff = /differs/.test(d.kind);
-  return `<div class="dw">${line}<div style="margin-top:6px"><b>${esc(d.site)}: ${d.count} listings</b> <span class="count ${same ? 'p-ok' : diff ? 'p-err' : 'p-warn'}">${same ? 'identical' : esc(d.kind)}</span></div>${d.listings.map(l => `<div class="lst ${same ? 'same' : ''}"><a href="${esc(l.url)}" target="_blank" rel="noopener">${esc(d.site)} ${esc(l.id)} ↗</a><div>Name: <code>${esc(l.name)}</code></div><div>Address: <code>${esc(l.address || 'not captured')}</code></div>${l.addressElsewhere ? `<div>Address on <a href="${esc(l.addressElsewhere.url)}" target="_blank" rel="noopener">${esc(l.addressElsewhere.site)}</a>: <code>${esc(l.addressElsewhere.address)}</code></div>` : ''}</div>`).join('')}${p.note ? `<div class="sub" style="margin-top:4px">${esc(p.note)}</div>` : ''}${proofHtml(p)}${legacyNote}</div>`;
+  if (p.autoExact) return '<div class="dw">Double web not searched</div>';
+  const ss = siteStatusOf(p), d = p.doubleWeb, noAddr = a => !a || a === 'not captured';
+  const count = s => { const v = ssShow(ss[s]); return `<div class="dwsite">${esc(OTA_SHORT[s])}: <b${/^[2-9]|^\d{2}/.test(v) ? ' class="multi"' : ''}>${esc(v)}</b></div>`; };
+  const entry = l => { const o = noAddr(l.address) && l.addressElsewhere; return `<div class="lst ${d.kind === 'identical' ? 'same' : ''}"><a href="${esc(l.url)}" target="_blank" rel="noopener">${esc(l.name || 'Name not captured')}</a><div>${esc(o ? `${o.address} (from ${o.site})` : noAddr(l.address) ? 'Address not captured' : l.address)}</div></div>`; };
+  return `<div class="dw">${d ? '' : '<b>No double web found</b>'}${OTAS.map(s => count(s) + (d && d.site === s ? d.listings.map(entry).join('') : '')).join('')}${d && !OTAS.includes(d.site) ? `<div class="dwsite">${esc(d.site)}: <b class="multi">${esc(String(d.count))} listings</b></div>${d.listings.map(entry).join('')}` : ''}</div>`;
 }
 // Compact proof links: just the site name as a link (new tab); the description only as a hover tooltip.
 // The same site more than once gets a number: "ViaMichelin 1", "ViaMichelin 2".
