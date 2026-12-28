@@ -583,10 +583,7 @@ body.mode-rej .uico:hover { border-color: #dc2626; color: #b91c1c; background: #
   #cmp .audpair .kp th { white-space: nowrap; } #cmp .audpair a { overflow-wrap: anywhere; }
   #cmp .audpair a, #cmp .audcard a { color: #1d4ed8; } html[data-theme="dark"] #cmp .audpair a { color: #84adff; } #cmp .audpair .pline { display: block; line-height: 1.6; }
   #cmp .dwred { color: #d92d20; font-weight: 700; } html[data-theme="dark"] #cmp .dwred { color: #f97066; } #cmp .audpair .kp th .dwred { color: #d92d20; }
-  .dwsite { font-size: 13px; line-height: 1.6; } .dwsite b { font-weight: 600; } .dwsite .multi { color: var(--err); } .dw .lst { margin: 4px 0 8px; overflow-wrap: anywhere; } .dw .lst a { font-weight: 600; }
-  #rtable td.c-dw { container: dwcell / inline-size; } .dwcols { display: flex; flex-direction: column; } .dwcol { overflow-wrap: anywhere; } .dw .dwsite { font-size: 12.5px; white-space: nowrap; }
-  @container dwcell (min-width: 252px) { .dwcols { flex-direction: row-reverse; justify-content: flex-end; gap: 10px; align-items: flex-start; } .dwcols > .dwcol { flex: 1 1 0; } .dwcols > .dwcol:first-child:not(:has(.lst)) { flex: 0 0 auto; } }
-  @media (max-width: 480px) { .dwcols { flex-direction: column !important; gap: 0 !important; align-items: stretch !important; } .dwcols > .dwcol { flex: none !important; } } .lkgrp + .lkgrp { margin-top: 10px; }
+  .dwsite { font-size: 13px; line-height: 1.6; } .dwsite b { font-weight: 600; } .dwsite .multi { color: var(--err); } .dw .lst { margin: 4px 0 8px; overflow-wrap: anywhere; } .dw .lst a { font-weight: 600; } .dw .dwsite { white-space: nowrap; } .dw.short .dwrest { display: none; } .lkgrp + .lkgrp { margin-top: 10px; }
   #cmp .dwtop { border-left: 4px solid #d92d20; padding: 4px 8px; margin: 6px 0; background: var(--err-bg, #fef3f2); border-radius: 6px; } #cmp .dwtop:has(.okm) { border-left-color: #12b76a; background: transparent; }
   #cmp .fbsec { margin: 16px 0 4px; } #cmp .fbsec > summary { cursor: pointer; font-size: 15px; } #cmp .fblist li.fbnew { background: #ecfdf3; border-radius: 6px; padding: 2px 4px; }
   #cmp .newtag { background: #12b76a; color: #fff; border-radius: 6px; padding: 0 6px; font-size: 11px; font-weight: 700; } html[data-theme="dark"] #cmp .fblist li.fbnew { background: #053321; }
@@ -654,7 +651,7 @@ body.mode-rej .uico:hover { border-color: #dc2626; color: #b91c1c; background: #
   #rtable tr.prow { display: flex; flex-wrap: wrap; align-items: flex-start; }
   #rtable tr.prow > td { box-sizing: border-box; min-width: 0; border: 0; padding: 8px 10px; vertical-align: top; }
   #rtable td.c-chk { order: 0; flex: 0 0 32px; padding: 8px 2px 8px 10px !important; } #rtable td.c-pair { order: 1; flex: 0 0 118px; } #rtable td.names { order: 2; flex: 1 1 190px; }
-  #rtable td.c-rs { order: 3; flex: 1 1 150px; } #rtable td.c-dw { order: 4; flex: 1 1 170px; } #rtable td.c-dw:has(.lst) { flex: 3 1 274px; } #rtable tr.prow:has(.c-dw .lst):not(:has(.sugg)) td.c-dec { flex-basis: 170px; } #rtable tr.prow:has(.c-dw .lst) td.c-rs { flex-basis: 130px; } #rtable tr.prow:has(.c-dw .lst) td.names { flex-basis: 180px; } #rtable td.c-lk { order: 5; flex: 1 1 140px; }
+  #rtable td.c-rs { order: 3; flex: 1 1 150px; } #rtable td.c-dw { order: 4; flex: 1 1 170px; } #rtable td.c-lk { order: 5; flex: 1 1 140px; }
   #rtable td.c-dec { order: 6; flex: 1 1 240px; } #rtable td.c-act { order: 7; flex: 1 1 135px; } #rtable td.c-act .pacts { flex-direction: row; flex-wrap: wrap; align-items: flex-start; } #rtable td.c-act .pacts .sm { white-space: normal; height: auto; min-height: 28px; padding: 4px 10px; line-height: 1.2; max-width: 100%; text-align: left; }
   #rtable tr.prow > td { background: transparent !important; }
   #rtable td.c-lk .links { display: block; min-width: 0; } #rtable td.c-lk .lkh { white-space: normal; overflow-wrap: anywhere; } #rtable .lkchip { max-width: 100%; overflow: hidden; text-overflow: ellipsis; }
@@ -2247,7 +2244,7 @@ const badLink = (root, id) => [...root.querySelectorAll(`#${id} input`)].map(i =
 const readLinks = (root, id) => [...new Set([...root.querySelectorAll(`#${id} input`)].map(i => i.value.trim()).filter(Boolean))].slice(0, 30).map(url => ({ url, site: siteOfUrl(url) }));
 const rowsTxt = r => { r = (r || []).map(Number).sort((a, b) => a - b); return !r.length ? '' : r.length === 2 && r[1] === r[0] + 1 ? `Rows ${r[0]}-${r[1]}` : `Excel rows ${r.join(', ')}`; };   // Excel row numbers of the pair (header row not counted)
 const pairBad = p => !p.provisional && Array.isArray(p.excelRows) && p.excelRows.length > 0 && p.excelRows.length !== 2;
-const BUILD = '2026-12-28-double-web-addresses';
+const BUILD = '2026-12-28-double-web-single';
 async function checkBuild() { try { const h = await fetch(location.pathname + '?v=' + Date.now(), { cache: 'no-store' }).then(r => r.text()); const m = h.match(/const BUILD = '([^']+)'/); if (m && m[1] !== BUILD && !document.getElementById('newver')) document.body.insertAdjacentHTML('afterbegin', `<div id="newver" style="position:fixed;top:8px;left:50%;transform:translateX(-50%);z-index:9999;background:#1d4ed8;color:#fff;padding:8px 14px;border-radius:10px;font-size:13px;box-shadow:0 6px 18px rgba(0,0,0,.2)">A newer version of the portal is available. <button type="button" onclick="location.reload()" style="margin-left:8px;background:#fff;color:#1d4ed8;border:0;border-radius:7px;padding:3px 10px;font-weight:700;cursor:pointer">Reload</button></div>`); } catch (e) {} }
 setTimeout(checkBuild, 15000); setInterval(checkBuild, 10 * 60 * 1000);
 const unitNum = u => String(parseInt(String(u || '').replace(/\D/g, ''), 10));
@@ -2378,17 +2375,24 @@ function siteStatusOf(p) {
 // Only the listing count is shown for a website. Link checks stay in the saved data; the page shows no link status (28-12-2026).
 const ssShow = v => v === 'blocked' ? 'no count' : String(v || 'not found').replace(/,\s*\d+ closed/, '');
 // Double web column (28-12-2026): only the website, its number of listings, and the name and address of each double web listing.
-// Double web: every website with 2 or more listings shows each listing as a link. Expedia and Hotels.com are stacked, Booking.com stands beside them when the column is wide enough.
+// Double web, one column: a line per website and the listings of the website that decided. Listings of the other websites open under "Read more".
+const openDw = new Set(), dwKey = p => `${currentJob ? currentJob.id : ''}:${p.unitId}`;
 function dwCell(p) {
   if (p.provisional) return '<span class="sub">Online check running…</span>';
   if (p.autoExact) return '<div class="dw">Double web not searched</div>';
-  const ss = siteStatusOf(p), d = p.doubleWeb, all = p.doubleWebAll || (d ? [d] : []), noAddr = a => !a || a === 'not captured';
+  const ss = siteStatusOf(p), d = p.doubleWeb, all = p.doubleWebAll || (d ? [d] : []), noAddr = a => !a || /^not captured/i.test(a);
   const listOf = s => { const own = (p.listings || []).filter(l => l.site === s && l.linkStatus !== 'closed'), x = all.find(w => w.site === s); return own.length > 1 ? own : x ? x.listings : []; };
-  const addrOf = l => { const o = noAddr(l.address) && l.addressElsewhere; return o ? `${o.address} (from ${o.site})` : noAddr(l.address) ? 'Address not captured' : l.address; };
-  const block = s => { const v = ssShow(ss[s]), ls = listOf(s), same = (all.find(w => w.site === s) || {}).kind === 'identical';
-    return `<div class="dwblock"><div class="dwsite">${esc(OTA_SHORT[s] || s)}: <b${ls.length > 1 || /^[2-9]|^\d{2}/.test(v) ? ' class="multi"' : ''}>${esc(OTAS.includes(s) ? v : `${ls.length} listings`)}</b></div>${ls.length > 1 ? ls.map(l => `<div class="lst ${same ? 'same' : ''}"><a href="${esc(l.url)}" target="_blank" rel="noopener">${esc(l.name || 'Name not captured')}</a><div class="dwaddr">${esc(addrOf(l))}</div></div>`).join('') : ''}</div>`; };
-  return `<div class="dw">${d ? '' : '<b>No double web found</b>'}<div class="dwcols"><div class="dwcol">${block('Booking.com')}</div><div class="dwcol">${block('Expedia')}${block('Hotels.com')}</div></div>${d && !OTAS.includes(d.site) ? block(d.site) : ''}</div>`;
+  const addrOf = l => { const o = noAddr(l.address) && l.addressElsewhere; return o ? `${o.address} (from ${o.site})` : noAddr(l.address) ? '' : l.address; };
+  const multi = OTAS.filter(s => listOf(s).length > 1), first = d && multi.includes(d.site) ? d.site : multi[0], open = openDw.has(dwKey(p));
+  const entries = s => { const same = (all.find(w => w.site === s) || {}).kind === 'identical';
+    return listOf(s).map(l => `<div class="lst ${same ? 'same' : ''}"><a href="${esc(l.url)}" target="_blank" rel="noopener">${esc(l.name || 'Name not captured')}</a>${addrOf(l) ? `<div class="dwaddr">${esc(addrOf(l))}</div>` : ''}</div>`).join(''); };
+  const block = s => { const v = ssShow(ss[s]), many = multi.includes(s);
+    return `<div class="dwsite">${esc(OTA_SHORT[s])}: <b${many || /^[2-9]|^\d{2}/.test(v) ? ' class="multi"' : ''}>${esc(v)}</b></div>${!many ? '' : s === first ? entries(s) : `<div class="dwrest">${entries(s)}</div>`}`; };
+  return `<div class="dw${open ? '' : ' short'}">${d ? '' : '<b>No double web found</b>'}${OTAS.map(block).join('')}${d && !OTAS.includes(d.site) ? `<div class="dwsite">${esc(d.site)}: <b class="multi">${esc(String(d.count))} listings</b></div>${entries(d.site)}` : ''}${multi.length > 1 ? `<button type="button" class="link" data-dwmore="${esc(dwKey(p))}" aria-expanded="${open}">${open ? 'Read less' : 'Read more'}</button>` : ''}</div>`;
 }
+document.addEventListener('click', e => { const b = e.target.closest && e.target.closest('[data-dwmore]'); if (!b) return;
+  const k = b.dataset.dwmore, open = !openDw.has(k); if (open) openDw.add(k); else openDw.delete(k);
+  b.closest('.dw').classList.toggle('short', !open); b.setAttribute('aria-expanded', open); b.textContent = open ? 'Read less' : 'Read more'; });
 // Compact proof links: just the site name as a link (new tab); the description only as a hover tooltip.
 // The same site more than once gets a number: "ViaMichelin 1", "ViaMichelin 2".
 function linkChips(list) {
