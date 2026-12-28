@@ -611,7 +611,9 @@ body.mode-rej .uico:hover { border-color: #dc2626; color: #b91c1c; background: #
   .hdf-g { border: 1px solid var(--line); border-radius: 10px; margin-bottom: 14px; overflow: hidden; } .hdf-gh { display: flex; align-items: center; gap: 4px 12px; flex-wrap: wrap; padding: 10px 14px; background: var(--neutral-bg); border-bottom: 1px solid var(--line); color: var(--ink); }
   .hdf-files { flex-basis: 100%; display: flex; gap: 6px; flex-wrap: wrap; }
   .hdf-files .echip { height: 28px; min-height: 0; font-weight: 600; } .hdf-g table { min-width: 1040px; table-layout: fixed; } .hdf-g th { white-space: nowrap; } .hdf-g th, .hdf-g td { padding: 9px 12px; font-size: 13px; overflow-wrap: anywhere; } .hdf-g tr:last-child > td { border-bottom: 0; } .hdf-g td b { color: var(--ink); }
-  .hdf-all { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 4px 18px; font-size: 12.5px; } .hdf-dr td { background: var(--neutral-bg); }
+  .hdf-dr td, .hdf-dr:hover td { background: var(--neutral-bg); } .hdf-all { columns: 3 280px; column-gap: 24px; font-size: 12.5px; padding: 4px 2px; } .hdf-all section { break-inside: avoid; margin-bottom: 14px; }
+  .hdf-all h4 { margin: 0 0 6px; padding-bottom: 5px; border-bottom: 1px solid var(--line); font-size: 11.5px; text-transform: uppercase; letter-spacing: .5px; color: var(--muted); font-weight: 650; } .hdf-all dl { display: grid; grid-template-columns: 112px minmax(0, 1fr); gap: 4px 10px; margin: 0; } .hdf-all dt { color: var(--muted); } .hdf-all dd { margin: 0; color: var(--ink); font-weight: 500; }
+  .hdf-go { margin-top: 6px; } .hdf-files [data-hob] { margin-left: auto; } .hdf-files [data-hob] button { height: 28px; min-height: 0; } .hdf-files button:disabled { cursor: not-allowed; }
   .msg .golink { margin-left: 8px; padding: 0; border: 0; background: none; box-shadow: none; min-height: 0; height: auto; color: var(--blue-700); font-weight: 650; text-decoration: underline; cursor: pointer; }
   .ppanel { position: fixed; left: 50%; transform: translateX(-50%); top: 80px; z-index: 60; background: var(--card); border: 1px solid var(--line); border-radius: 12px; box-shadow: 0 16px 40px rgba(15,23,42,.25); padding: 14px; width: min(520px, 94vw); display: grid; gap: 8px; }
   .ppanel .btns { display: flex; flex-wrap: wrap; gap: 6px; }
@@ -2300,7 +2302,7 @@ const badLink = (root, id) => [...root.querySelectorAll(`#${id} input`)].map(i =
 const readLinks = (root, id) => [...new Set([...root.querySelectorAll(`#${id} input`)].map(i => i.value.trim()).filter(Boolean))].slice(0, 30).map(url => ({ url, site: siteOfUrl(url) }));
 const rowsTxt = r => { r = (r || []).map(Number).sort((a, b) => a - b); return !r.length ? '' : r.length === 2 && r[1] === r[0] + 1 ? `Rows ${r[0]}-${r[1]}` : `Excel rows ${r.join(', ')}`; };   // Excel row numbers of the pair (header row not counted)
 const pairBad = p => !p.provisional && Array.isArray(p.excelRows) && p.excelRows.length > 0 && p.excelRows.length !== 2;
-const BUILD = '2026-12-28-hotel-finder-2';
+const BUILD = '2026-12-28-hotel-finder-3';
 async function checkBuild() { try { const h = await fetch(location.pathname + '?v=' + Date.now(), { cache: 'no-store' }).then(r => r.text()); const m = h.match(/const BUILD = '([^']+)'/); if (m && m[1] !== BUILD && !document.getElementById('newver')) document.body.insertAdjacentHTML('afterbegin', `<div id="newver" style="position:fixed;top:8px;left:50%;transform:translateX(-50%);z-index:9999;background:#1d4ed8;color:#fff;padding:8px 14px;border-radius:10px;font-size:13px;box-shadow:0 6px 18px rgba(0,0,0,.2)">A newer version of the portal is available. <button type="button" onclick="location.reload()" style="margin-left:8px;background:#fff;color:#1d4ed8;border:0;border-radius:7px;padding:3px 10px;font-weight:700;cursor:pointer">Reload</button></div>`); } catch (e) {} }
 setTimeout(checkBuild, 15000); setInterval(checkBuild, 10 * 60 * 1000);
 const unitNum = u => String(parseInt(String(u || '').replace(/\D/g, ''), 10));
@@ -3171,12 +3173,31 @@ function hdfFind(q, jobs) {
   return { id, list, n: list.reduce((a, g) => a + g.rows.length, 0), total: all.length };
 }
 function hdfCol(x, k) { const f = Object.keys(x.r.d).find(h => h.toLowerCase() === k); return f ? x.r.d[f] : ''; }
+// "All data" of a record: the filled Excel columns in fixed sections. Check columns that found nothing (mismatch = False, score = 0) are left out.
+const HDF_SECS = [
+  ['Hotel', { hotelname: 'Hotel name', starrating: 'Star rating', propertytype: 'Property type', masterpropertytype: 'Master property type', masterchainname: 'Master chain', numberofrooms: 'Rooms', checkinbegintime: 'Check-in from', checkinendtime: 'Check-in until', checkouttime: 'Check-out' }],
+  ['Address', { line1: 'Address line 1', line2: 'Address line 2', cityname: 'City', statename: 'State', statecode: 'State code', zipcode: 'Zip code', countryname: 'Country', countrycode: 'Country code', lat: 'Latitude', long: 'Longitude', googlepluscode: 'Google Plus code' }],
+  ['Supplier & IDs', { extmasterid: 'Vervotech ID', unicaid: 'Unica ID', suppliername: 'Supplier', supplierhotelid: 'Supplier hotel ID' }],
+  ['Contact', { phones: 'Phone', fax: 'Fax', email: 'Email', website: 'Website' }],
+  ['Reviewer', { username: 'Mapped by', createdon: 'Created on', modifiedon: 'Modified on' }]];
+const hdfLabel = k => { const t = k.replace(/([a-z\d])([A-Z])/g, '$1 $2').replace(/_/g, ' '); return t.charAt(0).toUpperCase() + t.slice(1).toLowerCase(); };
+const hdfVal = (k, v) => { const m = /^(created|modified)on$/.test(k) && String(v).match(/^(\d{1,2})\/(\d{1,2})\/(\d{4})(?:\s+(\d{1,2}:\d{2}))?/); return m && +m[1] <= 12 ? `${m[2].padStart(2, '0')}-${m[1].padStart(2, '0')}-${m[3]}${m[4] ? ' ' + m[4] : ''}` : v; };   // the export writes MM/DD/YYYY; shown as DD-MM-YYYY like the rest of the portal
+function hdfAll(d) {
+  const left = new Map(Object.entries(d).map(([k, v]) => [k.toLowerCase(), [k, v]])), secs = HDF_SECS.map(([t, f]) => [t, Object.entries(f).filter(([k]) => left.has(k)).map(([k, l]) => { const v = left.get(k)[1]; left.delete(k); return [l, hdfVal(k, v)]; })]);
+  const checks = [], other = [];
+  left.forEach(([k, v]) => { if (/mismatch$/i.test(k)) { if (!/^(false|no|0)$/i.test(v)) checks.push([hdfLabel(k.replace(/^is(?=[A-Z])/i, '')), /^(true|yes|1)$/i.test(v) ? 'Yes' : v]); } else if (/score$/i.test(k)) { if (Number(v) !== 0) checks.push([hdfLabel(k), v]); } else other.push([hdfLabel(k), v]); });
+  return `<div class="hdf-all">${[...secs, ['Match checks', checks], ['Other details', other]].filter(x => x[1].length).map(([t, f]) => `<section><h4>${esc(t)}</h4><dl>${f.map(([l, v]) => `<dt>${esc(l)}</dt><dd>${esc(v)}</dd>`).join('')}</dl></section>`).join('')}</div>`;
+}
+const hdfCanOpen = j => j.status === 'done' || j.status === 'processing' || j.status === 'cancelled' || j.status === 'failed' || j.status === 'paused';   // same files as "View results"
+function hdfOpenBtn(job) {   // opens the file chosen in the box
+  return !job ? '<button type="button" class="ghost sm" disabled title="Choose one file first">Open file</button>' : hdfCanOpen(job) ? `<button type="button" class="sm" data-hopenf="${esc(job.id)}" title="Open the results of ${esc(job.file_name)}">Open file</button>` : '<button type="button" class="ghost sm" disabled title="This file has no results yet">Not audited yet</button>';
+}
 function hdfGroup(g, sel) {   // sel: the file chosen in this box, or empty for all files
   const names = [...new Set(g.rows.map(x => x.r.name))], files = [...new Map(g.rows.map(x => [x.job.id, x.job])).values()], inFile = id => g.rows.filter(x => x.job.id === id).length;
   const row = x => { const d = k => hdfCol(x, k), addr = ['line1', 'line2', 'cityname', 'statename', 'zipcode', 'countryname'].map(d).filter(Boolean).join(', '), geo = [d('lat'), d('long')].filter(Boolean).join(', ');
-    return `<tr data-hj="${esc(x.job.id)}"${sel && sel !== x.job.id ? ' hidden' : ''}><td><b>${esc(x.r.name || '—')}</b></td><td>${esc(addr || '—')}${geo ? `<div class="sub">${esc(geo)}</div>` : ''}</td><td>${esc(d('suppliername') || '—')}${d('supplierhotelid') ? `<div class="sub">ID ${esc(d('supplierhotelid'))}</div>` : ''}</td><td>${esc(d('phones') || '—')}</td><td><b>${esc(x.job.file_name)}</b><div class="sub">${esc(TYPE[x.job.file_type] || x.job.file_type)} · uploaded ${fmtDate(x.job.created_at)} · Excel row ${x.r.row}</div></td><td data-hres="${esc(x.job.id)}" data-hrow="${x.r.row}"><span class="sub">Loading…</span></td><td><button type="button" class="link" data-hall aria-expanded="false">All data</button></td></tr><tr class="hdf-dr" hidden><td colspan="7"><div class="hdf-all">${Object.entries(x.r.d).map(([k, v]) => `<span><b>${esc(k)}</b> ${esc(v)}</span>`).join('')}</div></td></tr>`; };
-  const chip = (id, label) => `<button type="button" class="echip ${(sel || '') === id ? 'on' : ''}" data-hf="${esc(id)}" aria-pressed="${(sel || '') === id}">${label}</button>`;
-  return `<div class="hdf-g" data-hg="${esc(g.key)}"><div class="hdf-gh"><b>${g.id ? 'Vervotech ID ' + esc(g.id) : 'No Vervotech ID'}</b><span>${esc(names.slice(0, 3).join(' / '))}${names.length > 3 ? ` / +${names.length - 3} more names` : ''}</span><span class="sub">${g.rows.length} record${g.rows.length > 1 ? 's' : ''} in ${files.length} file${files.length > 1 ? 's' : ''}</span>${files.length > 1 ? `<div class="hdf-files" role="group" aria-label="Show one file">${chip('', `All files (${g.rows.length})`)}${files.map(j => chip(j.id, `${esc(j.file_name)} (${inFile(j.id)})`)).join('')}</div>` : ''}</div><div class="tbl-wrap"><table><thead><tr><th style="width:16%">Hotel name</th><th style="width:18%">Address</th><th style="width:12%">Supplier</th><th style="width:11%">Phone</th><th style="width:20%">Source file</th><th style="width:14%">Audit result</th><th>Details</th></tr></thead><tbody>${g.rows.map(row).join('')}</tbody></table></div></div>`;
+    return `<tr data-hj="${esc(x.job.id)}"${sel && sel !== x.job.id ? ' hidden' : ''}><td><b>${esc(x.r.name || '—')}</b></td><td>${esc(addr || '—')}${geo ? `<div class="sub">${esc(geo)}</div>` : ''}</td><td>${esc(d('suppliername') || '—')}${d('supplierhotelid') ? `<div class="sub">ID ${esc(d('supplierhotelid'))}</div>` : ''}</td><td>${esc(d('phones') || '—')}</td><td><b>${esc(x.job.file_name)}</b><div class="sub">${esc(TYPE[x.job.file_type] || x.job.file_type)} · uploaded ${fmtDate(x.job.created_at)} · Excel row ${x.r.row}</div></td><td data-hres="${esc(x.job.id)}" data-hrow="${x.r.row}"><span class="sub">Loading…</span></td><td><button type="button" class="link" data-hall aria-expanded="false">All data</button></td></tr><tr class="hdf-dr" hidden><td colspan="7">${hdfAll(x.r.d)}</td></tr>`; };
+  const cur = files.length > 1 ? sel || '' : files[0].id, chip = (id, label) => `<button type="button" class="echip ${cur === id ? 'on' : ''}" data-hf="${esc(id)}" aria-pressed="${cur === id}">${label}</button>`;
+  return `<div class="hdf-g" data-hg="${esc(g.key)}"><div class="hdf-gh"><b>${g.id ? 'Vervotech ID ' + esc(g.id) : 'No Vervotech ID'}</b><span>${esc(names.slice(0, 3).join(' / '))}${names.length > 3 ? ` / +${names.length - 3} more names` : ''}</span><span class="sub">${g.rows.length} record${g.rows.length > 1 ? 's' : ''} in ${files.length} file${files.length > 1 ? 's' : ''}</span><div class="hdf-files" role="group" aria-label="Choose a file">${files.length > 1 ? chip('', `All files (${g.rows.length})`) : ''}${files.map(j => chip(j.id, `${esc(j.file_name)} (${inFile(j.id)})`)).join('')}<span data-hob>${hdfOpenBtn(files.length > 1 ? files.find(j => j.id === sel) : files[0])}</span></div></div><div class="tbl-wrap"><table><thead><tr><th style="width:16%">Hotel name</th><th style="width:18%">Address</th><th style="width:12%">Supplier</th><th style="width:11%">Phone</th><th style="width:20%">Source file</th><th style="width:14%">Audit result</th><th>Details</th></tr></thead><tbody>${g.rows.map(row).join('')}</tbody></table></div></div>`;
 }
 // audit results of the files shown (final decision: the latest of audit, correction and reviewer decision), read again after a minute
 async function hdfResults(ids) {
@@ -3194,7 +3215,7 @@ function hdfFill(out) {
   out.querySelectorAll('[data-hres]').forEach(td => {
     const f = HDF.res.get(td.dataset.hres), x = f && f.by.get(+td.dataset.hrow); if (!f) return;
     td.innerHTML = f.err ? '<span class="sub">Could not load the result</span>' : !x ? '<span class="sub">Not audited yet</span>'
-      : `${x.prov ? '<span class="sub">Audit in process</span>' : `<span class="pill ${VCLS[x.v] || ''}">${esc(L(x.v))}</span>${x.reason ? `<div class="sub">${esc(x.reason)}</div>` : ''}`}<div><button type="button" class="link" data-hopen="${esc(td.dataset.hres)}" data-hunit="${esc(x.unit)}">Open pair ${esc(x.no || x.unit)}</button></div>`;
+      : `${x.prov ? '<span class="sub">Audit in process</span>' : `<span class="pill ${VCLS[x.v] || ''}">${esc(L(x.v))}</span>${x.reason ? `<div class="sub">${esc(x.reason)}</div>` : ''}`}<div><button type="button" class="ghost sm hdf-go" data-hopen="${esc(td.dataset.hres)}" data-hunit="${esc(x.unit)}" title="Open this pair in its file">Go to pair ${esc(x.no || x.unit)}</button></div>`;
   });
 }
 function openHotelFinder() {
@@ -3220,10 +3241,11 @@ function openHotelFinder() {
           if (f.n !== lastN) { lastN = f.n; paint(); }
         };
         out.onclick = e => {
-          const c = e.target.closest('[data-hf]'), o = e.target.closest('[data-hopen]'), a = e.target.closest('[data-hall]');
-          if (c) { const g = c.closest('[data-hg]'), id = c.dataset.hf; sel.set(g.dataset.hg, id); g.querySelectorAll('[data-hf]').forEach(b => { const on = b === c; b.classList.toggle('on', on); b.setAttribute('aria-pressed', on); }); g.querySelectorAll('tr[data-hj]').forEach(tr => { tr.hidden = !!id && tr.dataset.hj !== id; }); g.querySelectorAll('.hdf-dr').forEach(tr => { tr.hidden = true; }); g.querySelectorAll('[data-hall]').forEach(b => b.setAttribute('aria-expanded', 'false')); }
-          else if (a) { const d = a.closest('tr').nextElementSibling; d.hidden = !d.hidden; a.setAttribute('aria-expanded', !d.hidden); }
+          const c = e.target.closest('[data-hf]'), o = e.target.closest('[data-hopen]'), a = e.target.closest('[data-hall]'), of = e.target.closest('[data-hopenf]');
+          if (c) { const g = c.closest('[data-hg]'), id = c.dataset.hf; sel.set(g.dataset.hg, id); g.querySelectorAll('[data-hf]').forEach(b => { const on = b === c; b.classList.toggle('on', on); b.setAttribute('aria-pressed', on); }); g.querySelector('[data-hob]').innerHTML = hdfOpenBtn(hdfJobs().find(j => j.id === id)); g.querySelectorAll('tr[data-hj]').forEach(tr => { tr.hidden = !!id && tr.dataset.hj !== id; }); g.querySelectorAll('.hdf-dr').forEach(tr => { tr.hidden = true; }); g.querySelectorAll('[data-hall]').forEach(b => { b.setAttribute('aria-expanded', 'false'); b.textContent = 'All data'; }); }
+          else if (a) { const d = a.closest('tr').nextElementSibling; d.hidden = !d.hidden; a.setAttribute('aria-expanded', !d.hidden); a.textContent = d.hidden ? 'All data' : 'Hide data'; }
           else if (o) hdfOpenPair(o.dataset.hopen, o.dataset.hunit);
+          else if (of) hdfOpenPair(of.dataset.hopenf);
           else if (e.target.id === 'hdfmore') { shownN += 50; paint(); }
         };
         const loading = hdfLoad(); HDF.tick = () => { if (!timer) timer = setTimeout(show, 120); }; show(); await loading; clearTimeout(timer); show();
@@ -3234,7 +3256,8 @@ function openHotelFinder() {
 async function hdfOpenPair(jid, unit) {
   const j = jobsData.find(x => x.id === jid && !x.removed_at); if (!j) { toast('That file is no longer in the files list.'); return; }
   $('modalRoot').innerHTML = ''; if (!inMode(j)) setMode(modeOf(j));
-  await viewJob(j); setFocus(unit, true, true);
+  await viewJob(j); if (!unit) return;
+  setFocus(unit, false); const tb = document.querySelector(`#rtable tbody.pg[data-u="${CSS.escape(unit)}"]`); if (tb) tb.scrollIntoView({ block: 'center' }); else toast('That pair is not in the results of this file.');
 }
 $('hdfbtn').onclick = openHotelFinder;
 // ---------- keyboard shortcuts ----------
