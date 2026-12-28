@@ -444,6 +444,11 @@
   .setnav button[aria-current="true"] { background: var(--blue-50, #eff4ff); color: var(--blue-700); }
   .setp section { display: grid; gap: 12px; align-content: start; } .setp section[hidden] { display: none; } .setp h3 { margin: 0; font-size: 16px; color: var(--ink); }
   .setm .simlist { max-height: 46vh; }
+  .qlist { list-style: none; margin: 0; padding: 0; max-height: 46vh; overflow: auto; border: 1px solid var(--line); border-radius: 9px; }
+  .qlist li { display: flex; align-items: center; gap: 10px; padding: 8px 10px; border-bottom: 1px solid var(--line-2); } .qlist li:last-child { border-bottom: 0; }
+  .qlist .qn { flex: none; width: 50px; text-align: center; } .qlist input.qn { height: 32px; padding: 0 4px; }
+  .qlist .qf { flex: 1; min-width: 0; } .qlist .qf b { overflow-wrap: anywhere; } .qlist .qb { flex: none; display: flex; gap: 4px; }
+  @media (max-width: 640px) { .qlist li { flex-wrap: wrap; } .qlist .qf { flex: 1 1 calc(100% - 60px); } .qlist .qb { margin-left: 60px; } }
   @media (max-width: 720px) { .setw { grid-template-columns: minmax(0, 1fr); min-height: 0; } .setnav { flex-direction: row; overflow-x: auto; border-right: 0; border-bottom: 1px solid var(--line); padding: 0 0 8px; } .setnav button { white-space: nowrap; } .setnav button small { display: none; } }
   .esconn { border: 1px solid var(--line); border-radius: 10px; padding: 10px 12px; display: grid; gap: 8px; } .esconn .acts { display: flex; gap: 8px; }
   .esrow { display: flex; gap: 8px; align-items: center; margin-bottom: 6px; } .esrow [data-ey] { width: 72px; height: 34px; } .esrow [data-ep], .esrow [data-eu] { flex: 1; min-width: 0; height: 34px; } .esconn code { font-size: 12px; word-break: break-all; }
@@ -871,6 +876,7 @@ body.mode-rej .uico:hover { border-color: #dc2626; color: #b91c1c; background: #
         <input type="text" id="jq" placeholder="Search file name…">
         <label class="sub">From <input type="date" id="jfrom"></label>
         <label class="sub">To <input type="date" id="jto"></label>
+        <button class="ghost sm" id="queuebtn" type="button" title="See the files waiting for the audit and the order they are audited in">Audit queue</button>
         <button class="ghost sm" id="refresh"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 11a8 8 0 1 0-2.3 5.7M20 4v7h-7"/></svg>Refresh</button>
       </div>
     </div>
@@ -1506,9 +1512,56 @@ function minutesLeft(j) {   // rough: about 1.5 pairs a minute per file (4 runne
   return j.est_minutes || null;
 }
 const fmtLeft = m => m >= 90 ? `about ${Math.round(m / 60 * 10) / 10} h left` : `about ${m} min left`;
+// ---------- audit queue: the order the waiting files are audited in ----------
+// An admin's order is a list of file ids in portal_settings 'audit_queue_order'. The audit runs (claim.py) read the same list before they take a file:
+// files in the list first, in that order; files that are not in it (new uploads) after them, oldest upload first. Nothing saved = upload order.
+const queueOrder = () => { const v = jsonSet(SETTINGS.audit_queue_order); return Array.isArray(v) ? v : []; };
+const byUpload = (a, b) => a.created_at < b.created_at ? -1 : a.created_at > b.created_at ? 1 : 0;
+function queueCmp() { const o = new Map(queueOrder().map((id, i) => [id, i])), r = j => o.has(j.id) ? o.get(j.id) : o.size; return (a, b) => r(a) - r(b) || byUpload(a, b); }
+const queueFiles = () => jobsData.filter(j => !j.removed_at && ['queued', 'uploaded', 'processing', 'paused'].includes(j.status) && (!MYEFF || MYEFF['sec_' + modeOf(j)])).sort(queueCmp());
+async function loadQueueOrder() { try { const { data, error } = await sb.from(T('portal_settings')).select('value').eq('key', 'audit_queue_order'); if (error) return false; SETTINGS.audit_queue_order = data && data[0] ? data[0].value : null; return true; } catch (e) { return false; } }
+async function openQueue() {
+  await loadJobs();
+  if (!await loadQueueOrder()) { alert('Could not read the audit queue. Please try again.'); return; }
+  const adm = isAdmin(), before = JSON.stringify(queueOrder()); let list = queueFiles();
+  const orig = list.map(j => j.id).join();
+  const row = (j, i) => {
+    const t = j.pairs_total || 0, d = Math.min(j.progress_done || 0, t), run = j.status === 'processing', pau = j.status === 'paused', nm = esc(j.file_name);
+    return `<li data-qi="${i}">${adm ? `<input type="text" inputmode="numeric" class="qn" data-qp value="${i + 1}" aria-label="Place of ${nm} in the queue">` : `<span class="qn"><b>${i + 1}</b></span>`}
+      <div class="qf"><b>${nm}</b> ${typeBadge(j.file_type)}${run ? ' <span class="pill p-info">Auditing now</span>' : pau ? ' <span class="pill p-neutral">Paused</span>' : ''}<div class="sub">${t ? `${d} of ${t} pairs done · ` : ''}uploaded ${fmtDT(ts(j.created_at))} IST${pau ? ' · skipped until you press Resume' : ''}</div></div>
+      ${adm ? `<span class="qb"><button type="button" class="sm ghost" data-qm="top" ${i ? '' : 'disabled'} aria-label="Move ${nm} to the top">Top</button><button type="button" class="sm ghost" data-qm="up" ${i ? '' : 'disabled'} aria-label="Move ${nm} up">↑</button><button type="button" class="sm ghost" data-qm="down" ${i < list.length - 1 ? '' : 'disabled'} aria-label="Move ${nm} down">↓</button></span>` : ''}</li>`;
+  };
+  const ask = modal({ title: 'Audit file queue', body: `<div class="sub">Files are audited from top to bottom.${adm ? ' Move a file with the buttons, or type its new place and press Enter. Then press Save order.' : ' Only admins can change the order.'}</div>
+    <ol class="qlist" id="qlist"></ol>
+    <div class="sub">A file being audited now is not interrupted. If its run ends before all pairs are done, it waits at its place in this list. New uploads join at the end. Pairs from the Compare page always go first.</div>
+    ${adm && list.length > 1 ? '<div><button type="button" class="sm ghost" id="qreset">Back to upload order</button></div>' : ''}<div class="msg bad merr"></div>`,
+    buttons: adm && list.length > 1 ? [{ label: 'Cancel', cls: 'ghost', value: null }, { label: 'Save order', value: () => list }] : [{ label: 'Close', cls: 'ghost', value: null }] });
+  const box = document.querySelector('.modal'), ol = box.querySelector('#qlist'); box.classList.add('wide');
+  const move = (from, to) => { to = Math.min(Math.max(0, to), list.length - 1); const [x] = list.splice(from, 1); list.splice(to, 0, x); paint(); return to; };
+  const paint = () => {
+    const sc = ol.scrollTop; ol.innerHTML = list.length ? list.map(row).join('') : '<li class="sub">No files are waiting.</li>'; ol.scrollTop = sc;
+    ol.querySelectorAll('[data-qm]').forEach(b => b.onclick = () => {
+      const i = +b.closest('li').dataset.qi, k = b.dataset.qm, to = move(i, k === 'top' ? 0 : k === 'up' ? i - 1 : i + 1), li = ol.children[to];
+      li.scrollIntoView({ block: 'nearest' }); const n = li.querySelector(`[data-qm="${k}"]`); (n.disabled ? li.querySelector('[data-qp]') : n).focus();
+    });
+    ol.querySelectorAll('[data-qp]').forEach(p => p.onchange = () => { const i = +p.closest('li').dataset.qi, v = p.value.trim(); if (/^\d{1,4}$/.test(v) && +v > 0) ol.children[move(i, +v - 1)].scrollIntoView({ block: 'nearest' }); else p.value = i + 1; });
+  };
+  paint();
+  const rs = box.querySelector('#qreset'); if (rs) rs.onclick = () => { list.sort(byUpload); paint(); };
+  const r = await ask;
+  if (!r || r.map(j => j.id).join() === orig) return;
+  if (!await loadQueueOrder()) { alert('The order was not saved: the portal could not reach its database. Please try again.'); return; }
+  if (JSON.stringify(queueOrder()) !== before) { alert('Someone else changed the order while this window was open, so yours was not saved. The current order opens now.'); renderJobs(); openQueue(); return; }
+  const ids = r.map(j => j.id), up = [...r].sort(byUpload).map(j => j.id).join() === ids.join();
+  const { error } = await sb.from(T('portal_settings')).upsert({ key: 'audit_queue_order', value: up ? [] : ids, updated_by: myName() || 'admin', updated_at: new Date().toISOString() });
+  if (error) { alert('Could not save the order: ' + error.message); return; }
+  await logAct('Audit queue order changed', { details: { order: r.map(j => j.file_name) } });
+  await loadQueueOrder(); renderJobs(); toast('Order saved. The next audit run follows it.');
+}
+$('queuebtn').onclick = openQueue;
 function queuePos(j) {
   const running = jobsData.filter(x => !x.removed_at && x.status === 'processing').length;
-  const q = jobsData.filter(x => !x.removed_at && ['queued', 'uploaded'].includes(x.status)).sort((a, b) => a.created_at < b.created_at ? -1 : 1);
+  const q = jobsData.filter(x => !x.removed_at && ['queued', 'uploaded'].includes(x.status)).sort(queueCmp());
   const i = q.findIndex(x => x.id === j.id);
   return { pos: i + 1, waits: running + i >= 4 };   // 4 runner copies, one file each
 }
@@ -1649,6 +1702,7 @@ async function loadJobs() {
   setConn(true, 'Connected'); $('connbar').classList.add('hidden');
   const wasBusy = currentJob && ['queued', 'processing'].includes(currentJob.status);
   data = (data || []).filter(j => j.env !== 'compare');   // pairs sent from the Compare page are not files
+  await loadQueueOrder();   // the queue number shown on each waiting file follows the saved order
   jobsData = data; notifyDone(data);
   renderJobs(); try { histPaint(); } catch (e) {} try { calPaint(); if (!SPLIST && document.body.dataset.page === 'upload' && TOKEN()) calLoad(); } catch (e) {} loadManualReviewers().then(ch => { if (ch) renderJobs(); }).catch(() => {});
   autoRefreshResults(wasBusy);
