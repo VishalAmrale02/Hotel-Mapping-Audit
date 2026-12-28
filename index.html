@@ -201,7 +201,7 @@
   .mistk { display: inline-block; font-size: 11px; padding: 0 6px; border-radius: 999px; background: #f2f4f7; color: #344054; margin-left: 4px; }
   .pst { font-size: 11px; padding: 1px 7px; border-radius: 999px; font-weight: 600; } .pst.auto { background: #dcfce7; color: #166534; } .pst.manual { background: #ffedd5; color: #9a3412; } .pst.disabled { background: #f2f4f7; color: #475467; }
   .mapdif { color: #b42318; } .tag-map { background: #fef3f2; color: #b42318; border: 1px solid #fecdca; }
-  .hno { display: inline-grid; place-items: center; min-width: 18px; height: 18px; padding: 0 4px; margin-right: 5px; border-radius: 999px; background: #e0e7ff; color: #3730a3; font-size: 11px; font-weight: 700; vertical-align: 1px; }
+  .hno { display: inline-grid; place-items: center; min-width: 18px; height: 18px; padding: 0 4px; margin-right: 1px; border-radius: 999px; background: #e0e7ff; color: #3730a3; font-size: 11px; font-weight: 700; vertical-align: 1px; }
   .tag-g3 { background: #eef4ff; color: #3538cd; border: 1px solid #c7d7fe; }
   .dlopt .opt { display: flex; gap: 8px; align-items: flex-start; margin: 4px 0; } .dlfiles { max-height: 220px; overflow: auto; border: 1px solid var(--line, #e4e7ec); border-radius: 8px; padding: 6px 8px; margin-top: 4px; }
   .selhelp { display: flex; gap: 12px; align-items: center; flex-wrap: wrap; font-size: 12.5px; margin: 4px 0 8px; }
@@ -2295,7 +2295,7 @@ const badLink = (root, id) => [...root.querySelectorAll(`#${id} input`)].map(i =
 const readLinks = (root, id) => [...new Set([...root.querySelectorAll(`#${id} input`)].map(i => i.value.trim()).filter(Boolean))].slice(0, 30).map(url => ({ url, site: siteOfUrl(url) }));
 const rowsTxt = r => { r = (r || []).map(Number).sort((a, b) => a - b); return !r.length ? '' : r.length === 2 && r[1] === r[0] + 1 ? `Rows ${r[0]}-${r[1]}` : `Excel rows ${r.join(', ')}`; };   // Excel row numbers of the pair (header row not counted)
 const pairBad = p => !p.provisional && Array.isArray(p.excelRows) && p.excelRows.length > 0 && p.excelRows.length !== 2;
-const BUILD = '2026-12-28-limit-alerts-1';
+const BUILD = '2026-12-28-copy-name-1';
 async function checkBuild() { try { const h = await fetch(location.pathname + '?v=' + Date.now(), { cache: 'no-store' }).then(r => r.text()); const m = h.match(/const BUILD = '([^']+)'/); if (m && m[1] !== BUILD && !document.getElementById('newver')) document.body.insertAdjacentHTML('afterbegin', `<div id="newver" style="position:fixed;top:8px;left:50%;transform:translateX(-50%);z-index:9999;background:#1d4ed8;color:#fff;padding:8px 14px;border-radius:10px;font-size:13px;box-shadow:0 6px 18px rgba(0,0,0,.2)">A newer version of the portal is available. <button type="button" onclick="location.reload()" style="margin-left:8px;background:#fff;color:#1d4ed8;border:0;border-radius:7px;padding:3px 10px;font-weight:700;cursor:pointer">Reload</button></div>`); } catch (e) {} }
 setTimeout(checkBuild, 15000); setInterval(checkBuild, 10 * 60 * 1000);
 const unitNum = u => String(parseInt(String(u || '').replace(/\D/g, ''), 10));
@@ -2412,11 +2412,13 @@ function hotelCell(p) {
   const cells = [...byMaster.values()].map((x, hi) => {
     const o = other(x), q = [x.hotelName, x.address].filter(Boolean).join(', '), b = bnoOf(x.street || x.address);
     const imgq = [x.hotelName, x.city || x.address].filter(Boolean).join(' ');
-    return `<div class="hotel"><span class="hno">${hi + 1}</span><b>${o ? hl(x.hotelName, o.hotelName) : esc(x.hotelName)}</b><span class="ico"><a href="https://www.google.com/search?q=${gq(q)}" target="_blank" rel="noopener" title="Google search: name + address">${ICON_G}</a><a href="https://www.google.com/maps/search/?api=1&query=${gq(q)}" target="_blank" rel="noopener" title="Google Maps: name + address">${ICON_M}</a><a href="https://www.google.com/search?q=${gq(imgq)}" target="_blank" rel="noopener" title="Google search: name + city">${ICON_P}</a></span><div class="sub">${esc(x.address || '—')}</div>${showB && b ? `<div class="bno">Building no.: <b class="${bdiff ? 'dif' : ''}">${esc(b)}</b></div>` : ''}<div class="sub">M${esc(x.masterId)} · ${esc(x.supplier || '')}</div>${'mapper' in x ? `<div class="sub">Mapped by: <b class="${mdiff ? 'mapdif' : ''}">${esc(x.mapper || '—')}</b></div>` : ''}</div>`;
+    return `<div class="hotel"><span class="hno">${hi + 1}</span> <b>${o ? hl(x.hotelName, o.hotelName) : esc(x.hotelName)}</b><span class="ico"><a href="https://www.google.com/search?q=${gq(q)}" target="_blank" rel="noopener" title="Google search: name + address">${ICON_G}</a><a href="https://www.google.com/maps/search/?api=1&query=${gq(q)}" target="_blank" rel="noopener" title="Google Maps: name + address">${ICON_M}</a><a href="https://www.google.com/search?q=${gq(imgq)}" target="_blank" rel="noopener" title="Google search: name + city">${ICON_P}</a></span><div class="sub">${esc(x.address || '—')}</div>${showB && b ? `<div class="bno">Building no.: <b class="${bdiff ? 'dif' : ''}">${esc(b)}</b></div>` : ''}<div class="sub">M${esc(x.masterId)} · ${esc(x.supplier || '')}</div>${'mapper' in x ? `<div class="sub">Mapped by: <b class="${mdiff ? 'mapdif' : ''}">${esc(x.mapper || '—')}</b></div>` : ''}</div>`;
   }).join('');
   const d = A && B ? havM(A, B) : null;
   return cells + (d != null ? `<div class="dist">Distance between the two hotels: <b>${fmtDist(d)}</b> · <button class="link" data-map="${esc(p.unitId)}">Map</button></div>` : '');
 }
+// Double-click on a hotel name selects the whole name without its number; dragging over the pair still copies the numbers.
+document.addEventListener('dblclick', e => { const b = e.target.closest && e.target.closest('.hotel > b'); if (b) getSelection().selectAllChildren(b); });
 const ICON_P = '<svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="#9333ea" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="5" width="18" height="14" rx="2"/><circle cx="9" cy="11" r="2"/><path d="M21 16l-5-5-8 8"/></svg>';
 function siteStatusOf(p) {
   if (p.siteStatus) return p.siteStatus;
