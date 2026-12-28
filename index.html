@@ -583,7 +583,7 @@ body.mode-rej .uico:hover { border-color: #dc2626; color: #b91c1c; background: #
   #cmp .audpair .kp th { white-space: nowrap; } #cmp .audpair a { overflow-wrap: anywhere; }
   #cmp .audpair a, #cmp .audcard a { color: #1d4ed8; } html[data-theme="dark"] #cmp .audpair a { color: #84adff; } #cmp .audpair .pline { display: block; line-height: 1.6; }
   #cmp .dwred { color: #d92d20; font-weight: 700; } html[data-theme="dark"] #cmp .dwred { color: #f97066; } #cmp .audpair .kp th .dwred { color: #d92d20; }
-  .dwsite { font-size: 13px; line-height: 1.6; } .dwsite b { font-weight: 600; } .dwsite .multi { color: var(--err); } .dw .lst { margin: 4px 0 8px; overflow-wrap: anywhere; } .dw .lst a { font-weight: 600; } .lkgrp + .lkgrp { margin-top: 10px; } .lkrow { margin: 4px 0 8px; overflow-wrap: anywhere; } .lkrow .lkname { margin-top: 3px; font-size: 13px; font-weight: 600; }
+  .dwsite { font-size: 13px; line-height: 1.6; } .dwsite b { font-weight: 600; } .dwsite .multi { color: var(--err); } .dw .lst { margin: 4px 0 8px; overflow-wrap: anywhere; } .dw .lst a { font-weight: 600; } .lkgrp + .lkgrp { margin-top: 10px; }
   #cmp .dwtop { border-left: 4px solid #d92d20; padding: 4px 8px; margin: 6px 0; background: var(--err-bg, #fef3f2); border-radius: 6px; } #cmp .dwtop:has(.okm) { border-left-color: #12b76a; background: transparent; }
   #cmp .fbsec { margin: 16px 0 4px; } #cmp .fbsec > summary { cursor: pointer; font-size: 15px; } #cmp .fblist li.fbnew { background: #ecfdf3; border-radius: 6px; padding: 2px 4px; }
   #cmp .newtag { background: #12b76a; color: #fff; border-radius: 6px; padding: 0 6px; font-size: 11px; font-weight: 700; } html[data-theme="dark"] #cmp .fblist li.fbnew { background: #053321; }
@@ -2244,7 +2244,7 @@ const badLink = (root, id) => [...root.querySelectorAll(`#${id} input`)].map(i =
 const readLinks = (root, id) => [...new Set([...root.querySelectorAll(`#${id} input`)].map(i => i.value.trim()).filter(Boolean))].slice(0, 30).map(url => ({ url, site: siteOfUrl(url) }));
 const rowsTxt = r => { r = (r || []).map(Number).sort((a, b) => a - b); return !r.length ? '' : r.length === 2 && r[1] === r[0] + 1 ? `Rows ${r[0]}-${r[1]}` : `Excel rows ${r.join(', ')}`; };   // Excel row numbers of the pair (header row not counted)
 const pairBad = p => !p.provisional && Array.isArray(p.excelRows) && p.excelRows.length > 0 && p.excelRows.length !== 2;
-const BUILD = '2026-12-28-separate-proof-links';
+const BUILD = '2026-12-28-link-buttons-only';
 async function checkBuild() { try { const h = await fetch(location.pathname + '?v=' + Date.now(), { cache: 'no-store' }).then(r => r.text()); const m = h.match(/const BUILD = '([^']+)'/); if (m && m[1] !== BUILD && !document.getElementById('newver')) document.body.insertAdjacentHTML('afterbegin', `<div id="newver" style="position:fixed;top:8px;left:50%;transform:translateX(-50%);z-index:9999;background:#1d4ed8;color:#fff;padding:8px 14px;border-radius:10px;font-size:13px;box-shadow:0 6px 18px rgba(0,0,0,.2)">A newer version of the portal is available. <button type="button" onclick="location.reload()" style="margin-left:8px;background:#fff;color:#1d4ed8;border:0;border-radius:7px;padding:3px 10px;font-weight:700;cursor:pointer">Reload</button></div>`); } catch (e) {} }
 setTimeout(checkBuild, 15000); setInterval(checkBuild, 10 * 60 * 1000);
 const unitNum = u => String(parseInt(String(u || '').replace(/\D/g, ''), 10));
@@ -2385,18 +2385,10 @@ function dwCell(p) {
 }
 // Compact proof links: just the site name as a link (new tab); the description only as a hover tooltip.
 // The same site more than once gets a number: "ViaMichelin 1", "ViaMichelin 2".
-function linkChipList(list) {
+function linkChips(list) {
   const nameOf = l => { const n = String(l.site || '').replace(/\s*\(.*\)\s*$/, '').trim(); return !n || /^(official( site)?|other|hotel website|website|extra proof)$/i.test(n) ? siteOfUrl(l.url) : n; }, cnt = {}, seen = {};
   list.forEach(l => { const n = nameOf(l); cnt[n] = (cnt[n] || 0) + 1; });
-  return list.map(l => { const n = nameOf(l), k = cnt[n] > 1 ? ` ${seen[n] = (seen[n] || 0) + 1}` : ''; return `<a class="lkchip" href="${esc(l.url)}" target="_blank" rel="noopener" title="${esc([l.site && nameOf(l) !== l.site ? l.site : '', l.tip, l.url].filter(Boolean).join('\n'))}">${esc(n + k)}</a>`; });
-}
-const linkChips = list => linkChipList(list).join('');
-// One proof link with the name and address that its page shows. A link without a saved name stays a plain chip.
-function linkRows(list) {
-  const chips = linkChipList(list), plain = [], rows = [];
-  list.forEach((l, i) => { if (!l.name) return plain.push(chips[i]);
-    rows.push(`<div class="lkrow">${chips[i]}<div class="lkname">${esc(l.name)}</div><div class="sub">${esc(l.address || 'Address not shown')}</div></div>`); });
-  return rows.join('') + (plain.length ? `<div class="lkc">${plain.join('')}</div>` : '');
+  return list.map(l => { const n = nameOf(l), k = cnt[n] > 1 ? ` ${seen[n] = (seen[n] || 0) + 1}` : ''; return `<a class="lkchip" href="${esc(l.url)}" target="_blank" rel="noopener" title="${esc([l.site && nameOf(l) !== l.site ? l.site : '', l.tip, l.url].filter(Boolean).join('\n'))}">${esc(n + k)}</a>`; }).join('');
 }
 const proofTxt = l => { const o = shownOn(l); return o.name ? [o.name, o.address || 'address not shown'].join(' · ') : l.whatItShows || ''; };
 const shownOn = l => ({ name: !l.linkStatus || l.linkStatus === 'open' ? l.nameShown || '' : '', address: /^not (shown|captured)/i.test(l.addressShown || '') ? '' : l.addressShown || '' });
@@ -2424,13 +2416,13 @@ const akaNote = p => (p.aka || []).length || (p.links || []).some(l => AKA_RX.te
 function linksCell(p) {
   const seen = new Set();
   const uniq = l => { if (!l.url || seen.has(l.url)) return false; seen.add(l.url); return true; };
-  const otaL = (p.listings || []).filter(uniq).sort((a, b) => OTAS.indexOf(a.site) - OTAS.indexOf(b.site)).map(l => ({ url: l.url, site: l.site, tip: '', name: l.name || '', address: l.address && !/^not captured/i.test(l.address) ? l.address : '' }));
+  const otaL = (p.listings || []).filter(uniq).sort((a, b) => OTAS.indexOf(a.site) - OTAS.indexOf(b.site)).map(l => ({ url: l.url, site: l.site, tip: [l.name, l.address && !/^not captured/i.test(l.address) ? l.address : ''].filter(Boolean).join(' · ') }));
   const isAka = l => (p.aka || []).some(a => a.url === l.url);
-  const akL = [...new Map([...(p.aka || []), ...(p.links || []).filter(isAka)].filter(l => l && l.url).map(l => [l.url, l])).values()].map(l => { seen.add(l.url); const o = shownOn(l); return { url: l.url, site: l.site, tip: l.whatItShows || '', name: o.name || l.whatItShows || '', address: o.name ? o.address : ' ' }; });
-  const exL = (p.links || []).filter(uniq).map(l => ({ url: l.url, site: l.site, tip: l.whatItShows || '', ...shownOn(l) }));
+  const akL = [...new Map([...(p.aka || []), ...(p.links || []).filter(isAka)].filter(l => l && l.url).map(l => [l.url, l])).values()].map(l => { seen.add(l.url); return { url: l.url, site: l.site, tip: proofTxt(l) }; });
+  const exL = (p.links || []).filter(uniq).map(l => ({ url: l.url, site: l.site, tip: proofTxt(l) }));
   const g0 = twoHotels(p)[0], gL = g0 ? [{ url: `https://www.google.com/search?q=${gq([g0.hotelName, g0.address].filter(Boolean).join(', '))}`, site: 'Google search', tip: 'Google search: ' + [g0.hotelName, g0.address].filter(Boolean).join(', ') }] : [];
   if (!otaL.length && !akL.length && !exL.length && !gL.length && !akaNamesOf(p.aka, twoHotels(p).map(x => x.hotelName)).length) return '<span class="sub">—</span>';
-  const grp = (h, l) => l.length ? `<div class="lkgrp"><div class="lkh">${h}</div>${linkRows(l)}</div>` : '';
+  const grp = (h, l) => l.length ? `<div class="lkgrp"><div class="lkh">${h}</div><div class="lkc">${linkChips(l)}</div></div>` : '';
   const two = twoHotels(p), akN = akaNamesOf(p.aka, two.map(x => x.hotelName)), akP = two[0] ? [two[0].city, two[0].country].filter(Boolean).join(' ') : '';
   const akDw = akN.length ? `<div class="lkh">Double web - other names</div>${akaDwHtml(akN, akP)}` : '';
   return `<div class="links">${grp('Double web links (Booking.com, Expedia, Hotels.com)', otaL)}${grp('Also known as proof', akL)}${akaNote(p) ? `<div class="lkgrp"><div class="lkh">Also known as proof</div><div class="sub">${esc(akaNote(p))}</div></div>` : ''}${akDw}${grp('Extra proof (other websites)', exL)}<div class="lkc" style="margin-top:4px">${linkChips(gL)}</div></div>`;
