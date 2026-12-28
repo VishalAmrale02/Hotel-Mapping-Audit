@@ -607,6 +607,10 @@ body.mode-rej .uico:hover { border-color: #dc2626; color: #b91c1c; background: #
   .jrev button[data-jr="pend"][aria-pressed="true"] { color: #b54708; }
   .jrev button[data-jr="done"][aria-pressed="true"] { color: #067647; }
   .jtype .n { margin-left: 5px; font-weight: 500; color: var(--muted); }
+  .modal.hdf { width: min(1240px, 100%); } .hdf-f { display: flex; gap: 8px; flex-wrap: wrap; } .hdf-f input { flex: 1 1 260px; }
+  .hdf-g { border: 1px solid var(--line); border-radius: 10px; margin-bottom: 14px; overflow: hidden; } .hdf-gh { display: flex; align-items: center; gap: 4px 12px; flex-wrap: wrap; padding: 10px 14px; background: var(--neutral-bg); border-bottom: 1px solid var(--line); color: var(--ink); }
+  .hdf-g table { min-width: 900px; } .hdf-g th, .hdf-g td { padding: 9px 12px; font-size: 13px; overflow-wrap: anywhere; } .hdf-g tr:last-child > td { border-bottom: 0; } .hdf-g td b { color: var(--ink); }
+  .hdf-g summary { cursor: pointer; color: var(--blue-600); white-space: nowrap; } .hdf-all { display: grid; grid-template-columns: auto 1fr; gap: 2px 10px; margin-top: 6px; font-size: 12px; }
   .msg .golink { margin-left: 8px; padding: 0; border: 0; background: none; box-shadow: none; min-height: 0; height: auto; color: var(--blue-700); font-weight: 650; text-decoration: underline; cursor: pointer; }
   .ppanel { position: fixed; left: 50%; transform: translateX(-50%); top: 80px; z-index: 60; background: var(--card); border: 1px solid var(--line); border-radius: 12px; box-shadow: 0 16px 40px rgba(15,23,42,.25); padding: 14px; width: min(520px, 94vw); display: grid; gap: 8px; }
   .ppanel .btns { display: flex; flex-wrap: wrap; gap: 6px; }
@@ -868,7 +872,7 @@ body.mode-rej .uico:hover { border-color: #dc2626; color: #b91c1c; background: #
 
   <section class="card" data-page="files" id="filescard">
     <div class="card-h">
-      <div class="jhead"><div class="jhead-t"><h2>Files &amp; audit status</h2><div class="jtype" id="jtype" role="group" aria-label="Show which file type"></div><div class="jtype jrev" id="jrev" role="group" aria-label="Manual review"></div></div><p id="jobsSub">Most recent uploads first</p></div>
+      <div class="jhead"><div class="jhead-t"><h2>Files &amp; audit status</h2><div class="jtype" id="jtype" role="group" aria-label="Show which file type"></div><div class="jtype jrev" id="jrev" role="group" aria-label="Manual review"></div><button class="ghost sm" id="hdfbtn" type="button" title="Search every uploaded file by hotel name or Vervotech ID"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="M20 20l-3.5-3.5"/></svg>Hotel Data Finder</button></div><p id="jobsSub">Most recent uploads first</p></div>
       <div class="filters">
         <input type="text" id="jq" placeholder="Search file name…">
         <label class="sub">From <input type="date" id="jfrom"></label>
@@ -2295,7 +2299,7 @@ const badLink = (root, id) => [...root.querySelectorAll(`#${id} input`)].map(i =
 const readLinks = (root, id) => [...new Set([...root.querySelectorAll(`#${id} input`)].map(i => i.value.trim()).filter(Boolean))].slice(0, 30).map(url => ({ url, site: siteOfUrl(url) }));
 const rowsTxt = r => { r = (r || []).map(Number).sort((a, b) => a - b); return !r.length ? '' : r.length === 2 && r[1] === r[0] + 1 ? `Rows ${r[0]}-${r[1]}` : `Excel rows ${r.join(', ')}`; };   // Excel row numbers of the pair (header row not counted)
 const pairBad = p => !p.provisional && Array.isArray(p.excelRows) && p.excelRows.length > 0 && p.excelRows.length !== 2;
-const BUILD = '2026-12-28-copy-name-2';
+const BUILD = '2026-12-28-hotel-finder-1';
 async function checkBuild() { try { const h = await fetch(location.pathname + '?v=' + Date.now(), { cache: 'no-store' }).then(r => r.text()); const m = h.match(/const BUILD = '([^']+)'/); if (m && m[1] !== BUILD && !document.getElementById('newver')) document.body.insertAdjacentHTML('afterbegin', `<div id="newver" style="position:fixed;top:8px;left:50%;transform:translateX(-50%);z-index:9999;background:#1d4ed8;color:#fff;padding:8px 14px;border-radius:10px;font-size:13px;box-shadow:0 6px 18px rgba(0,0,0,.2)">A newer version of the portal is available. <button type="button" onclick="location.reload()" style="margin-left:8px;background:#fff;color:#1d4ed8;border:0;border-radius:7px;padding:3px 10px;font-weight:700;cursor:pointer">Reload</button></div>`); } catch (e) {} }
 setTimeout(checkBuild, 15000); setInterval(checkBuild, 10 * 60 * 1000);
 const unitNum = u => String(parseInt(String(u || '').replace(/\D/g, ''), 10));
@@ -3121,6 +3125,73 @@ async function resumeReview() {
   if (focusU) setFocus(focusU, true, true);
   toast(`Opened where you left off: ${j.file_name}${focusU ? ', ' + focusU : ''}.`);
 }
+// ---------- Hotel Data Finder: every row of every uploaded file, by hotel name or Vervotech ID ----------
+// Reads the original Excel files (so files still waiting for the audit are searched too) and keeps them in memory until the page is closed. Nothing is saved.
+const HDF = { files: new Map(), run: 0 };   // storage path -> { rows } or { err }
+const hdfNorm = t => String(t ?? '').normalize('NFKD').replace(/\p{M}/gu, '').toLowerCase().replace(/['’‘`´]/g, '').replace(/[^\p{L}\p{N}]+/gu, ' ').trim();
+const hdfId = v => { const t = String(v ?? '').trim(); return /^0*$/.test(t) ? '' : t; };   // 0 or empty = the hotel has no Vervotech ID yet
+function hdfRows(buf) {
+  const wb = XLSX.read(buf, { type: 'array', cellDates: false }), ws = wb.Sheets[wb.SheetNames[0]], r0 = ws['!ref'] ? XLSX.utils.decode_range(ws['!ref']).s.r : 0;
+  const aoa = XLSX.utils.sheet_to_json(ws, { header: 1, blankrows: true, defval: null });
+  const hi = aoa.slice(0, 10).findIndex(r => { const n = new Set((r || []).filter(v => v != null).map(v => String(v).trim().toLowerCase())); return (n.has('extmasterid') || n.has('unicaid')) && n.has('hotelname'); });
+  if (hi < 0) throw new Error('no heading row found');
+  const H = Array.from(aoa[hi], v => String(v ?? '').trim()), at = n => H.findIndex(h => h.toLowerCase() === n), ii = at('extmasterid'), ni = at('hotelname'), rows = [];
+  aoa.slice(hi + 1).forEach((c, i) => {
+    if (!c || !c.some(v => v != null && v !== '')) return;
+    const d = {}; H.forEach((h, k) => { const v = c[k]; if (h && v != null && String(v).trim() !== '') d[h] = /^(created|modified)on$/i.test(h) && typeof v === 'number' ? XLSX.SSF.format('dd-mm-yyyy hh:mm', v) : String(v).trim(); });
+    rows.push({ row: r0 + hi + i + 2, id: ii < 0 ? '' : hdfId(c[ii]), name: String(c[ni] ?? '').trim(), norm: hdfNorm(c[ni]), d });
+  });
+  return rows;
+}
+async function hdfLoad(step) {   // reads the files not read yet, 6 at a time; a file that failed is tried again at the next search
+  const jobs = jobsData.filter(j => !j.removed_at && j.storage_path), todo = jobs.filter(j => !(HDF.files.get(j.storage_path) || {}).rows); let done = 0;
+  const work = async () => { for (let j; (j = todo.shift());) {
+    try { const { data, error } = await sb.storage.from(BUCKET).download(j.storage_path); if (error) throw error; HDF.files.set(j.storage_path, { rows: hdfRows(await data.arrayBuffer()) }); }
+    catch (e) { HDF.files.set(j.storage_path, { err: e.message || String(e) }); }
+    step(++done); await new Promise(z => setTimeout(z));
+  } };
+  const total = todo.length; step(0, total); await Promise.all(Array.from({ length: 6 }, work)); return jobs;
+}
+function hdfFind(q, jobs) {
+  const m = q.trim().match(/^m?\s*(\d+)$/i), id = m ? m[1].replace(/^0+/, '') : null, nq = hdfNorm(q), all = [], groups = new Map(), perId = new Map();
+  jobs.forEach(job => ((HDF.files.get(job.storage_path) || {}).rows || []).forEach(r => { all.push({ r, job }); if (r.id) perId.set(r.id, (perId.get(r.id) || 0) + 1); }));
+  // name: the typed text must start at the beginning of a word ("boutiq" finds "Boutique", "inn" does not find "Dinner")
+  const hit = id != null ? r => r.id === id && id !== '' : r => (' ' + r.norm).includes(' ' + nq);
+  all.filter(x => hit(x.r)).forEach(x => {   // one box per hotel: the same Vervotech ID; without an ID only rows with the same name and address stay together
+    const d = k => { const f = Object.keys(x.r.d).find(h => h.toLowerCase() === k); return f ? x.r.d[f] : ''; }; x.d = d;
+    const k = x.r.id ? 'i' + x.r.id : 'n' + [x.r.norm, ...['line1', 'cityname', 'countryname'].map(c => hdfNorm(d(c)))].join('|');
+    if (!groups.has(k)) groups.set(k, { id: x.r.id, rows: [] }); groups.get(k).rows.push(x);
+  });
+  const rank = g => id != null ? 0 : g.rows.some(x => x.r.norm === nq) ? 0 : g.rows.some(x => x.r.norm.startsWith(nq)) ? 1 : 2;
+  const list = [...groups.values()].map(g => ({ ...g, rank: rank(g), more: g.id ? perId.get(g.id) - g.rows.length : 0 })).sort((a, b) => a.rank - b.rank || a.rows[0].r.name.localeCompare(b.rows[0].r.name));
+  return { id, list, n: list.reduce((a, g) => a + g.rows.length, 0), total: all.length };
+}
+function hdfGroup(g) {
+  const names = [...new Set(g.rows.map(x => x.r.name))];
+  const row = x => { const d = x.d, addr = ['line1', 'line2', 'cityname', 'statename', 'zipcode', 'countryname'].map(d).filter(Boolean).join(', '), geo = [d('lat'), d('long')].filter(Boolean).join(', ');
+    return `<tr><td><b>${esc(x.r.name || '—')}</b></td><td>${esc(addr || '—')}</td><td>${esc(d('suppliername') || '—')}${d('supplierhotelid') ? `<div class="sub">ID ${esc(d('supplierhotelid'))}</div>` : ''}</td><td>${esc(d('phones') || '—')}</td><td>${esc(geo || '—')}</td><td><b>${esc(x.job.file_name)}</b><div class="sub">${esc(TYPE[x.job.file_type] || x.job.file_type)} · uploaded ${fmtDate(x.job.created_at)} · Excel row ${x.r.row}</div></td><td><details><summary>All data</summary><div class="hdf-all">${Object.entries(x.r.d).map(([k, v]) => `<b>${esc(k)}</b><span>${esc(v)}</span>`).join('')}</div></details></td></tr>`; };
+  return `<div class="hdf-g"><div class="hdf-gh"><b>${g.id ? 'Vervotech ID ' + esc(g.id) : 'No Vervotech ID'}</b><span>${esc(names.slice(0, 3).join(' / '))}${names.length > 3 ? ` / +${names.length - 3} more names` : ''}</span><span class="sub">${g.rows.length} record${g.rows.length > 1 ? 's' : ''} in ${new Set(g.rows.map(x => x.job.id)).size} file(s)</span>${g.more ? `<button type="button" class="link" data-hdfid="${esc(g.id)}">Show ${g.more} more record${g.more > 1 ? 's' : ''} of this ID under another name</button>` : ''}</div><div class="tbl-wrap"><table><thead><tr><th>Hotel name</th><th>Address</th><th>Supplier</th><th>Phone</th><th>Lat, long</th><th>Source file</th><th></th></tr></thead><tbody>${g.rows.map(row).join('')}</tbody></table></div></div>`;
+}
+function openHotelFinder() {
+  modal({ title: 'Hotel Data Finder', buttons: [{ label: 'Close', cls: 'ghost', value: null }],
+    body: '<form class="hdf-f" id="hdff"><input type="text" id="hdfq" placeholder="Hotel name or Vervotech ID" aria-label="Hotel name or Vervotech ID" autocomplete="off"><button type="submit" class="sm">Search</button></form><div class="sub" id="hdfmsg" role="status">Searches all uploaded files in the files list, in both sections. A hotel name finds every name that contains it; a Vervotech ID finds that exact ID only.</div><div id="hdfout"></div>',
+    onOpen: root => {
+      root.querySelector('.modal').classList.add('hdf');
+      const q = root.querySelector('#hdfq'), msg = root.querySelector('#hdfmsg'), out = root.querySelector('#hdfout'); q.focus();
+      const run = async () => {
+        const t = q.value.trim(), my = ++HDF.run, mine = () => my === HDF.run && root.contains(out); out.innerHTML = '';
+        if (!/^m?\s*\d+$/i.test(t) && hdfNorm(t).length < 2) { msg.textContent = 'Type at least 2 letters of the hotel name, or a Vervotech ID.'; return; }
+        let total = 0; const jobs = await hdfLoad((n, m) => { if (m != null) total = m; if (mine() && total) msg.textContent = `Reading the uploaded files… ${n} of ${total}`; }); if (!mine()) return;
+        const f = hdfFind(t, jobs), bad = jobs.filter(j => !(HDF.files.get(j.storage_path) || {}).rows), what = f.id != null ? `Vervotech ID ${f.id || 0}` : `"${t}"`; let shownN = 50;
+        msg.innerHTML = `${f.id === '' ? '0 is not a Vervotech ID: it means that the hotel has no ID yet. Search by hotel name instead.' : f.n ? `<b>${f.n} record${f.n > 1 ? 's' : ''}</b> of ${f.list.length} hotel${f.list.length > 1 ? 's' : ''} found for ${esc(what)}.` : `No records found for ${esc(what)}.`} Searched ${jobs.length - bad.length} of ${jobs.length} uploaded files (${f.total} hotel rows).${bad.length ? `<div class="msg bad">Could not read: ${esc(bad.map(j => j.file_name).join(', '))}. Click Search to try again.</div>` : ''}`;
+        const paint = () => { out.innerHTML = f.list.slice(0, shownN).map(hdfGroup).join('') + (f.list.length > shownN ? `<button type="button" class="ghost sm" id="hdfmore">Show more (${f.list.length - shownN} hotels left)</button>` : '');
+          out.querySelectorAll('[data-hdfid]').forEach(b => b.onclick = () => { q.value = b.dataset.hdfid; run(); }); const m = out.querySelector('#hdfmore'); if (m) m.onclick = () => { shownN += 50; paint(); }; };
+        paint();
+      };
+      root.querySelector('#hdff').onsubmit = e => { e.preventDefault(); run(); };
+    } });
+}
+$('hdfbtn').onclick = openHotelFinder;
 // ---------- keyboard shortcuts ----------
 document.addEventListener('keydown', e => {
   if (e.ctrlKey || e.metaKey || e.altKey || $('modalRoot').innerHTML || /^(input|select|textarea)$/i.test(e.target.tagName) || e.target.isContentEditable) return;
