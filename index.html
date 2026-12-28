@@ -2244,7 +2244,7 @@ const badLink = (root, id) => [...root.querySelectorAll(`#${id} input`)].map(i =
 const readLinks = (root, id) => [...new Set([...root.querySelectorAll(`#${id} input`)].map(i => i.value.trim()).filter(Boolean))].slice(0, 30).map(url => ({ url, site: siteOfUrl(url) }));
 const rowsTxt = r => { r = (r || []).map(Number).sort((a, b) => a - b); return !r.length ? '' : r.length === 2 && r[1] === r[0] + 1 ? `Rows ${r[0]}-${r[1]}` : `Excel rows ${r.join(', ')}`; };   // Excel row numbers of the pair (header row not counted)
 const pairBad = p => !p.provisional && Array.isArray(p.excelRows) && p.excelRows.length > 0 && p.excelRows.length !== 2;
-const BUILD = '2026-12-28-proof-links-1';
+const BUILD = '2026-12-28-proof-links-2';
 async function checkBuild() { try { const h = await fetch(location.pathname + '?v=' + Date.now(), { cache: 'no-store' }).then(r => r.text()); const m = h.match(/const BUILD = '([^']+)'/); if (m && m[1] !== BUILD && !document.getElementById('newver')) document.body.insertAdjacentHTML('afterbegin', `<div id="newver" style="position:fixed;top:8px;left:50%;transform:translateX(-50%);z-index:9999;background:#1d4ed8;color:#fff;padding:8px 14px;border-radius:10px;font-size:13px;box-shadow:0 6px 18px rgba(0,0,0,.2)">A newer version of the portal is available. <button type="button" onclick="location.reload()" style="margin-left:8px;background:#fff;color:#1d4ed8;border:0;border-radius:7px;padding:3px 10px;font-weight:700;cursor:pointer">Reload</button></div>`); } catch (e) {} }
 setTimeout(checkBuild, 15000); setInterval(checkBuild, 10 * 60 * 1000);
 const unitNum = u => String(parseInt(String(u || '').replace(/\D/g, ''), 10));
@@ -2372,8 +2372,8 @@ function siteStatusOf(p) {
   const ss = {}; OTAS.forEach(s => { const n = (p.listings || []).filter(l => l.site === s).length; ss[s] = n ? `${n} listing${n > 1 ? 's' : ''}` : (p.legacy ? 'not recorded' : 'not found'); });
   return ss;
 }
-// Web page check of a proof link (28-12-2026): open / closed (opened twice: removed, not found or a search / list page) / not checked. Nothing stored = not checked.
-const lkState = l => /^(open|closed)$/.test((l && l.linkStatus) || '') ? l.linkStatus : 'not checked';
+// Web page check of a proof link (28-12-2026): open / closed (opened twice: removed, not found or a search / list page) / could not be checked. Nothing stored = not checked.
+const lkState = l => /^(open|closed)$/.test((l && l.linkStatus) || '') ? l.linkStatus : l && l.linkStatus && (l.linkShows || l.linkTries) ? 'could not be checked' : 'not checked';   // tried but blocked, captcha, time-out or limit: could not be checked, never closed
 const lkBadge = l => { const st = lkState(l); return ` <span class="lkst count ${st === 'open' ? 'p-ok' : st === 'closed' ? 'p-err' : 'p-neutral'}" title="${esc(l.linkShows ? 'The page showed: ' + l.linkShows : 'This page was not opened, or it could not be opened')}">${st}</span>`; };
 const closedOf = p => { const seen = new Set(); return [...(p.listings || []), ...(p.links || [])].filter(l => l && l.url && lkState(l) === 'closed' && !seen.has(l.url) && seen.add(l.url)); };
 const closedHtml = p => { const c = closedOf(p); return c.length ? `<div class="lkclosed"><b>Closed page${c.length > 1 ? 's' : ''}</b> <span class="sub">(not counted as double web)</span>${c.map(l => `<div><a href="${esc(l.url)}" target="_blank" rel="noopener">${esc(l.site || siteOfUrl(l.url))} ${esc(l.id || '')} ↗</a>${l.name ? ` <code>${esc(l.name)}</code>` : ''}<div class="sub">Showed: ${esc(l.linkShows || 'page removed')}${l.linkTries ? ` · opened ${esc(String(l.linkTries))} times` : ''}</div></div>`).join('')}</div>` : ''; };
@@ -2385,7 +2385,7 @@ const akaNote = p => (p.aka || []).length || (p.links || []).some(l => AKA_RX.te
 function dwCell(p) {
   if (p.provisional) return '<span class="sub">Online check running…</span>';
   const ss = siteStatusOf(p);
-  const line = `<div class="ss">${OTAS.map(s => { const v = ss[s] || 'not found'; const multi = /^[2-9]|^\d{2}/.test(v); return `${esc(OTA_SHORT[s])}: ${multi ? `<b style="color:var(--err)">${esc(v)}</b>` : esc(v)}`; }).join(' | ')}</div>`;
+  const line = `<div class="ss">${OTAS.map(s => { const v = ss[s] || 'not found'; const multi = /^[2-9]|^\d{2}/.test(v); return `${esc(OTA_SHORT[s])}: ${multi ? `<b style="color:var(--err)">${esc(v)}</b>` : esc(v === 'blocked' ? 'could not be checked' : v)}`; }).join(' | ')}</div>`;
   const legacyNote = p.legacy ? '<div class="sub" style="margin-top:4px">Audited with the old rules - select the file and choose Re-audit for a full per-site check.</div>' : '';
   const d = p.doubleWeb;
   if (!d) return `<div class="dw">${!p.siteStatus ? '' : p.autoExact ? '<b>Double web not searched</b> <span class="sub">(100% same pair, decided from the file)</span>' : '<b>No double web found.</b> <span class="sub">Websites searched:</span>'}${line}${proofHtml(p)}${closedHtml(p)}${legacyNote}</div>`;
@@ -3504,7 +3504,7 @@ async function downloadExcel(kind, btn) {
     const linkText = p => { const isA = l => (p.aka || []).some(a => a.url === l.url), o = (p.listings || []).filter(real).map(l => `${l.site}: ${l.url} [${lkState(l)}${lkState(l) === 'closed' ? ', showed: ' + (l.linkShows || 'page removed') : ''}]`), a = (p.links || []).filter(isA).map(l => `${l.site || 'Other'}: ${l.url}${l.nameShown || l.whatItShows ? ` (shows: ${l.nameShown || l.whatItShows})` : ''} [${lkState(l)}]`), e = (p.links || []).filter(l => !isA(l)).map(l => `${l.site || 'Other'}: ${l.url}`);
       return cut([...o, ...((p.hotelProof || []).length ? ['Live hotel pages (opened):', ...p.hotelProof.map(l => `${l.site}: ${l.url}\nName: ${l.name}\nAddress: ${l.address}`)] : []), ...(a.length ? ['Also / formerly known as:', ...a] : akaNote(p) ? ['Also / formerly known as: ' + akaNote(p)] : []), ...(e.length ? ['Extra proof:', ...e] : [])].join('\n')); };
     const dwText = p => { const d = p.doubleWeb, ls = d ? d.listings.filter(real) : []; return ls.length < 2 ? 'No double web' : cut(`${d.site}: ${ls.length} listings (${d.kind})\n` + ls.map(l => `${l.url} [${lkState(l)}]\nName: ${l.name}\nAddress: ${l.address || 'not captured'}`).join('\n') + (p.note ? `\n${p.note}` : '')); };
-    const ssText = p => { const ss = siteStatusOf(p); return OTAS.map(s => `${OTA_SHORT[s]}: ${ss[s] || 'not found'}`).join(' | '); };
+    const ssText = p => { const ss = siteStatusOf(p); return OTAS.map(s => `${OTA_SHORT[s]}: ${ss[s] === 'blocked' ? 'could not be checked' : ss[s] || 'not found'}`).join(' | '); };
     const inproc = job.status !== 'done', head = ['Decision', 'Links', 'Double Web', 'Reason', 'Double Web found', 'AKA found', 'Photos match'];
     const yn = b => b ? 'Y' : 'N', dwFound = p => !!(p.doubleWeb && /differs|not captured/.test(p.doubleWeb.kind)), akaFound = p => !!((p.aka || []).length || (p.links || []).some(l => AKA_RX.test(l.whatItShows || '')));
     const phm = p => { const m = p.photoMatch && p.photoMatch.label; return m === 'Match' ? 'Y' : m === 'Not matching' ? 'N' : m === 'Possible match' ? 'Possible' : 'Unknown'; };
