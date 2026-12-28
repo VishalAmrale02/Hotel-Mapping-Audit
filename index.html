@@ -2295,7 +2295,7 @@ const badLink = (root, id) => [...root.querySelectorAll(`#${id} input`)].map(i =
 const readLinks = (root, id) => [...new Set([...root.querySelectorAll(`#${id} input`)].map(i => i.value.trim()).filter(Boolean))].slice(0, 30).map(url => ({ url, site: siteOfUrl(url) }));
 const rowsTxt = r => { r = (r || []).map(Number).sort((a, b) => a - b); return !r.length ? '' : r.length === 2 && r[1] === r[0] + 1 ? `Rows ${r[0]}-${r[1]}` : `Excel rows ${r.join(', ')}`; };   // Excel row numbers of the pair (header row not counted)
 const pairBad = p => !p.provisional && Array.isArray(p.excelRows) && p.excelRows.length > 0 && p.excelRows.length !== 2;
-const BUILD = '2026-12-28-audit-mode-1';
+const BUILD = '2026-12-28-limit-warnings-1';
 async function checkBuild() { try { const h = await fetch(location.pathname + '?v=' + Date.now(), { cache: 'no-store' }).then(r => r.text()); const m = h.match(/const BUILD = '([^']+)'/); if (m && m[1] !== BUILD && !document.getElementById('newver')) document.body.insertAdjacentHTML('afterbegin', `<div id="newver" style="position:fixed;top:8px;left:50%;transform:translateX(-50%);z-index:9999;background:#1d4ed8;color:#fff;padding:8px 14px;border-radius:10px;font-size:13px;box-shadow:0 6px 18px rgba(0,0,0,.2)">A newer version of the portal is available. <button type="button" onclick="location.reload()" style="margin-left:8px;background:#fff;color:#1d4ed8;border:0;border-radius:7px;padding:3px 10px;font-weight:700;cursor:pointer">Reload</button></div>`); } catch (e) {} }
 setTimeout(checkBuild, 15000); setInterval(checkBuild, 10 * 60 * 1000);
 const unitNum = u => String(parseInt(String(u || '').replace(/\D/g, ''), 10));
@@ -3171,6 +3171,26 @@ const saSeenText = k => { const d = saSeen(k); return d ? `last checked in ${fmt
 const saRead = m => Object.fromEntries(SA_TASKS.map(([t]) => [t, [...m.querySelectorAll(`[data-sat="${t}"]:checked`)].map(i => i.dataset.sak)]));
 const saOut = k => { const d = saSeen(k); return !d || Date.now() - d > SA_OUT * 60000; };
 const saCover = (tasks, k) => SA_TASKS.filter(([t]) => !tasks[t].includes(k) && !saOut(k) && tasks[t].every(saOut)).map(x => x[1]);   // types this account does for the other one now
+// Claude limit warnings: the audit runs save 'search_account_usage_<key>' (shares 0-1 and reset times) and, before a switch, 'search_account_notice' (gate.py, usage.py)
+const SA_LOW = 0.9, saPct = v => Math.round(v * 100) + '%', saIn = s => fmtDT(new Date(s * 1000)) + ' IST';
+const saUse = k => { const u = jsonSet(SETTINGS['search_account_usage_' + k]); return u && typeof u === 'object' ? [['five', '5-hour'], ['seven', 'weekly']].filter(([w]) => u[w + '_reset'] * 1000 > Date.now()).map(([w, l]) => ({ w, l, v: +u[w] || 0, reset: u[w + '_reset'] })) : []; };
+const saUseText = k => saUse(k).map(x => `${saPct(x.v)} of the ${x.l} limit used`).join(' · ');
+const saNotice = () => { const n = jsonSet(SETTINGS.search_account_notice); return n && Array.isArray(n.out) && Array.isArray(n.types) && Date.now() - new Date(n.at) < 864e5 && n.out.every(k => { const d = saSeen(k); return !d || d < new Date(n.at); }) ? n : null; };   // null when the account is back
+function saWarnings() {   // [{id, text}] to show now
+  const w = [], other = k => (SEARCH_ACCOUNTS.find(x => x[0] !== k) || [])[0], low = k => saUse(k).filter(x => x.v >= SA_LOW), n = saNotice();
+  SEARCH_ACCOUNTS.forEach(([k, l]) => low(k).forEach(x => { const o = other(k); w.push({ id: `low:${k}:${x.w}:${x.reset}`, text: `${l}'s account has ${x.v >= 0.99 ? 'reached' : `used ${saPct(x.v)} of`} its ${x.l} Claude limit. It resets on ${saIn(x.reset)}. ${low(o).length ? `${saName(o)}'s account is next, but it is also low.` : `${x.v >= 0.99 ? '' : 'If it runs out, '}${saName(o)}'s account is next. You get a notice before the switch.`}` }); }));
+  if (n) w.push({ id: 'switch:' + n.at, text: `${n.out.map(k => saName(k) + "'s").join(' and ')} account ${n.out.some(k => low(k).length) ? 'has reached its Claude limit' : `has not checked in for ${SA_OUT} minutes, so its Claude limit is probably used up or its tasks are off`}. ${saName(n.next)}'s account takes over ${n.types.map(t => (SA_TASKS.find(x => x[0] === t) || ['', t])[1]).join(', ')} from ${fmtDT(new Date(n.from))} IST.` });
+  return w;
+}
+async function pollLimits() {   // admins: one pop-up and one browser notification per warning
+  if (!isAdmin()) return;
+  await loadSettings(); if (document.querySelector('.modal')) return;   // never over an open window: shown at the next check
+  let seen = []; try { seen = JSON.parse(localStorage.getItem('saWarned') || '[]'); } catch (e) {}
+  const w = saWarnings().filter(x => !seen.includes(x.id)); if (!w.length) return;
+  try { localStorage.setItem('saWarned', JSON.stringify([...seen, ...w.map(x => x.id)].slice(-40))); } catch (e) {}
+  w.forEach(x => { try { if (window.Notification && Notification.permission === 'granted') new Notification('Claude limit warning', { body: x.text, tag: x.id }); } catch (e) {} });
+  await modal({ title: 'Claude limit warning', body: w.map(x => `<div class="msg warn">${esc(x.text)}</div>`).join(''), buttons: [{ label: 'OK', value: null }] });
+}
 const saLine = tasks => SEARCH_ACCOUNTS.map(([k, l]) => { const n = SA_TASKS.filter(([t]) => tasks[t].includes(k)).map(x => x[1]); return n.length ? `${l}: ${n.join(', ')}` : ''; }).filter(Boolean).join(' · ');
 // ---------- admin settings ----------
 const isAdmin = () => !!(ME && ME.admin);
@@ -3183,11 +3203,11 @@ $('setbtn').onclick = async () => {
     <div class="setp">
       <section data-spp="gen"><h3>General</h3><label class="f">Move files to the Archive after (days) <input type="text" inputmode="numeric" id="sday" value="${esc(SETTINGS.archive_days ?? 30)}"></label><div class="sub">Archived files still count in Reports.</div></section>
       <section data-spp="sa" hidden><h3>Search account</h3><div class="sub">Tick which Claude account searches the hotels of each file type.</div>
-        <div class="satab" role="group" aria-label="Search account per file type"><span></span>${SEARCH_ACCOUNTS.map(([k, l]) => { const c = saCover(sa0, k); return `<span class="sah"><b>${l}</b><small>${saSeenText(k)}</small>${c.length ? `<small class="sac">Doing ${c.join(', ')} for the other account now</small>` : ''}</span>`; }).join('')}
+        <div class="satab" role="group" aria-label="Search account per file type"><span></span>${SEARCH_ACCOUNTS.map(([k, l]) => { const c = saCover(sa0, k); return `<span class="sah"><b>${l}</b><small>${saSeenText(k)}</small>${saUseText(k) ? `<small>${saUseText(k)}</small>` : ''}${c.length ? `<small class="sac">Doing ${c.join(', ')} for the other account now</small>` : ''}</span>`; }).join('')}
           ${SA_TASKS.map(([t, a, n]) => `<span class="san"><b>${a}</b>${n ? `<small>${n}</small>` : ''}</span>${SEARCH_ACCOUNTS.map(([k, l]) => `<label><input type="checkbox" data-sat="${t}" data-sak="${k}" ${sa0[t].includes(k) ? 'checked' : ''} aria-label="${a} on ${l}'s account"></label>`).join('')}`).join('')}</div>
         <div class="msg warn hidden" id="sawarn"></div>
         <div class="sub">Both ticked: both accounts take files of that type, never the same file at the same time.</div>
-        <div class="sub"><b>Automatic switch:</b> when an account has not checked in for ${SA_OUT} minutes, for example because its Claude limit is used up, the other account takes over its files. When it checks in again, it gets its own types back. Pairs already saved are kept.</div>
+        <div class="sub"><b>Automatic switch:</b> when an account has not checked in for ${SA_OUT} minutes, for example because its Claude limit is used up, you get a warning first, and 30 minutes later the other account takes over its files. When it checks in again, it gets its own types back. Pairs already saved are kept.</div>
         <label class="f">Files audited at the same time (number of agents) <input type="text" id="sanum" maxlength="2" inputmode="numeric" style="width:90px" value="${saNum()}"></label>
         <div class="sub">1 to ${SA_MAX}. Each agent works on its own file, in the order of the audit queue. More agents use up the Claude limit faster. A change starts with the next hourly run.</div>
         <label class="f" id="amh">Audit mode (both accounts)</label>
@@ -5608,7 +5628,7 @@ async function pollNotif() {
   });
   notifMax = Math.max(notifMax || 0, top);
 }
-function startNotif() { if (notifTimer) return; pollNotif(); notifTimer = setInterval(pollNotif, 60000); }
+function startNotif() { if (notifTimer) return; const go = () => { pollNotif(); pollLimits(); }; go(); notifTimer = setInterval(go, 60000); }
 function stopNotif() { clearInterval(notifTimer); notifTimer = null; notifMax = null; $('notifbadge').classList.add('hidden'); }
 $('signinsbtn').onclick = async () => {
   await pollNotif(); const seenBefore = +$('notifbadge').textContent || 0;
