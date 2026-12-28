@@ -2244,7 +2244,7 @@ const badLink = (root, id) => [...root.querySelectorAll(`#${id} input`)].map(i =
 const readLinks = (root, id) => [...new Set([...root.querySelectorAll(`#${id} input`)].map(i => i.value.trim()).filter(Boolean))].slice(0, 30).map(url => ({ url, site: siteOfUrl(url) }));
 const rowsTxt = r => { r = (r || []).map(Number).sort((a, b) => a - b); return !r.length ? '' : r.length === 2 && r[1] === r[0] + 1 ? `Rows ${r[0]}-${r[1]}` : `Excel rows ${r.join(', ')}`; };   // Excel row numbers of the pair (header row not counted)
 const pairBad = p => !p.provisional && Array.isArray(p.excelRows) && p.excelRows.length > 0 && p.excelRows.length !== 2;
-const BUILD = '2026-12-28-double-web-single';
+const BUILD = '2026-12-28-double-web-direct';
 async function checkBuild() { try { const h = await fetch(location.pathname + '?v=' + Date.now(), { cache: 'no-store' }).then(r => r.text()); const m = h.match(/const BUILD = '([^']+)'/); if (m && m[1] !== BUILD && !document.getElementById('newver')) document.body.insertAdjacentHTML('afterbegin', `<div id="newver" style="position:fixed;top:8px;left:50%;transform:translateX(-50%);z-index:9999;background:#1d4ed8;color:#fff;padding:8px 14px;border-radius:10px;font-size:13px;box-shadow:0 6px 18px rgba(0,0,0,.2)">A newer version of the portal is available. <button type="button" onclick="location.reload()" style="margin-left:8px;background:#fff;color:#1d4ed8;border:0;border-radius:7px;padding:3px 10px;font-weight:700;cursor:pointer">Reload</button></div>`); } catch (e) {} }
 setTimeout(checkBuild, 15000); setInterval(checkBuild, 10 * 60 * 1000);
 const unitNum = u => String(parseInt(String(u || '').replace(/\D/g, ''), 10));
@@ -2375,20 +2375,26 @@ function siteStatusOf(p) {
 // Only the listing count is shown for a website. Link checks stay in the saved data; the page shows no link status (28-12-2026).
 const ssShow = v => v === 'blocked' ? 'no count' : String(v || 'not found').replace(/,\s*\d+ closed/, '');
 // Double web column (28-12-2026): only the website, its number of listings, and the name and address of each double web listing.
-// Double web, one column: a line per website and the listings of the website that decided. Listings of the other websites open under "Read more".
+// Double web, one column: a line per website and its listings. When all of them fit, they all show. Otherwise the website that decided shows and the others open under "Read more".
+const DW_MAX = 4, DW_LINES = 18;   // fits: at most 4 listings and about 18 lines of text in the column
+const dwAll = p => p.doubleWebAll || (p.doubleWeb ? [p.doubleWeb] : []);
+const dwListOf = (p, s) => { const own = (p.listings || []).filter(l => l.site === s && l.linkStatus !== 'closed'), x = dwAll(p).find(w => w.site === s); return own.length > 1 ? own : x ? x.listings : []; };
+const dwAddr = l => { const no = a => !a || /^not captured/i.test(a), o = no(l.address) && l.addressElsewhere; return o ? `${o.address} (from ${o.site})` : no(l.address) ? '' : l.address; };
+const dwFits = ls => ls.length <= DW_MAX && ls.reduce((n, l) => n + Math.ceil((l.name || 'Name not captured').length / 28) + Math.ceil(dwAddr(l).length / 32), OTAS.length) <= DW_LINES;
+// Links the Double web column gives (also those under "Read more"); the Links column does not repeat them. None when that column shows no listings or is hidden.
+const dwUrls = p => new Set(p.provisional || p.autoExact || VIEW.hideCols.includes('dw') ? [] : [...new Set([...OTAS.filter(s => dwListOf(p, s).length > 1), ...(p.doubleWeb && !OTAS.includes(p.doubleWeb.site) ? [p.doubleWeb.site] : [])])].flatMap(s => dwListOf(p, s)).map(l => l.url).filter(Boolean));
 const openDw = new Set(), dwKey = p => `${currentJob ? currentJob.id : ''}:${p.unitId}`;
 function dwCell(p) {
   if (p.provisional) return '<span class="sub">Online check running…</span>';
   if (p.autoExact) return '<div class="dw">Double web not searched</div>';
-  const ss = siteStatusOf(p), d = p.doubleWeb, all = p.doubleWebAll || (d ? [d] : []), noAddr = a => !a || /^not captured/i.test(a);
-  const listOf = s => { const own = (p.listings || []).filter(l => l.site === s && l.linkStatus !== 'closed'), x = all.find(w => w.site === s); return own.length > 1 ? own : x ? x.listings : []; };
-  const addrOf = l => { const o = noAddr(l.address) && l.addressElsewhere; return o ? `${o.address} (from ${o.site})` : noAddr(l.address) ? '' : l.address; };
+  const ss = siteStatusOf(p), d = p.doubleWeb, all = dwAll(p), listOf = s => dwListOf(p, s);
   const multi = OTAS.filter(s => listOf(s).length > 1), first = d && multi.includes(d.site) ? d.site : multi[0], open = openDw.has(dwKey(p));
+  const more = multi.length > 1 && !dwFits(multi.flatMap(listOf));
   const entries = s => { const same = (all.find(w => w.site === s) || {}).kind === 'identical';
-    return listOf(s).map(l => `<div class="lst ${same ? 'same' : ''}"><a href="${esc(l.url)}" target="_blank" rel="noopener">${esc(l.name || 'Name not captured')}</a>${addrOf(l) ? `<div class="dwaddr">${esc(addrOf(l))}</div>` : ''}</div>`).join(''); };
+    return listOf(s).map(l => `<div class="lst ${same ? 'same' : ''}"><a href="${esc(l.url)}" target="_blank" rel="noopener">${esc(l.name || 'Name not captured')}</a>${dwAddr(l) ? `<div class="dwaddr">${esc(dwAddr(l))}</div>` : ''}</div>`).join(''); };
   const block = s => { const v = ssShow(ss[s]), many = multi.includes(s);
-    return `<div class="dwsite">${esc(OTA_SHORT[s])}: <b${many || /^[2-9]|^\d{2}/.test(v) ? ' class="multi"' : ''}>${esc(v)}</b></div>${!many ? '' : s === first ? entries(s) : `<div class="dwrest">${entries(s)}</div>`}`; };
-  return `<div class="dw${open ? '' : ' short'}">${d ? '' : '<b>No double web found</b>'}${OTAS.map(block).join('')}${d && !OTAS.includes(d.site) ? `<div class="dwsite">${esc(d.site)}: <b class="multi">${esc(String(d.count))} listings</b></div>${entries(d.site)}` : ''}${multi.length > 1 ? `<button type="button" class="link" data-dwmore="${esc(dwKey(p))}" aria-expanded="${open}">${open ? 'Read less' : 'Read more'}</button>` : ''}</div>`;
+    return `<div class="dwsite">${esc(OTA_SHORT[s])}: <b${many || /^[2-9]|^\d{2}/.test(v) ? ' class="multi"' : ''}>${esc(v)}</b></div>${!many ? '' : s === first || !more ? entries(s) : `<div class="dwrest">${entries(s)}</div>`}`; };
+  return `<div class="dw${open ? '' : ' short'}">${d ? '' : '<b>No double web found</b>'}${OTAS.map(block).join('')}${d && !OTAS.includes(d.site) ? `<div class="dwsite">${esc(d.site)}: <b class="multi">${esc(String(d.count))} listings</b></div>${entries(d.site)}` : ''}${more ? `<button type="button" class="link" data-dwmore="${esc(dwKey(p))}" aria-expanded="${open}">${open ? 'Read less' : 'Read more'}</button>` : ''}</div>`;
 }
 document.addEventListener('click', e => { const b = e.target.closest && e.target.closest('[data-dwmore]'); if (!b) return;
   const k = b.dataset.dwmore, open = !openDw.has(k); if (open) openDw.add(k); else openDw.delete(k);
@@ -2429,16 +2435,17 @@ const akaFew = p => { const n = new Set((p.aka || []).filter(l => l && l.url).ma
 function linksCell(p) {
   const seen = new Set();
   const uniq = l => { if (!l.url || seen.has(l.url)) return false; seen.add(l.url); return true; };
-  const otaL = (p.listings || []).filter(uniq).sort((a, b) => OTAS.indexOf(a.site) - OTAS.indexOf(b.site)).map(l => ({ url: l.url, site: l.site, tip: [l.name, l.address && !/^not captured/i.test(l.address) ? l.address : ''].filter(Boolean).join(' · ') }));
+  const inDw = dwUrls(p), otaL = (p.listings || []).filter(uniq).filter(l => !inDw.has(l.url)).sort((a, b) => OTAS.indexOf(a.site) - OTAS.indexOf(b.site)).map(l => ({ url: l.url, site: l.site, tip: [l.name, l.address && !/^not captured/i.test(l.address) ? l.address : ''].filter(Boolean).join(' · ') }));
   const isAka = l => (p.aka || []).some(a => a.url === l.url);
   const akL = [...new Map([...(p.aka || []), ...(p.links || []).filter(isAka)].filter(l => l && l.url).map(l => [l.url, l])).values()].map(l => { seen.add(l.url); return { url: l.url, site: l.site, tip: proofTxt(l) }; });
+  const akDwL = akL.filter(l => inDw.has(l.url)), akOwn = akL.filter(l => !inDw.has(l.url));   // a listing that also proves the other name: named here, its link is in Double web
   const exL = (p.links || []).filter(uniq).map(l => ({ url: l.url, site: l.site, tip: proofTxt(l) }));
   const g0 = twoHotels(p)[0], gL = g0 ? [{ url: `https://www.google.com/search?q=${gq([g0.hotelName, g0.address].filter(Boolean).join(', '))}`, site: 'Google search', tip: 'Google search: ' + [g0.hotelName, g0.address].filter(Boolean).join(', ') }] : [];
   if (!otaL.length && !akL.length && !exL.length && !gL.length && !akaNamesOf(p.aka, twoHotels(p).map(x => x.hotelName)).length) return '<span class="sub">—</span>';
   const grp = (h, l, note) => l.length ? `<div class="lkgrp"><div class="lkh">${h}</div><div class="lkc">${linkChips(l)}</div>${note ? `<div class="sub" style="margin-top:4px">${esc(note)}</div>` : ''}</div>` : '';
   const two = twoHotels(p), akN = akaNamesOf(p.aka, two.map(x => x.hotelName)), akP = two[0] ? [two[0].city, two[0].country].filter(Boolean).join(' ') : '';
   const akDw = akN.length ? `<div class="lkh">Double web - other names</div>${akaDwHtml(akN, akP)}` : '';
-  return `<div class="links">${grp('Double web links (Booking.com, Expedia, Hotels.com)', otaL)}${grp('Also known as proof', akL, akaFew(p))}${akaNote(p) ? `<div class="lkgrp"><div class="lkh">Also known as proof</div><div class="sub">${esc(akaNote(p))}</div></div>` : ''}${akDw}${grp('Extra proof (other websites)', exL)}<div class="lkc" style="margin-top:4px">${linkChips(gL)}</div></div>`;
+  return `<div class="links">${grp('Double web links (Booking.com, Expedia, Hotels.com)', otaL)}${akL.length ? `<div class="lkgrp"><div class="lkh">Also known as proof</div>${akOwn.length ? `<div class="lkc">${linkChips(akOwn)}</div>` : ''}${akDwL.length ? `<div class="sub" style="margin-top:4px">${esc([...new Set(akDwL.map(l => l.site || siteOfUrl(l.url)))].join(', '))}: link in the Double web column</div>` : ''}${akaFew(p) ? `<div class="sub" style="margin-top:4px">${esc(akaFew(p))}</div>` : ''}</div>` : ''}${akaNote(p) ? `<div class="lkgrp"><div class="lkh">Also known as proof</div><div class="sub">${esc(akaNote(p))}</div></div>` : ''}${akDw}${grp('Extra proof (other websites)', exL)}<div class="lkc" style="margin-top:4px">${linkChips(gL)}</div></div>`;
 }
 function reasonCell(p) {
   const c = corrOf(p);
@@ -2459,7 +2466,7 @@ function paintViewbar() {
   const V = MODES[modeOf(currentJob)].verdicts, lab = v => v === 'Needs Manual Check' ? 'Manual Check' : L(v);
   $('viewbar').innerHTML = `<b>Show:</b>${V.map(v => `<label><input type="checkbox" data-vv="${esc(v)}" ${VIEW.hideV.includes(v) ? '' : 'checked'}> ${esc(lab(v))}</label>`).join('')}<span class="sub">|</span>${COLS.map(([k, l]) => `<label><input type="checkbox" data-vc="${k}" ${VIEW.hideCols.includes(k) ? '' : 'checked'}> ${l}</label>`).join('')}`;
   $('viewbar').querySelectorAll('[data-vv]').forEach(c => c.onchange = () => { const v = c.dataset.vv; VIEW.hideV = c.checked ? VIEW.hideV.filter(x => x !== v) : [...VIEW.hideV, v]; saveView(); render(); });
-  $('viewbar').querySelectorAll('[data-vc]').forEach(c => c.onchange = () => { const k = c.dataset.vc; VIEW.hideCols = c.checked ? VIEW.hideCols.filter(x => x !== k) : [...VIEW.hideCols, k]; saveView(); paintCols(); });
+  $('viewbar').querySelectorAll('[data-vc]').forEach(c => c.onchange = () => { const k = c.dataset.vc; VIEW.hideCols = c.checked ? VIEW.hideCols.filter(x => x !== k) : [...VIEW.hideCols, k]; saveView(); paintCols(); if (k === 'dw') render(); });   // the Links column gives back its double web links when that column is hidden
   paintCols();
 }
 function paintCols() { COLS.forEach(([k]) => $('rtable').classList.toggle('hide-' + k, VIEW.hideCols.includes(k))); }
