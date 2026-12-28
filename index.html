@@ -2244,7 +2244,7 @@ const badLink = (root, id) => [...root.querySelectorAll(`#${id} input`)].map(i =
 const readLinks = (root, id) => [...new Set([...root.querySelectorAll(`#${id} input`)].map(i => i.value.trim()).filter(Boolean))].slice(0, 30).map(url => ({ url, site: siteOfUrl(url) }));
 const rowsTxt = r => { r = (r || []).map(Number).sort((a, b) => a - b); return !r.length ? '' : r.length === 2 && r[1] === r[0] + 1 ? `Rows ${r[0]}-${r[1]}` : `Excel rows ${r.join(', ')}`; };   // Excel row numbers of the pair (header row not counted)
 const pairBad = p => !p.provisional && Array.isArray(p.excelRows) && p.excelRows.length > 0 && p.excelRows.length !== 2;
-const BUILD = '2026-12-28-clean-double-web';
+const BUILD = '2026-12-28-fix-empty-rows';
 async function checkBuild() { try { const h = await fetch(location.pathname + '?v=' + Date.now(), { cache: 'no-store' }).then(r => r.text()); const m = h.match(/const BUILD = '([^']+)'/); if (m && m[1] !== BUILD && !document.getElementById('newver')) document.body.insertAdjacentHTML('afterbegin', `<div id="newver" style="position:fixed;top:8px;left:50%;transform:translateX(-50%);z-index:9999;background:#1d4ed8;color:#fff;padding:8px 14px;border-radius:10px;font-size:13px;box-shadow:0 6px 18px rgba(0,0,0,.2)">A newer version of the portal is available. <button type="button" onclick="location.reload()" style="margin-left:8px;background:#fff;color:#1d4ed8;border:0;border-radius:7px;padding:3px 10px;font-weight:700;cursor:pointer">Reload</button></div>`); } catch (e) {} }
 setTimeout(checkBuild, 15000); setInterval(checkBuild, 10 * 60 * 1000);
 const unitNum = u => String(parseInt(String(u || '').replace(/\D/g, ''), 10));
@@ -2410,6 +2410,7 @@ function akaDwHtml(names, place) {   // one line per other name, each with its o
   if (!names.length) return '';
   return `<div class="akadw">${names.map(n => `<div class="akadwr"><span class="akan">"${esc(n)}"</span> ${akaDwLinks(n, place).map(([s, u]) => `<a class="lkchip" href="${esc(u)}" target="_blank" rel="noopener" title="${esc(s + ' search: ' + n + (place ? ', ' + place : ''))}">${esc(s)}</a>`).join('')}</div>`).join('')}</div>`;
 }
+const akaNote = p => (p.aka || []).length || (p.links || []).some(l => AKA_RX.test(l.whatItShows || '')) ? '' : p.akaSearch ? `No other name found. ${(p.akaSearch.sitesChecked || []).length ? 'Websites checked: ' + p.akaSearch.sitesChecked.join(', ') : 'Websites checked: not recorded'}` : '';
 function linksCell(p) {
   const seen = new Set();
   const uniq = l => { if (!l.url || seen.has(l.url)) return false; seen.add(l.url); return true; };
