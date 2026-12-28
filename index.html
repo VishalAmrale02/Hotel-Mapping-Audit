@@ -3186,7 +3186,7 @@ $('setbtn').onclick = async () => {
         <div class="msg warn hidden" id="sawarn"></div>
         <div class="sub">Both ticked: both accounts take files of that type, never the same file at the same time.</div>
         <div class="sub"><b>Automatic switch:</b> when an account has not checked in for ${SA_OUT} minutes, for example because its Claude limit is used up, the other account takes over its files. When it checks in again, it gets its own types back. Pairs already saved are kept.</div>
-        <label class="f">Files audited at the same time (number of agents) <input type="number" id="sanum" min="1" max="${SA_MAX}" step="1" inputmode="numeric" value="${saNum()}"></label>
+        <label class="f">Files audited at the same time (number of agents) <input type="text" id="sanum" maxlength="2" inputmode="numeric" style="width:90px" value="${saNum()}"></label>
         <div class="sub">1 to ${SA_MAX}. Each agent works on its own file, in the order of the audit queue. More agents use up the Claude limit faster. A change starts with the next hourly run.</div></section>
       <section data-spp="pr" hidden><h3>Preset reasons</h3><div class="sub">The reasons offered when a decision is marked wrong or changed. Untick to hide; order = number.</div>
         <div class="simlist">${pr.map((x, i) => `<label style="align-items:center"><input type="checkbox" data-pa="${i}" ${x.active !== false ? 'checked' : ''}><input type="text" data-pl="${i}" value="${esc(x.label)}" style="flex:1;height:32px"><input type="text" data-ps="${i}" value="${esc(x.sort ?? i + 1)}" style="width:56px;height:32px"></label>`).join('')}</div>
