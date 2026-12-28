@@ -357,6 +357,7 @@
   .vchk input { width: 16px; height: 16px; } .vchk.on { background: #ecfdf3; border-color: #12b76a; color: #067647; }
   .donetag { display: inline-block; margin-top: 6px; padding: 2px 8px; border-radius: 999px; background: #ecfdf3; color: #067647; font-size: 12px; font-weight: 700; } .donetag .sub { font-weight: 400; }
   tbody.pg.verified > tr:not(.pglabel) > td:first-child { box-shadow: inset 4px 0 0 #12b76a; }
+  .vcol { display: flex; flex-direction: column; gap: 6px; align-items: flex-start; max-width: 100%; } .vchk.es.on { background: #fef3f2; border-color: #d92d20; color: #b42318; } .esby { font-size: 11.5px; white-space: normal; }
   body.noperm-decide .vchk { display: none !important; }
   @media (max-width: 820px) { .errbar input { min-width: 0; flex: 1 1 100%; } }
   .mstat { display: inline-flex; align-items: center; gap: 4px; margin-top: 6px; padding: 3px 10px; border-radius: 999px; font-size: 12px; font-weight: 700; border: 1px solid; cursor: default; white-space: nowrap; }
@@ -914,6 +915,7 @@ body.mode-rej .uico:hover { border-color: #dc2626; color: #b91c1c; background: #
         <label class="sub">Reviewer <select id="rrev"><option value="">All reviewers</option></select></label>
         <button type="button" class="oyochip" id="oyochip" aria-pressed="false" title="Show only pairs where a hotel name or also-known-as name belongs to OYO or its sister brands, such as Townhouse, Collection O, Capital O, Hotel O, SPOT ON, Motel 6, Studio 6, Belvilla. The full list is in the help. Works together with the other filters.">OYO</button>
         <button type="button" class="oyochip" id="fabchip" aria-pressed="false" title="Show only pairs where a hotel name or also-known-as name is a FabHotels (FabHotel, Prime, FabExpress, FabEscape) or Treebo (Trip, Trend, Tryst, Itsy Hotels, Medalio) property. Works together with the other filters.">Fab / Treebo</button>
+        <button type="button" class="oyochip" id="eschip" aria-pressed="false" title="All Error pairs plus the pairs ticked Add to error sheet, each pair once. The same pairs go to the Excel error sheet.">Error sheet</button>
       </div>
       <div class="viewbar" id="viewbar"></div>
       <div class="selhelp" id="selhelp"><b>Select:</b><button type="button" class="link" id="selAll">All pairs in this file</button><button type="button" class="link" id="selShown">All filtered pairs</button><button type="button" class="link" id="selPend">All pending pairs</button><span class="sub">(pending = no person's decision yet)</span></div>
@@ -2040,6 +2042,7 @@ const brandsOn = () => BRANDS.filter(b => b.on), brandName = () => brandsOn().ma
 const inBrand = p => BRANDS.every(b => !b.on || brandOf(b, p));   // both on: pairs that have both
 const scopePairs = () => brandName() ? revPairs().filter(inBrand) : revPairs();   // what the counts and downloads are about: reviewer and brand filters
 BRANDS.forEach(b => { $(b.id).onclick = () => { b.on = !b.on; render(); }; });
+$('eschip').onclick = () => { filter = filter === 'errsheet' ? null : 'errsheet'; saveResume(); render(); };
 const fileTag = k => (k ? ' - ' + revName(k).replace(/[\\/:*?"<>|\x00-\x1f]+/g, ' ').trim() : '') + brandsOn().map(b => ' - ' + b.tag).join('');   // reviewer and brand filters in the name of a download
 function fillReviewers() {
   const names = [...revNames()].sort((a, b) => (a[0] === NOREV) - (b[0] === NOREV) || a[1].name.localeCompare(b[1].name)), sel = $('rrev'), keep = sel.value;
@@ -2240,7 +2243,7 @@ const badLink = (root, id) => [...root.querySelectorAll(`#${id} input`)].map(i =
 const readLinks = (root, id) => [...new Set([...root.querySelectorAll(`#${id} input`)].map(i => i.value.trim()).filter(Boolean))].slice(0, 30).map(url => ({ url, site: siteOfUrl(url) }));
 const rowsTxt = r => { r = (r || []).map(Number).sort((a, b) => a - b); return !r.length ? '' : r.length === 2 && r[1] === r[0] + 1 ? `Rows ${r[0]}-${r[1]}` : `Excel rows ${r.join(', ')}`; };   // Excel row numbers of the pair (header row not counted)
 const pairBad = p => !p.provisional && Array.isArray(p.excelRows) && p.excelRows.length > 0 && p.excelRows.length !== 2;
-const BUILD = '2026-12-28-badge-size-1';
+const BUILD = '2026-12-28-error-sheet-1';
 async function checkBuild() { try { const h = await fetch(location.pathname + '?v=' + Date.now(), { cache: 'no-store' }).then(r => r.text()); const m = h.match(/const BUILD = '([^']+)'/); if (m && m[1] !== BUILD && !document.getElementById('newver')) document.body.insertAdjacentHTML('afterbegin', `<div id="newver" style="position:fixed;top:8px;left:50%;transform:translateX(-50%);z-index:9999;background:#1d4ed8;color:#fff;padding:8px 14px;border-radius:10px;font-size:13px;box-shadow:0 6px 18px rgba(0,0,0,.2)">A newer version of the portal is available. <button type="button" onclick="location.reload()" style="margin-left:8px;background:#fff;color:#1d4ed8;border:0;border-radius:7px;padding:3px 10px;font-weight:700;cursor:pointer">Reload</button></div>`); } catch (e) {} }
 setTimeout(checkBuild, 15000); setInterval(checkBuild, 10 * 60 * 1000);
 const unitNum = u => String(parseInt(String(u || '').replace(/\D/g, ''), 10));
@@ -2443,7 +2446,7 @@ function paintViewbar() {
   paintCols();
 }
 function paintCols() { COLS.forEach(([k]) => $('rtable').classList.toggle('hide-' + k, VIEW.hideCols.includes(k))); }
-let flags = [], notes = new Map(), allHuman = [], verifs = new Map();
+let flags = [], notes = new Map(), allHuman = [], verifs = new Map(), esTicks = new Map();
 let RA = { units: new Map(), last: null, ignored: new Set() };   // latest re-audit batch of the open file
 async function loadReaudit(job) {
   RA = { units: new Map(), last: null, ignored: new Set() };
@@ -2465,12 +2468,40 @@ function raNote(p, hv, table, id) {   // a person decided, then a re-audit sugge
   const rec = table === 'corrections' ? corrections.find(x => x.id === id) : decisions.find(x => x.id === id); if (!rec || String(rec.created_at) > String(u.at)) return '';
   return `<div class="ranote">New audit suggests: <b>${esc(shortV(p.verdict))}</b><button type="button" class="sm" data-raacc="${esc(table + ':' + id)}" data-v="${esc(p.verdict)}">Accept</button><button type="button" class="sm ghost" data-raign="${esc(p.unitId)}">Ignore</button></div>`;
 }
+// "Add to error sheet" ticks: a pair is on the error sheet when its result is Error or when somebody ticked it. A tick never changes the result.
+async function loadTicks(job) {   // unit -> the first active tick (two people can tick the same pair at the same moment)
+  const l = await fetchAll(() => sb.from(T('pair_marks')).select('id,unit_id,marked_by,created_at').eq('job_id', job.id).eq('kind', 'error_sheet').is('removed_at', null).order('created_at').order('id'));
+  const m = new Map(); l.forEach(x => { if (!m.has(x.unit_id)) m.set(x.unit_id, x); }); return m;
+}
+const errVOf = job => MODES[modeOf(job)].verdicts[0];
+const tickOf = p => esTicks.get(p.unitId);
+const onErrSheet = p => !p.provisional && (finalVerdict(p) === errVOf(currentJob) || !!tickOf(p));
+const TICK_HEAD = ['Current result', 'Added by tick', 'Ticked by', 'Ticked on (IST)'];
+const tickCells = (result, t) => [result, t ? 'Yes' : 'No', t ? t.marked_by || '' : '', t ? fmtDT(t.created_at) : ''];
+async function toggleTick(p, on) {
+  const job = currentJob, who = ME ? (ME.name || ME.email) : myName(); if (!who) { render(); return; }
+  try {
+    esTicks = await loadTicks(job);   // what others did since the page was opened
+    if (on && !tickOf(p)) {
+      const { data, error } = await sb.from(T('pair_marks')).insert({ job_id: job.id, unit_id: p.unitId, file_name: job.file_name, kind: 'error_sheet', marked_by: who }).select('id'); if (error) throw error;
+      pushUndo(`Added ${p.unitId} to the error sheet`, [{ t: 'softdel', table: 'pair_marks', ids: data.map(d => d.id) }]);
+      await logAct('Added to error sheet (tick)', { job_id: job.id, file_name: job.file_name, unit_id: p.unitId, details: { hotels: hotelsOf(p), decision: finalVerdict(p) } });
+    } else if (!on && tickOf(p)) {
+      const { data, error } = await sb.from(T('pair_marks')).update({ removed_at: new Date().toISOString(), removed_by: who }).eq('job_id', job.id).eq('unit_id', p.unitId).eq('kind', 'error_sheet').is('removed_at', null).select('id'); if (error) throw error;
+      pushUndo(`Removed ${p.unitId} from the error sheet`, [{ t: 'unsoftdel', table: 'pair_marks', ids: data.map(d => d.id) }]);
+      await logAct('Removed from error sheet (tick)', { job_id: job.id, file_name: job.file_name, unit_id: p.unitId, details: { hotels: hotelsOf(p), decision: finalVerdict(p) } });
+    }
+    const m = await loadTicks(job); if (currentJob && currentJob.id === job.id) esTicks = m;
+  } catch (e) { alert('Could not save the error sheet tick: ' + (e.message || e)); }
+  if (currentJob && currentJob.id === job.id) render();
+}
 async function loadExtras(job) {
   await loadReaudit(job);
   const [f, n, vr] = await Promise.all([
     sb.from(T('pair_flags')).select('*').eq('job_id', job.id).is('removed_at', null).order('created_at'),
     sb.from(T('audit_log')).select('unit_id,reason,actor,actor_email,created_at').eq('job_id', job.id).eq('action', 'Pair note').order('created_at'),
     sb.from(T('pair_verify')).select('*').eq('job_id', job.id).is('removed_at', null).order('created_at')]);
+  try { esTicks = await loadTicks(job); } catch (e) { esTicks = new Map(); toast('The error sheet ticks could not be loaded: ' + (e.message || e)); }
   verifs = new Map(); ((vr && vr.data) || []).forEach(x => verifs.set(x.unit_id, x));
   flags = f.data || []; notes = new Map(); (n.data || []).forEach(x => notes.set(x.unit_id, x));
   try {   // every human decision with master IDs, all files: used for conflicts and "Apply to similar"
@@ -2557,6 +2588,8 @@ function render() {
   paintErrType(inView, pairs);
   const live = rk ? inView.filter(errMatch) : scope;
   BRANDS.forEach(b => { const n = revPairs().filter(p => brandOf(b, p)).length, e = $(b.id); e.textContent = `${b.label} (${n})`; e.setAttribute('aria-pressed', b.on); e.disabled = !n && !b.on; });
+  const inErrSheet = scope.filter(p => onErrSheet(p) && (!rk || (errMatch(p) && (!q || JSON.stringify(p).toLowerCase().includes(q)))));   // the Show checkboxes do not hide pairs of the error sheet
+  $('eschip').textContent = `Error sheet (${inErrSheet.length})`; $('eschip').setAttribute('aria-pressed', filter === 'errsheet');
   const counts = {}; V.forEach(v => counts[v] = 0);
   live.forEach(p => counts[finalVerdict(p)] = (counts[finalVerdict(p)] || 0) + 1);
   for (const u of [...selRows]) if (!pairs.some(p => p.unitId === u)) selRows.delete(u);
@@ -2569,10 +2602,10 @@ function render() {
   $('stats').innerHTML = cards.map(([k, v, f, c]) => `<button class="stat ${filter === f ? 'active' : ''}" style="--c:${c}" data-f="${f ?? ''}"><div class="v">${v}</div><div class="l">${k}</div></button>`).join('');
   document.querySelectorAll('.stat').forEach(el => el.onclick = () => { filter = el.dataset.f || null; if (filter === 'exact' && !revKey()) exactClear(); saveResume(); render(); });
   const ok = p => !filter || (filter === 'corrected' ? !!corrOf(p) : filter === 'similar' ? (p.similar || []).length : filter === 'conflict' ? !!conflictOf(p) : filter === 'flagged' ? !!flagOf(p) : filter === 'verified' ? !!verifOf(p) : filter === 'unverified' ? !verifOf(p) : filter === 'mapper' ? mapperDiff(p) : filter === 'exact' ? exactOf(p) : finalVerdict(p) === filter);
-  const rows = (rk ? live : scope.filter(p => errMatch(p) && seen(p))).filter(ok);
+  const rows = filter === 'errsheet' ? inErrSheet.filter(p => errMatch(p) && (!q || JSON.stringify(p).toLowerCase().includes(q))) : (rk ? live : scope.filter(p => errMatch(p) && seen(p))).filter(ok);
   shown = rows;
-  const hidV = V.filter(v => VIEW.hideV.includes(v)), extra = [ERRTYPES.find(t => t.toLowerCase() === errQ()) || $('errq').value.trim(), $('search').value.trim()].filter(Boolean).map(t => `"${t}"`).join(' + ');
-  const card = (cards.find(c => c[2] === filter) || cards[0])[0];
+  const hidV = filter === 'errsheet' ? [] : V.filter(v => VIEW.hideV.includes(v)), extra = [ERRTYPES.find(t => t.toLowerCase() === errQ()) || $('errq').value.trim(), $('search').value.trim()].filter(Boolean).map(t => `"${t}"`).join(' + ');
+  const card = filter === 'errsheet' ? 'Error sheet' : (cards.find(c => c[2] === filter) || cards[0])[0];
   FNAME = (brand ? filter ? `${brand} + ${card}` : brand : card) + (extra ? ` + ${extra}` : '');
   $('listhead').textContent = `${rk ? revName(rk) + ' · ' : ''}${FNAME} · Showing ${rows.length} of ${brand ? `${scope.length} ${brand} pair${scope.length === 1 ? '' : 's'}` : plur(scope.length, 'pair')}${hidV.length ? ` (${hidV.map(L).join(', ')} hidden by the Show checkboxes)` : ''}`;
   $('selAll').textContent = `All ${brand ? brand + ' ' : ''}pairs ${rk ? 'of this reviewer' : 'in this file'}`;
@@ -2601,6 +2634,7 @@ function render() {
   document.querySelectorAll('[data-simapply]').forEach(b => b.onclick = () => applySimilar(pairs.find(p => p.unitId === b.dataset.simapply)));
   document.querySelectorAll('[data-flag]').forEach(b => b.onclick = () => toggleFlag(pairs.find(p => p.unitId === b.dataset.flag)));
   document.querySelectorAll('[data-note]').forEach(b => b.onclick = () => addNote(pairs.find(p => p.unitId === b.dataset.note)));
+  document.querySelectorAll('[data-estick]').forEach(b => b.onchange = () => { b.disabled = true; toggleTick(pairs.find(p => p.unitId === b.dataset.estick), b.checked); });
   document.querySelectorAll('[data-verify]').forEach(b => b.onchange = () => toggleVerify(pairs.find(p => p.unitId === b.dataset.verify), b.checked));
   document.querySelectorAll('[data-map]').forEach(b => b.onclick = () => showMap(pairs.find(p => p.unitId === b.dataset.map)));
   document.querySelectorAll('[data-case]').forEach(b => b.onclick = () => linkPairToCase(pairs.find(p => p.unitId === b.dataset.case)));
@@ -2628,7 +2662,7 @@ function pairBlock(p, i, n) {   // i, n = place in the filtered list; Pair no. =
     p.pairingCheck ? `<span class="tagx tag-flag" title="Same reviewer, date and time on 6 rows, but the hotels did not split into 3 clear pairs, so the normal 2-row pairing was kept (Excel rows ${esc((p.excelRows || []).join(' + '))})">Pairing needs manual check</span>` : '',
     p.reusedFrom ? '<span class="tagx tag-reuse">Unchanged - earlier result kept</span>' : '',
     exactOf(p) ? `<span class="tagx tag-exact" title="Name and address identical in both records">${p.autoExact ? '100% same - auto' : '100% same'}</span>` : ''].join('');
-  const vf = verifOf(p);
+  const vf = verifOf(p), et = tickOf(p);
   return `<tbody class="pg${focusU === p.unitId ? ' focus' : ''}${vf ? ' verified' : ''}" data-u="${esc(p.unitId)}"><tr class="pglabel"><td colspan="8"><span class="serial" title="Number ${i + 1} of the ${n} pairs shown with the current filter"><b>${i + 1}</b> / ${n}</span><span class="fileno" title="Place of the pair in the file">Pair ${p.pairNo || current.indexOf(p) + 1}</span><span class="sub">in the file · ${esc(p.unitId)} · ${esc(L(v))}</span>${revKey() ? `<span class="sub cfor">Counts for: ${esc(ownersOf(p).map((o, k) => `${o.name} (row ${k + 1})`).join(', '))}</span>` : ''}</td></tr><tr class="prow${selRows.has(p.unitId) ? ' sel' : ''}">
     <td class="c-chk"><input type="checkbox" class="rowchk" data-rsel="${esc(p.unitId)}" ${selRows.has(p.unitId) ? 'checked' : ''} ${p.provisional ? 'disabled' : ''} aria-label="Select ${esc(p.unitId)}"></td>
     <td class="c-pair"><div class="pair">Pair ${p.pairNo || current.indexOf(p) + 1}</div><div class="sub">${esc(p.unitId)}</div><div class="sub">Masters ${esc((p.masters || []).join(' / '))}</div><div class="sub">${esc(rowsTxt(p.excelRows))}</div><div class="sub">${esc((p.reviewers || []).join(', '))}</div>${pairFolders(p).length ? `<div class="sub">📁 ${esc(pairFolders(p).map(folderPath).join(', '))}</div>` : ''}</td>
@@ -2637,7 +2671,7 @@ function pairBlock(p, i, n) {   // i, n = place in the filtered list; Pair no. =
     <td class="c-rs">${reasonCell(p)}</td>
     <td class="c-dw">${dwCell(p)}</td>
     <td class="c-lk">${linksCell(p)}</td>
-    <td class="nowrap c-act"><div class="pacts"><label class="vchk${vf ? ' on' : ''}" title="Tick when you have checked this pair yourself. It is then marked Done."><input type="checkbox" data-verify="${esc(p.unitId)}" ${vf ? 'checked' : ''} ${p.provisional ? 'disabled' : ''}> Manually verified</label>${c ? `<button class="sm" data-edit="corrections:${esc(c.id)}" title="Switch the decision (either way), change the reason and proof links">Change decision</button><button class="sm ghost" data-uncorr="${esc(c.id)}">Undo</button>` : d ? `<button class="sm ghost" data-undec="${esc(d.id)}">Undo</button>` : `<button class="sm ghost" data-corr="${esc(p.unitId)}" ${p.provisional ? 'disabled title="Wait for the online check"' : ''}>Mark wrong</button>`}${c || d ? `<button class="sm ghost" data-simapply="${esc(p.unitId)}" title="Give the same decision to similar pairs that are not decided yet">Apply to similar pairs</button>${mine ? '' : `<button class="sm ghost" data-disagree="${esc(p.unitId)}" title="Record a different decision (marked as a Conflict for the admin)">I disagree</button>`}` : ''}<button class="sm ghost" data-flag="${esc(p.unitId)}">${fl ? 'Remove flag' : 'Flag for senior'}</button><button class="sm ghost" data-note="${esc(p.unitId)}">${nt ? 'Edit note' : 'Add note'}</button><button class="sm ghost" data-case="${esc(p.unitId)}" title="Add this pair to a folder in the File folder">Add to folder</button></div></td>
+    <td class="nowrap c-act"><div class="pacts"><div class="vcol"><label class="vchk${vf ? ' on' : ''}" title="Tick when you have checked this pair yourself. It is then marked Done."><input type="checkbox" data-verify="${esc(p.unitId)}" ${vf ? 'checked' : ''} ${p.provisional ? 'disabled' : ''}> Manually verified</label><label class="vchk es${et ? ' on' : ''}" title="Tick to put this pair on the error sheet for a later check. The audit result does not change."><input type="checkbox" data-estick="${esc(p.unitId)}" ${et ? 'checked' : ''} ${p.provisional ? 'disabled' : ''}> Add to error sheet</label>${et ? `<div class="sub esby">Ticked by ${esc(et.marked_by || '')}<br>${fmtDT(et.created_at)} IST</div>` : ''}</div>${c ? `<button class="sm" data-edit="corrections:${esc(c.id)}" title="Switch the decision (either way), change the reason and proof links">Change decision</button><button class="sm ghost" data-uncorr="${esc(c.id)}">Undo</button>` : d ? `<button class="sm ghost" data-undec="${esc(d.id)}">Undo</button>` : `<button class="sm ghost" data-corr="${esc(p.unitId)}" ${p.provisional ? 'disabled title="Wait for the online check"' : ''}>Mark wrong</button>`}${c || d ? `<button class="sm ghost" data-simapply="${esc(p.unitId)}" title="Give the same decision to similar pairs that are not decided yet">Apply to similar pairs</button>${mine ? '' : `<button class="sm ghost" data-disagree="${esc(p.unitId)}" title="Record a different decision (marked as a Conflict for the admin)">I disagree</button>`}` : ''}<button class="sm ghost" data-flag="${esc(p.unitId)}">${fl ? 'Remove flag' : 'Flag for senior'}</button><button class="sm ghost" data-note="${esc(p.unitId)}">${nt ? 'Edit note' : 'Add note'}</button><button class="sm ghost" data-case="${esc(p.unitId)}" title="Add this pair to a folder in the File folder">Add to folder</button></div></td>
   </tr>${c || d ? '' : photoRow(p)}</tbody>`;
 }
 function setFocus(u, scroll = true, quiet) {
@@ -3044,7 +3078,7 @@ function showHelp() {
   <h3>Photos</h3><p>Photos of both hotels are shown side by side for Manual Check pairs, with the site name. Photos alone never decide an Error; they support name, address and Double Web. Use the purple picture icon to search Google Images yourself.</p>
   <h3>Red text, distance and map</h3><p>Words that differ between the two hotel names and addresses are red. When both have coordinates, the distance and a map are shown.</p>
   <h3>Conflicts and flags</h3><p>If two reviewers give different decisions for the same pair, it is marked <b>Conflict</b> for the admin. <b>Flag for senior</b> marks a pair for a senior reviewer; both have their own filter cards.</p>
-  <h3>Reviewer summary and pair numbers</h3><ul><li><b>5 / 33</b> is the pair's place in the list you filtered; <b>Pair 20</b> is its place in the file.</li><li>The Reviewer summary counts <b>rows</b>: the result of a pair is given to each of its hotel rows, and each row counts once, for its own mapper (Mapped by). The cards count <b>pairs</b>.</li><li><b>OYO</b> shows pairs where a hotel name or also-known-as name belongs to OYO or its parent company PRISM: OYO (also Flagship and Home), Townhouse (OYO's own hotels in India, not every townhouse), Collection O, Capital O, Hotel O, Edition O, SPOT ON, SilverKey, POP + number, Motel 6, Studio 6 (USA and Canada), Belvilla, Traum, DanCenter, Danland, Admiral Strand, Stugsommar, CheckMyGuest, Studio Prestige, MadeComfy and Direct Booker. Palette, Clubhouse and Sunday are everyday words, so only hotels listed by the company count. <b>Fab / Treebo</b> does the same for FabHotel (also Prime), FabExpress, FabEscape, Treebo (Trip, Trend, Tryst), Itsy Hotels and Medalio. With both on you see pairs that have both. They change the view and the downloads, never a result.</li><li>Click a reviewer to switch the whole page and the downloads to that reviewer.</li></ul>
+  <h3>Reviewer summary and pair numbers</h3><ul><li><b>5 / 33</b> is the pair's place in the list you filtered; <b>Pair 20</b> is its place in the file.</li><li>The Reviewer summary counts <b>rows</b>: the result of a pair is given to each of its hotel rows, and each row counts once, for its own mapper (Mapped by). The cards count <b>pairs</b>.</li><li><b>OYO</b> shows pairs where a hotel name or also-known-as name belongs to OYO or its parent company PRISM: OYO (also Flagship and Home), Townhouse (OYO's own hotels in India, not every townhouse), Collection O, Capital O, Hotel O, Edition O, SPOT ON, SilverKey, POP + number, Motel 6, Studio 6 (USA and Canada), Belvilla, Traum, DanCenter, Danland, Admiral Strand, Stugsommar, CheckMyGuest, Studio Prestige, MadeComfy and Direct Booker. Palette, Clubhouse and Sunday are everyday words, so only hotels listed by the company count. <b>Fab / Treebo</b> does the same for FabHotel (also Prime), FabExpress, FabEscape, Treebo (Trip, Trend, Tryst), Itsy Hotels and Medalio. With both on you see pairs that have both. They change the view and the downloads, never a result.</li><li><b>Add to error sheet</b> puts any pair on the error sheet without changing its result. <b>Error sheet</b> shows all Error pairs and all ticked pairs, and the Excel error downloads contain the same pairs, with who ticked and when.</li><li>Click a reviewer to switch the whole page and the downloads to that reviewer.</li></ul>
   <h3>Files</h3><ul><li>The pair count is the same everywhere; "Total rows in file" is shown next to it.</li><li>A pair that appears more than once: you choose on upload to keep one or keep all.</li><li>Uploading the same file again: you can audit only new or changed pairs; unchanged pairs keep their result and manual decision.</li><li>Files older than ${Number(SETTINGS.archive_days) || 30} days move to the Archive; they still count in Reports.</li></ul>
   <h3>Shortcuts</h3><p><b>J</b>/↓ next pair · <b>K</b>/↑ previous · <b>A</b> accept suggestion · <b>N</b> change suggestion · <b>P</b> open photos · <b>F</b> flag · <b>?</b> this page. Undo (top bar) reverses one of your last 10 actions.</p></div>`, buttons: [{ label: 'Close', value: null }] });
   document.querySelector('.modal').classList.add('wide');
@@ -3371,7 +3405,7 @@ function exReviewer(p) {   // the person's latest decision on the pair: reason +
   const dbl = urls.find(u => otaOf(u) && isPropertyPage(u)) || '', proof = urls.find(u => u !== dbl) || '';
   return { comment: x.no_reason ? '' : String(x.reason || '').trim(), dbl, proof };
 }
-async function downloadErrSheet(kind, job, take, step) {
+async function errSheetRows(kind, job, take, step) {   // kind err: Error pairs and ticked pairs, with four columns about the tick at the end
   await step('Loading original file…');
   const { data, error } = await sb.storage.from(BUCKET).download(job.storage_path); if (error) throw error;
   await step('Reading rows…');
@@ -3382,7 +3416,7 @@ async function downloadErrSheet(kind, job, take, step) {
   const H = new Map(); for (let c = rg.s.c; c <= rg.e.c; c++) { const h = txt(cell(hr, c)); if (h && !H.has(h)) H.set(h, c); }
   const at = (...names) => { for (const n of names) if (H.has(n)) return H.get(n); return -1; };
   const cLink = at('links', 'link'), cCom = at('comment', 'comments'), cSt = at('status'), cUser = at('username'), cMod = at('modifiedon');
-  const status = kind === 'err' ? 'Error' : 'Need Manual Check', S = { st: 'text' };
+  const V = MODES[modeOf(job)].verdicts, statusOf = p => { const v = finalVerdict(p); return v === V[0] ? 'Error' : v === 'Needs Manual Check' ? 'Need Manual Check' : L(v); }, S = { st: 'text' };
   const val = (name, c) => {   // one original cell, keeping its type: dates stay dates, Lat/Long numbers, IDs / phones / zip codes as text
     if (!c || c.v == null || c.v === '') return { v: '', ...S };
     if (EX_TXT.has(name)) { const w = String(c.w ?? '').trim(); return { v: c.t === 'n' ? (/^\d+$/.test(w) ? w : String(c.v)) : String(c.v), z: '@', st: 'text' }; }
@@ -3392,7 +3426,7 @@ async function downloadErrSheet(kind, job, take, step) {
     if (c.t === 'b') return { v: !!c.v, t: 'b', st: 'text' };
     const s = String(c.v); return name === 'website' && exUrl(s) ? { v: s, st: 'link', link: exUrl(s) } : { v: s, st: 'text' };
   };
-  const out = [ES_HEAD.map(h => ({ v: h, st: 'head' }))];
+  const out = [[...ES_HEAD, ...(kind === 'err' ? TICK_HEAD : [])].map(h => ({ v: h, st: 'head' }))];
   const byRow = new Map(); take.forEach(p => (p.excelRows || []).forEach(n => byRow.set(n, p)));
   const done = new Set();
   const info = new Map(), mod = r0 => { const c = cMod < 0 ? null : cell(r0, cMod); return c && typeof c.v === 'number' ? c.v : c && c.v instanceof Date ? +c.v : 0; },
@@ -3409,23 +3443,37 @@ async function downloadErrSheet(kind, job, take, step) {
     {
       const mine = !who || user(r0) === who, orig = cCom < 0 ? '' : String((cell(r0, cCom) || {}).v ?? '');
       const lk = cLink < 0 ? audLinks : String((cell(r0, cLink) || {}).v ?? '');
-      const line = [{ v: mine && rv.comment ? rv.comment : orig, ...S }, { v: mine ? status : cSt < 0 ? '' : String((cell(r0, cSt) || {}).v ?? ''), ...S },
+      const line = [{ v: mine && rv.comment ? rv.comment : orig, ...S }, { v: mine ? statusOf(p) : cSt < 0 ? '' : String((cell(r0, cSt) || {}).v ?? ''), ...S },
         { v: lk, st: exUrl(lk) ? 'link' : 'text', link: exUrl(lk) }, { v: mine ? rl : '', st: mine && rl ? 'link' : 'text', link: mine ? (rv.dbl || rv.proof) : '' }];
       ES_COLS.forEach(h => { const k = h.toLowerCase(), c = at(k); line.push(c < 0 ? { v: '', ...S } : val(k, cell(r0, c))); });
+      if (kind === 'err') tickCells(L(finalVerdict(p)), tickOf(p)).forEach(v => line.push({ v, ...S }));
       line.forEach((c, i) => { c.yellow = i >= 3; });   // yellow from Reviewer Link onwards, as in the error sheet
       out.push(line);
     }
   }
+  return { sheet: sn, widths: kind === 'err' ? [...EX_W, 16, 13, 20, 18] : EX_W, rows: out, pairs: done.size };
+}
+async function downloadErrSheet(kind, job, take, step) {
+  const x = await errSheetRows(kind, job, take, step);
   await step('Writing Excel…');
-  return { bytes: xlsxStyled({ sheet: sn, widths: EX_W, rows: out, freeze: true }), rows: out.length - 1, pairs: done.size };
+  return { bytes: xlsxStyled({ sheet: x.sheet, widths: x.widths, rows: x.rows, freeze: true }), rows: x.rows.length - 1, pairs: x.pairs };
+}
+function errSheetWs(x) {   // the same rows as a sheet of another workbook (Download audited Excel)
+  const ws = XLSX.utils.aoa_to_sheet(x.rows.map(r => r.map(c => c.v === '' ? null : c.v)));
+  x.rows.forEach((r, i) => r.forEach((c, j) => { const e = ws[XLSX.utils.encode_cell({ r: i, c: j })]; if (!e) return; if (c.z) e.z = c.z; if (c.link && /^https?:\/\/\S+$/i.test(c.link) && c.link.length < 2000) e.l = { Target: c.link }; }));
+  ws['!cols'] = x.widths.map(w => ({ wch: w })); ws['!autofilter'] = { ref: ws['!ref'] }; return ws;
 }
 // ---------- Excel download (built live, includes corrections; only pairs audited so far) ----------
 async function downloadExcel(kind, btn) {
   if (!current || !currentJob) return;
+  if (kind !== 'man') {   // ticks made or removed by others since the page was opened
+    const j = currentJob; btn.disabled = true;
+    try { const m = await loadTicks(j); if (!currentJob || currentJob.id !== j.id) return; esTicks = m; render(); } catch (e) { alert('Could not read the error sheet ticks, so nothing was downloaded: ' + (e.message || e)); return; } finally { btn.disabled = false; }
+  }
   const job = currentJob, pairs = current, rk = revKey(), mine = new Set(scopePairs()), V = MODES[modeOf(job)].verdicts, label = btn.innerHTML,   // a selected reviewer: only their pairs (both rows of each pair)
     step = async t => { btn.innerHTML = t; await new Promise(r => setTimeout(r, 20)); };
   const fin = pairs.filter(p => !p.provisional), want = kind === 'err' ? V.find(v => v === 'Error' || v === 'Different') : kind === 'man' ? 'Needs Manual Check' : null;
-  const take = fin.filter(p => mine.has(p) && (!want || finalVerdict(p) === want));
+  const take = fin.filter(p => mine.has(p) && (!want || (kind === 'err' ? onErrSheet(p) : finalVerdict(p) === want)));
   if (!take.length) { toast(want || rk || brandName() ? `No ${want ? L(want) + ' ' : ''}rows ${rk ? `of ${revName(rk)} ` : ''}${brandName() ? `with ${brandName()} ` : ''}in this file${job.status !== 'done' ? ' so far' : ''}.` : 'Nothing has been audited yet.'); return; }
   btn.dataset.busy = '1'; btn.disabled = true;
   try {
@@ -3468,6 +3516,8 @@ async function downloadExcel(kind, btn) {
     XLSX.utils.book_append_sheet(owb, nws, (wb.SheetNames[0] || 'Audit').slice(0, 31) === 'Audit Summary' ? 'Audit' : (wb.SheetNames[0] || 'Audit').slice(0, 31));
     XLSX.utils.book_append_sheet(owb, XLSX.utils.aoa_to_sheet(summ), 'Audit Summary');
     XLSX.utils.book_append_sheet(owb, revSheet(reviewerSummary(fin.filter(inBrand)), job, rk, brandName()), 'Reviewer summary');
+    let esn = 'Error sheet'; while (owb.SheetNames.includes(esn)) esn += ' 2';
+    XLSX.utils.book_append_sheet(owb, errSheetWs(await errSheetRows('err', job, take.filter(onErrSheet), step)), esn);
     XLSX.writeFile(owb, job.file_name.replace(/\.[^.]+$/, '') + (kind === 'err' ? ' - ERROR ROWS' : kind === 'man' ? ' - MANUAL CHECK ROWS' : ' - AUDITED') + fileTag(rk) + (inproc ? ` - PARTIAL ${fin.length} of ${total}` : '') + '.xlsx', { compression: true });
     }
   } catch (e) { alert('Could not build the Excel file: ' + (e.message || e)); }
@@ -3492,7 +3542,7 @@ async function sheetOf(job) {   // original rows of the uploaded file, keyed by 
 async function exportSet(job, onlyUnits) {   // pairs + people's decisions of one file
   const isCur = currentJob && currentJob.id === job.id && current;
   const pairs = isCur ? current : await loadPairs(job), cs = isCur ? corrections : await loadCorrections(job), ds = isCur ? decisions : await loadDecisions(job);
-  return { job, pairs: pairs.filter(p => !p.provisional && (!onlyUnits || onlyUnits.has(p.unitId))), cs, ds };
+  return { job, pairs: pairs.filter(p => !p.provisional && (!onlyUnits || onlyUnits.has(p.unitId))), cs, ds, ticks: await loadTicks(job) };
 }
 function exportLine(p, cs, ds) {
   const c = cs.filter(x => x.unit_id === p.unitId || unitNum(x.unit_id) === unitNum(p.unitId)).slice(-1)[0], d = ds.filter(x => x.unit_id === p.unitId).slice(-1)[0];
@@ -3509,18 +3559,18 @@ async function buildDownload(sets, cat, multi, step, rk) {   // rk: only this re
   const files = [];
   for (const [i, st] of sets.entries()) { await step(`Reading ${i + 1}/${sets.length}: ${st.job.file_name.slice(0, 30)}…`); files.push({ ...st, sheet: await sheetOf(st.job) }); }
   const head = []; files.forEach(f => f.sheet.head.forEach(h => { if (!head.includes(h)) head.push(h); }));
-  const portal = ['Decision', 'Reason', 'Links', 'Decided by', 'Decision date (IST)', 'Audit pair', 'Excel row'];
+  const portal = ['Decision', 'Reason', 'Links', 'Decided by', 'Decision date (IST)', 'Audit pair', 'Excel row', ...(cat === 'Error' ? TICK_HEAD : [])];   // the Error option is an error sheet: ticked pairs too
   const out = [['Category', ...(multi ? ['Source file'] : []), ...head, ...portal]], counts = new Map();
   for (const f of files) {
     const idx = head.map(h => f.sheet.head.indexOf(h));
     const users = rk && multi ? sheetUsers(f.sheet).users : null;
-    const list = f.pairs.filter(p => (!users || rowOwners(p, users).some(o => o.key === rk)) && inBrand(p)).map(p => ({ p, e: exportLine(p, f.cs, f.ds) })).filter(x => !cat || x.e.cat === cat);
+    const list = f.pairs.filter(p => (!users || rowOwners(p, users).some(o => o.key === rk)) && inBrand(p)).map(p => ({ p, e: exportLine(p, f.cs, f.ds) })).filter(x => !cat || x.e.cat === cat || (cat === 'Error' && f.ticks.has(x.p.unitId)));
     list.sort((a, b) => cat ? 0 : CATS.indexOf(a.e.cat) - CATS.indexOf(b.e.cat));
     for (const { p, e } of list) {
       const k = f.job.file_name + '|' + e.cat; counts.set(k, (counts.get(k) || 0) + 1);
       for (const r of (p.excelRows || []).slice().sort((a, b) => a - b)) {
         const row = f.sheet.rows.get(r) || [];
-        out.push([e.cat, ...(multi ? [f.job.file_name] : []), ...idx.map(i => i < 0 ? null : row[i] ?? null), e.decision, e.reason, e.links, e.by, e.at, p.unitId, r]);
+        out.push([e.cat, ...(multi ? [f.job.file_name] : []), ...idx.map(i => i < 0 ? null : row[i] ?? null), e.decision, e.reason, e.links, e.by, e.at, p.unitId, r, ...(cat === 'Error' ? tickCells(e.cat === 'Manual Check' ? 'Needs Manual Check' : e.cat, f.ticks.get(p.unitId)) : [])]);
       }
     }
   }
@@ -3533,7 +3583,7 @@ async function downloadOptions() {
   const r = await modal({ title: 'Download options', body: `<div class="dlopt">${rk ? `<div class="msg" style="margin-bottom:10px">Reviewer selected: <b>${esc(revName(rk))}</b>. Only pairs with at least one row of this reviewer are downloaded. Remove the reviewer filter to download everything.</div>` : ''}${brandName() ? `<div class="msg" style="margin-bottom:10px"><b>${brandName()} filter is on.</b> Only ${brandName()} pairs are downloaded.</div>` : ''}
       <b>Which pairs</b>
       <label class="opt"><input type="radio" name="dlcat" value="" checked><span><b>All categories in one Excel</b> (Error + Not an Error + Manual Check) with a "Category" column</span></label>
-      <label class="opt"><input type="radio" name="dlcat" value="one"><span>Only one category: <select id="dlone"><option>Error</option><option>Not an Error</option><option>Manual Check</option></select></span></label>
+      <label class="opt"><input type="radio" name="dlcat" value="one"><span>Only one category: <select id="dlone"><option>Error</option><option>Not an Error</option><option>Manual Check</option></select><br><span class="sub">Error also contains the pairs ticked Add to error sheet.</span></span></label>
       <b style="display:block;margin-top:10px">Which files</b>
       <label class="opt"><input type="radio" name="dlf" value="this" checked><span>This file only: ${esc(job.file_name)}</span></label>
       <label class="opt" style="margin-left:24px"><input type="checkbox" id="dlflt" ${filtered ? 'checked' : ''} ${filtered ? '' : 'disabled'}><span>Only the pairs shown with the current filter / search (${(shown || []).length} of ${mine.length})${filtered ? '' : ' - no filter is applied now'}</span></label>
