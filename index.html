@@ -2295,7 +2295,7 @@ const badLink = (root, id) => [...root.querySelectorAll(`#${id} input`)].map(i =
 const readLinks = (root, id) => [...new Set([...root.querySelectorAll(`#${id} input`)].map(i => i.value.trim()).filter(Boolean))].slice(0, 30).map(url => ({ url, site: siteOfUrl(url) }));
 const rowsTxt = r => { r = (r || []).map(Number).sort((a, b) => a - b); return !r.length ? '' : r.length === 2 && r[1] === r[0] + 1 ? `Rows ${r[0]}-${r[1]}` : `Excel rows ${r.join(', ')}`; };   // Excel row numbers of the pair (header row not counted)
 const pairBad = p => !p.provisional && Array.isArray(p.excelRows) && p.excelRows.length > 0 && p.excelRows.length !== 2;
-const BUILD = '2026-12-28-search-agents-1';
+const BUILD = '2026-12-28-audit-mode-1';
 async function checkBuild() { try { const h = await fetch(location.pathname + '?v=' + Date.now(), { cache: 'no-store' }).then(r => r.text()); const m = h.match(/const BUILD = '([^']+)'/); if (m && m[1] !== BUILD && !document.getElementById('newver')) document.body.insertAdjacentHTML('afterbegin', `<div id="newver" style="position:fixed;top:8px;left:50%;transform:translateX(-50%);z-index:9999;background:#1d4ed8;color:#fff;padding:8px 14px;border-radius:10px;font-size:13px;box-shadow:0 6px 18px rgba(0,0,0,.2)">A newer version of the portal is available. <button type="button" onclick="location.reload()" style="margin-left:8px;background:#fff;color:#1d4ed8;border:0;border-radius:7px;padding:3px 10px;font-weight:700;cursor:pointer">Reload</button></div>`); } catch (e) {} }
 setTimeout(checkBuild, 15000); setInterval(checkBuild, 10 * 60 * 1000);
 const unitNum = u => String(parseInt(String(u || '').replace(/\D/g, ''), 10));
@@ -3158,6 +3158,8 @@ $('helpbtn').onclick = showHelp;
 // checked in for SA_OUT minutes (its Claude limit is used up, or its tasks are off), the other account takes that type until it is back.
 const SEARCH_ACCOUNTS = [['pratiksha', 'Pratiksha'], ['mayur', 'Mayur']];
 const saName = k => (SEARCH_ACCOUNTS.find(x => x[0] === k) || ['', k])[1];
+const AMODES = [['fast', 'Faster mode', 'Double web and required proof first. Stops looking for extra proof links at 7 good websites, or when two searches in a row find nothing new.'], ['current', 'Current process', 'Keeps looking for as many proof links as possible. Usually fewer pairs finish each hour.']];   // portal_settings 'audit_mode' (mode.py); nothing saved = fast
+const amNow = () => SETTINGS.audit_mode === 'current' ? 'current' : 'fast', amName = k => AMODES.find(x => x[0] === k)[1];
 const SA_MAX = 10, saNum = () => { const n = +jsonSet(SETTINGS.search_agents); return Number.isInteger(n) && n >= 1 && n <= SA_MAX ? n : 1; };   // portal_settings 'search_agents': files audited at the same time (claim.py, agents.py); nothing saved = 1
 const SA_TASKS = [['duplicate_review', 'DR', 'Duplicate Review'], ['rejected_duplicate', 'RDR', 'Rejected Duplicate'], ['add_new', 'Add New', ''], ['manual_mapping', 'MM', 'Manual Mapping']], SA_OUT = 90;
 function saTasks() {   // {file type: [accounts]}; nothing saved yet = every type on the one account chosen before
@@ -3174,7 +3176,7 @@ const saLine = tasks => SEARCH_ACCOUNTS.map(([k, l]) => { const n = SA_TASKS.fil
 const isAdmin = () => !!(ME && ME.admin);
 $('setbtn').onclick = async () => {
   await loadSettings();   // another admin may have changed them since this page was opened
-  const pr = await loadPresets(true), on = pr.filter(x => x.active !== false).length, sa0 = saTasks(), num0 = saNum();
+  const pr = await loadPresets(true), on = pr.filter(x => x.active !== false).length, sa0 = saTasks(), num0 = saNum(), mode0 = amNow();
   const SECS = [['gen', 'General', `Archive after ${esc(SETTINGS.archive_days ?? 30)} days`], ['sa', 'Search account', saLine(sa0)], ['pr', 'Preset reasons', `${on} shown of ${pr.length}`], ['es', 'Error sheets', esSheets().length ? esSheets().map(x => x.year).join(', ') : 'Not set up'], ['notif', 'Notifications', 'Teams / Slack']];
   const esRow = (y, pa, u) => `<div class="esrow"><input type="text" inputmode="numeric" data-ey value="${esc(y)}" placeholder="Year" aria-label="Year"><input type="text" data-ep value="${esc(pa)}" placeholder="Path in your OneDrive, e.g. /Error sheets/Errors ${esc(y || 2026)}.xlsx" aria-label="Path of the file in OneDrive"><input type="text" data-eu value="${esc(u)}" placeholder="Link to open it (optional)" aria-label="OneDrive link to open the file"><button type="button" class="sm ghost" data-ex>Remove</button></div>`;
   const ask = modal({ title: 'Settings (admin)', body: `<div class="setw"><nav class="setnav" aria-label="Settings sections">${SECS.map(([k, l, d], i) => `<button type="button" data-sp="${k}" aria-current="${i ? 'false' : 'true'}"><b>${l}</b><small>${d}</small></button>`).join('')}</nav>
@@ -3187,7 +3189,10 @@ $('setbtn').onclick = async () => {
         <div class="sub">Both ticked: both accounts take files of that type, never the same file at the same time.</div>
         <div class="sub"><b>Automatic switch:</b> when an account has not checked in for ${SA_OUT} minutes, for example because its Claude limit is used up, the other account takes over its files. When it checks in again, it gets its own types back. Pairs already saved are kept.</div>
         <label class="f">Files audited at the same time (number of agents) <input type="text" id="sanum" maxlength="2" inputmode="numeric" style="width:90px" value="${saNum()}"></label>
-        <div class="sub">1 to ${SA_MAX}. Each agent works on its own file, in the order of the audit queue. More agents use up the Claude limit faster. A change starts with the next hourly run.</div></section>
+        <div class="sub">1 to ${SA_MAX}. Each agent works on its own file, in the order of the audit queue. More agents use up the Claude limit faster. A change starts with the next hourly run.</div>
+        <label class="f" id="amh">Audit mode (both accounts)</label>
+        <div class="simlist" role="radiogroup" aria-labelledby="amh">${AMODES.map(([k, l, d]) => `<label><input type="radio" name="amode" value="${k}" ${amNow() === k ? 'checked' : ''}><span><b>${l}</b><br><span class="sub">${d}</span></span></label>`).join('')}</div>
+        <div class="sub">All verification rules are the same in both. A change applies to the next file an account takes. Saved pairs are not changed.</div></section>
       <section data-spp="pr" hidden><h3>Preset reasons</h3><div class="sub">The reasons offered when a decision is marked wrong or changed. Untick to hide; order = number.</div>
         <div class="simlist">${pr.map((x, i) => `<label style="align-items:center"><input type="checkbox" data-pa="${i}" ${x.active !== false ? 'checked' : ''}><input type="text" data-pl="${i}" value="${esc(x.label)}" style="flex:1;height:32px"><input type="text" data-ps="${i}" value="${esc(x.sort ?? i + 1)}" style="width:56px;height:32px"></label>`).join('')}</div>
         <label class="f">Add a preset reason <input type="text" id="snew" placeholder="e.g. Different floor / tower"></label></section>
@@ -3202,7 +3207,7 @@ $('setbtn').onclick = async () => {
       <section data-spp="notif" hidden><h3>Notifications</h3><div class="sub">Weekly summary to Teams / Slack: <b>Not connected</b> (coming later).</div></section>
     </div></div><div class="msg bad merr"></div>`,
     buttons: [{ label: 'Cancel', cls: 'ghost', value: null }, { label: 'Save', validate: m => { const ok = /^\d{1,4}$/.test(m.querySelector('#sday').value.trim()) && +m.querySelector('#sday').value > 0; if (!ok) { setSec('gen'); return 'Days must be a whole number above 0.'; } const none = SA_TASKS.filter(([t]) => !saRead(m)[t].length); if (none.length) { setSec('sa'); return `Tick at least one account for ${none.map(x => x[1]).join(', ')}.`; } const nv = m.querySelector('#sanum').value.trim(); if (!/^\d{1,2}$/.test(nv) || +nv < 1 || +nv > SA_MAX) { setSec('sa'); return `Files at the same time must be a whole number from 1 to ${SA_MAX}.`; } const e = esCheck(m) || esTabCheck(m); if (e) setSec('es'); return e; },
-      value: m => ({ days: +m.querySelector('#sday').value.trim(), rows: pr.map((x, i) => ({ id: x.id, label: m.querySelector(`[data-pl="${i}"]`).value.trim() || x.label, active: m.querySelector(`[data-pa="${i}"]`).checked, sort: +m.querySelector(`[data-ps="${i}"]`).value || 0 })), add: m.querySelector('#snew').value.trim(), sheets: esRead(m), tabs: esTabRead(m), acc: saRead(m), num: +m.querySelector('#sanum').value.trim() }) }] });
+      value: m => ({ days: +m.querySelector('#sday').value.trim(), rows: pr.map((x, i) => ({ id: x.id, label: m.querySelector(`[data-pl="${i}"]`).value.trim() || x.label, active: m.querySelector(`[data-pa="${i}"]`).checked, sort: +m.querySelector(`[data-ps="${i}"]`).value || 0 })), add: m.querySelector('#snew').value.trim(), sheets: esRead(m), tabs: esTabRead(m), acc: saRead(m), num: +m.querySelector('#sanum').value.trim(), mode: m.querySelector('[name=amode]:checked').value }) }] });
   const box = document.querySelector('.modal'); box.classList.add('wide', 'setm');
   const setSec = k => { box.querySelectorAll('[data-sp]').forEach(b => b.setAttribute('aria-current', b.dataset.sp === k ? 'true' : 'false')); box.querySelectorAll('[data-spp]').forEach(x => x.hidden = x.dataset.spp !== k); };
   box.querySelectorAll('[data-sp]').forEach(b => b.onclick = () => setSec(b.dataset.sp));
@@ -3226,6 +3231,10 @@ $('setbtn').onclick = async () => {
   if (r.num !== num0) {
     const e5 = (await sb.from(T('portal_settings')).upsert({ key: 'search_agents', value: r.num, updated_by: who, updated_at: new Date().toISOString() })).error;
     if (e5) alert('Could not save the number of agents: ' + e5.message); else await logAct('Number of agents changed', { details: { from: num0, to: r.num } });
+  }
+  if (r.mode !== mode0) {
+    const e6 = (await sb.from(T('portal_settings')).upsert({ key: 'audit_mode', value: r.mode, updated_by: who, updated_at: new Date().toISOString() })).error;
+    if (e6) alert('Could not save the audit mode: ' + e6.message); else await logAct('Audit mode changed', { details: { from: amName(mode0), to: amName(r.mode) } });
   }
   if (r.add) await sb.from(T('reason_presets')).insert({ label: r.add, sort: Math.max(0, ...r.rows.map(x => x.sort)) + 1, created_by: who });
   if (a.error) alert('Could not save: ' + a.error.message); else { await logAct('Settings changed', { details: { archive_days: r.days, preset_added: r.add || null } }); toast('Settings saved.'); }
