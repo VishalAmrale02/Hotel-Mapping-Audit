@@ -1168,7 +1168,8 @@ async function inspectFile(f) {
       const pc = pairCheck(H, off, data, rowNo);   // one pair = exactly two Excel rows, never grouped by name / master ID / UniqueId
       pairs = pc.pairs.length;
       const ui = H.indexOf('UserName'), mapDiff = ui < 0 ? null : pc.pairs.filter(([a, b]) => { const x = normMapper(data[a][ui + off]), y = normMapper(data[b][ui + off]); return x && y && x !== y; }).length;
-      return { hash, pairs, rows, cols, mapDiff, mapCol: ui >= 0, headerRow: r0 + hi + 1, skippedAbove: hi, gaps, reviews: pairs, odd: rows % 2 === 1, pairErr: pc.problems, sigs: fileSigs(H, data, off, mi, ids, pc.pairs) };
+      const mapOf = ui < 0 ? [] : pc.pairs.map(ix => [...new Map(ix.map(i => [mapKey(data[i][ui + off]), String(data[i][ui + off] ?? '').trim().split('@')[0].trim()]).filter(([k]) => k))]);   // mappers of each pair: [[key, name as written], ...]
+      return { hash, pairs, rows, cols, mapOf, mapDiff, mapCol: ui >= 0, headerRow: r0 + hi + 1, skippedAbove: hi, gaps, reviews: pairs, odd: rows % 2 === 1, pairErr: pc.problems, sigs: fileSigs(H, data, off, mi, ids, pc.pairs) };
     }
   } catch (e) { /* unreadable here - the audit will report the format problem */ }
   return { hash, pairs, rows, cols };
@@ -1390,6 +1391,40 @@ $('spdate').value = ymd(new Date()); $('spdate').addEventListener('change', spRe
 
 async function signedUrl(path) { const { data, error } = await sb.storage.from(BUCKET).createSignedUrl(path, 3600); if (error) throw error; return data.signedUrl; }
 
+// ---------- mapper audit warning ----------
+// portal_settings 'mapper_warning_ticked' = mappers ticked in Settings; 'mapper_names' = every mapper name found in an uploaded file so far;
+// 'skip_mappers_<file id>' = mappers answered "No" for that file (prep.py / prep_rej.py leave their pairs out). A mapper = the UserName before the @, in small letters.
+const mapKey = m => normMapper(m).trim(), skipKey = id => 'skip_mappers_' + id;
+async function readSettings(keys) {   // always from the database; an error is thrown, never taken as "nothing saved"
+  const m = new Map();
+  for (let i = 0; i < keys.length; i += 50) { const { data, error } = await sb.from(T('portal_settings')).select('key,value').in('key', keys.slice(i, i + 50)); if (error) throw error; data.forEach(x => m.set(x.key, x.value)); }
+  return m;
+}
+const nameList = v => { v = jsonSet(v); return Array.isArray(v) ? v.map(String) : null; };
+const pctOf = (n, t) => { const x = n / t * 100; return x < 1 ? 'less than 1%' : x > 99 && n < t ? 'more than 99%' : Math.round(x) + '%'; };
+async function askMappers(info) {   // asks Yes / No for each ticked or new mapper of the file, before anything is queued; { skip: [keys], pairs: number of pairs left out }
+  const by = new Map(); (info.mapOf || []).forEach(o => o.forEach(([k, name]) => { const x = by.get(k) || { name, n: 0 }; x.n++; by.set(k, x); }));
+  if (!by.size) return { skip: [], pairs: 0 };
+  let m; try { m = await readSettings(['mapper_warning_ticked', 'mapper_names']); } catch (e) { throw new Error('The mapper audit warning could not be checked, so the file was not uploaded. Please try again. ' + (e.message || e)); }
+  const ticked = new Set(nameList(m.get('mapper_warning_ticked')) || []), known = nameList(m.get('mapper_names')), seen = known && new Set(known), num = n => n.toLocaleString('en-US'), skip = [];
+  for (const [k, x] of [...by].sort((a, b) => b[1].n - a[1].n)) {
+    const isNew = !!seen && !seen.has(k); if (!ticked.has(k) && !isNew) continue;
+    let yes = null; while (yes === null) yes = await confirmBox(ticked.has(k) ? 'Mapper audit warning' : 'Mapper audit warning: new mapper', `<b>${esc(x.name)}: ${num(x.n)} of ${num(info.pairs)} pairs (${pctOf(x.n, info.pairs)}).</b> Audit them?`);   // only Yes or No closes the question
+    if (!yes) skip.push(k);
+  }
+  return { skip, pairs: skip.length ? info.mapOf.filter(o => o.length && o.every(([k]) => skip.includes(k))).length : 0 };
+}
+async function rememberMappers(info) {   // after the upload: the names of this file are no longer new
+  const names = [...new Set((info.mapOf || []).flat().map(x => x[0]))]; if (!names.length) return;
+  try {
+    const known = nameList((await readSettings(['mapper_names'])).get('mapper_names')) || [], all = [...new Set([...known, ...names])].sort(); if (all.length === known.length) return;
+    const { error } = await sb.from(T('portal_settings')).upsert({ key: 'mapper_names', value: all, updated_by: myName() || 'upload', updated_at: new Date().toISOString() }); if (error) throw error;
+  } catch (e) { toast('The new mapper names could not be saved, so you may be asked about them again: ' + (e.message || e)); }
+}
+// A pair left out by a "No": not audited yet, every mapper of the pair is on the file's list, and nobody asked for a re-audit of a saved result (checkedAt), same rule as prep.py
+const NOT_AUD = 'Not audited';
+const isSkipped = (prov, reviewers, checkedAt, list) => !!prov && !checkedAt && !!list && !!(reviewers || []).length && reviewers.every(x => list.includes(mapKey(x)));
+
 // ---------- upload ----------
 async function doUpload(f, ftype, rdate, opts = {}) {
   const ext = extOf(f.name);
@@ -1414,16 +1449,19 @@ async function doUpload(f, ftype, rdate, opts = {}) {
     if (!ch) return 'skipped';
     if (ch === 'changed') { reuse = await planReuse(dup, info); if (!reuse) return 'skipped'; base = dup.id; }
   }
+  const mw = await askMappers(info);
   const id = crypto.randomUUID();
   const safeName = f.name.replace(/[^\w.\- ()]+/g, '_');
   const path = `${cfg.storagePrefix || ''}uploads/${id}/${safeName}`;
   const up = await sb.storage.from(BUCKET).upload(path, f, { contentType: MIME[ext] });
   if (up.error) throw up.error;
   const npairs = info.pairs;
-  const todo = reuse ? reuse.changed + reuse.added : npairs;
+  const todo = reuse ? reuse.changed + reuse.added : npairs - mw.pairs;
+  if (mw.skip.length) { const { error } = await sb.from(T('portal_settings')).upsert({ key: skipKey(id), value: mw.skip, updated_by: myName() || 'upload', updated_at: new Date().toISOString() }); if (error) throw error; }   // saved before the file is queued, so no run can take these pairs
   const row = { id, file_name: f.name, file_type: ftype, report_date: rdate || null, storage_path: path, status: 'queued', env: ENV, file_hash: info.hash, pairs_total: npairs, rows_total: info.rows || null, dup_rows: 'all', est_minutes: estMinutes(todo || 1), replaces_id: opts.replacing || null, duplicate_of: dup ? dup.id : null, base_job_id: base, reuse, uploaded_by: ME ? (ME.name || ME.email) : null, uploaded_by_email: ME ? ME.email : null };
   const ins = await sb.from(T('audit_jobs')).insert(row);
   if (ins.error) throw ins.error;
+  await rememberMappers(info);
   return row;
 }
 async function planReuse(dup, info) {   // which pairs changed since the earlier audit of this file
@@ -1925,8 +1963,9 @@ async function loadPairs(job) {
       props: (p.properties || []).map(x => ({ ...x, city: '' })) }));
   }
   // Less data: a small list (unit, verdict, updated_at) is read first, and the full data only for the pairs that are new or changed since the last load of this file.
+  const skipL = nameList((await readSettings([skipKey(job.id)])).get(skipKey(job.id)));
   const PSEL = 'unit_id,verdict,provisional,data,updated_at', full = () => fetchAll(() => sb.from(T('audit_pairs')).select(PSEL).eq('job_id', job.id).order('pair_no'));
-  const out = r => ({ ...pairClone(r.data), verdict: r.verdict, provisional: r.provisional });
+  const out = r => { const p = { ...pairClone(r.data), verdict: r.verdict, provisional: r.provisional }; return isSkipped(r.provisional, p.reviewers, p.checkedAt, skipL) ? { ...p, verdict: NOT_AUD, notAudited: true, scenario: '', reasonShort: NOT_AUD, reasonDetail: 'Not audited: "No" was chosen for this mapper.' } : p; };
   const light = await fetchAll(() => sb.from(T('audit_pairs')).select('unit_id,verdict,provisional,updated_at').eq('job_id', job.id).order('pair_no'));
   if (new Set(light.map(r => r.unit_id)).size !== light.length) { PAIRC = { job: null, rows: new Map() }; return (await full()).map(out); }
   const have = PAIRC.job === job.id ? PAIRC.rows : new Map(), rows = new Map(), need = [];
@@ -2111,9 +2150,9 @@ function setReviewer(k) { $('rrev').value = k; render(); }
 const plur = (n, w) => `${n} ${w}${n === 1 ? '' : 's'}`;
 const pct = (a, b) => b ? (a / b * 100).toFixed(1) + '%' : '–';
 function reviewerSummary(pairs) {   // rows per mapper; the totals are worked out from the pairs on their own, so the two can be compared
-  const V = MODES[modeOf(currentJob)].verdicts, zero = () => ({ total: 0, err: 0, ok: 0, man: 0, ver: 0, unver: 0, other: 0 }), by = new Map(), tot = zero(), pn = zero(), uses = new Map(); let odd = 0, unknown = 0;
+  const V = MODES[modeOf(currentJob)].verdicts, zero = () => ({ total: 0, err: 0, ok: 0, man: 0, ver: 0, unver: 0, other: 0, na: 0 }), by = new Map(), tot = zero(), pn = zero(), uses = new Map(); let odd = 0, unknown = 0;
   pairs.forEach(p => {
-    const v = finalVerdict(p), k = v === V[0] ? 'err' : v === V[1] ? 'ok' : v === V[2] ? 'man' : 'other', w = verifOf(p) ? 'ver' : 'unver', own = ownersOf(p), n = own.length;
+    const v = finalVerdict(p), k = v === V[0] ? 'err' : v === V[1] ? 'ok' : v === V[2] ? 'man' : v === NOT_AUD ? 'na' : 'other', w = verifOf(p) ? 'ver' : 'unver', own = ownersOf(p), n = own.length;
     if (n !== 2) odd++;
     [[tot, n], [pn, 1]].forEach(([o, c]) => { o.total += c; o[k] += c; o[w] += c; });
     own.forEach(o => {
@@ -2136,6 +2175,7 @@ function revChecks(s, job) {   // { ok, notes }: do the reviewers add up to the 
     const d = fileRows - s.tot.total, miss = filePairs - s.pairs.total;
     bad.push(`the reviewers add up to ${s.tot.total} rows, but the file has ${fileRows}. ${[s.twice ? `${plur(s.twice, 'row')} counted in more than one pair` : '', miss > 0 ? `${plur(miss, 'pair')} not loaded yet (the audit is still running, so ${miss === 1 ? 'it has' : 'they have'} no result to count)` : '', d > 0 && miss <= 0 ? `${plur(d + s.twice, 'row')} of the file ${d + s.twice === 1 ? 'is' : 'are'} not in any audited pair` : ''].filter(Boolean).join('; ') || 'The reason is not known'}`);
   } else if (s.twice) bad.push(`${plur(s.twice, 'row')} counted in more than one pair`);
+  if (s.tot.na) notes.push(`${plur(s.tot.na, 'row')} not audited, counted in the Total only.`);
   if (fileRows == null) notes.push('The number of rows of the uploaded file was not saved, so the total could not be compared with it.');
   const x = SHEETU.get(job.id) || {};
   if (x.loading) notes.push('Reading the mapper of each row from the uploaded Excel…');
@@ -2302,7 +2342,7 @@ const badLink = (root, id) => [...root.querySelectorAll(`#${id} input`)].map(i =
 const readLinks = (root, id) => [...new Set([...root.querySelectorAll(`#${id} input`)].map(i => i.value.trim()).filter(Boolean))].slice(0, 30).map(url => ({ url, site: siteOfUrl(url) }));
 const rowsTxt = r => { r = (r || []).map(Number).sort((a, b) => a - b); return !r.length ? '' : r.length === 2 && r[1] === r[0] + 1 ? `Rows ${r[0]}-${r[1]}` : `Excel rows ${r.join(', ')}`; };   // Excel row numbers of the pair (header row not counted)
 const pairBad = p => !p.provisional && Array.isArray(p.excelRows) && p.excelRows.length > 0 && p.excelRows.length !== 2;
-const BUILD = '2026-12-29-error-manual-1';
+const BUILD = '2026-12-29-mapper-warning-1';
 async function checkBuild() { try { const h = await fetch(location.pathname + '?v=' + Date.now(), { cache: 'no-store' }).then(r => r.text()); const m = h.match(/const BUILD = '([^']+)'/); if (m && m[1] !== BUILD && !document.getElementById('newver')) document.body.insertAdjacentHTML('afterbegin', `<div id="newver" style="position:fixed;top:8px;left:50%;transform:translateX(-50%);z-index:9999;background:#1d4ed8;color:#fff;padding:8px 14px;border-radius:10px;font-size:13px;box-shadow:0 6px 18px rgba(0,0,0,.2)">A newer version of the portal is available. <button type="button" onclick="location.reload()" style="margin-left:8px;background:#fff;color:#1d4ed8;border:0;border-radius:7px;padding:3px 10px;font-weight:700;cursor:pointer">Reload</button></div>`); } catch (e) {} }
 setTimeout(checkBuild, 15000); setInterval(checkBuild, 10 * 60 * 1000);
 const unitNum = u => String(parseInt(String(u || '').replace(/\D/g, ''), 10));
@@ -2439,7 +2479,7 @@ const ssShow = v => v === 'blocked' ? 'no count' : String(v || 'not found').repl
 // Double web, one column: a line per website and the listings of the website that decided. Listings of the other websites open under "Read more".
 const openDw = new Set(), dwKey = p => `${currentJob ? currentJob.id : ''}:${p.unitId}`;
 function dwCell(p) {
-  if (p.provisional) return '<span class="sub">Online check running…</span>';
+  if (p.provisional) return `<span class="sub">${p.notAudited ? NOT_AUD : 'Online check running…'}</span>`;
   if (p.autoExact) return '<div class="dw">Double web not searched</div>';
   const ss = siteStatusOf(p), d = p.doubleWeb, all = p.doubleWebAll || (d ? [d] : []), noAddr = a => !a || /^not captured/i.test(a);
   const listOf = s => { const own = (p.listings || []).filter(l => l.site === s && l.linkStatus !== 'closed'), x = all.find(w => w.site === s); return own.length > 1 ? own : x ? x.listings : []; };
@@ -2745,11 +2785,11 @@ function pairBlock(p, i, n) {   // i, n = place in the filtered list; Pair no. =
     <td class="c-chk"><input type="checkbox" class="rowchk" data-rsel="${esc(p.unitId)}" ${selRows.has(p.unitId) ? 'checked' : ''} ${p.provisional ? 'disabled' : ''} aria-label="Select ${esc(p.unitId)}"></td>
     <td class="c-pair"><div class="pair">Pair ${p.pairNo || current.indexOf(p) + 1}</div><div class="sub">${esc(p.unitId)}</div><div class="sub">Masters ${esc((p.masters || []).join(' / '))}</div><div class="sub">${esc(rowsTxt(p.excelRows))}</div><div class="sub">${esc((p.reviewers || []).join(', '))}</div>${pairFolders(p).length ? `<div class="sub">📁 ${esc(pairFolders(p).map(folderPath).join(', '))}</div>` : ''}</td>
     <td class="names">${hotelCell(p)}</td>
-    <td class="c-dec"><div class="dflow"><div class="dstat"><span class="pill ${VCLS[v] || 'p-neutral'}">${esc(L(v))}</span>${vf ? `<br><span class="donetag" title="Manually verified by ${esc(vf.verified_by || '')} on ${fmtDT(vf.created_at)} IST">✓ Done <span class="sub">· ${esc(shortWho(vf.verified_by))}</span></span> <button type="button" class="link" data-edit="pair_verify:${esc(vf.id)}" title="Change the decision, manual reason, proof links or verified status">${vf.decision_id && d && vf.decision_id === d.id ? 'Change decision' : 'Edit'}</button>${vf.reason && !(d && vf.decision_id === d.id) ? `<div class="sub">${moreTxt('v' + vf.id, vf.reason, decLinks(vf))}</div>` : ''}` : ''}<br>${p.provisional ? '<div class="sub" style="margin-top:6px">Provisional - online check running</div>' : c || d ? `<div class="sub" style="margin-top:6px" title="What the audit decided before the person's decision">Audit: ${esc(shortV(p.verdict))}</div><span class="conf High" title="Checked by a person">Confidence: <i>High</i></span>` : `<span class="conf ${confOf(p)}">Confidence: <i>${confOf(p)}</i></span>`}${bothProofs(p) ? '<div class="both">Both proofs found, please review</div>' : ''}${tags ? `<div>${tags}</div>` : ''}</div>${d && !c ? `<div class="corr"><b>Decided: ${esc(L(d.verdict))}</b> <span class="sub" title="${esc(d.decided_by || '')} · ${fmtDT(d.created_at)} IST">· ${esc(shortWho(d.decided_by))}</span><div>${moreTxt('d' + d.id, d.no_reason ? 'No reason (monthly error / not an error)' : d.reason || '', `<div class="sub">by ${esc(d.decided_by || '')} · ${fmtDT(d.created_at)} IST</div>${decLinks(d)}${d.edited_at ? `<div class="sub">Edited by ${esc(d.edited_by || '')} (${fmtDT(d.edited_at)}) · <button type="button" class="link" data-hist="pair_decisions:${esc(d.id)}">History</button></div>` : ''}`, 7)}</div><div class="edrow"><button type="button" class="sm" data-edit="pair_decisions:${esc(d.id)}" title="Switch the decision (either way), change the reason and proof links">Change decision</button></div></div>` : ''}${c ? raNote(p, c.corrected_verdict, 'corrections', c.id) : d ? raNote(p, d.verdict, 'pair_decisions', d.id) : ''}${!c && !d && (p.similar || []).length ? learnBox(p) : ''}${s ? `<div class="sugg"><div>Suggested: <b>${esc(shortV(s.v))}</b></div><div class="sub" style="margin-top:2px">${moreTxt('s' + p.unitId, s.why, '', 7)}</div><div class="b"><button class="sm" data-acc="${esc(p.unitId)}" data-v="${esc(s.v)}">Accept</button><button class="sm ghost" data-acc="${esc(p.unitId)}" data-v="${esc(other)}">Change to ${esc(L(other))}</button></div></div>` : ''}${seenNote(p)}${nt ? `<div class="pnote"><b>Note</b> (${esc(nt.actor_email || nt.actor || '')}, ${esc(fmtDT(nt.created_at))}): ${esc(nt.reason)}</div>` : ''}</div></td>
+    <td class="c-dec"><div class="dflow"><div class="dstat"><span class="pill ${VCLS[v] || 'p-neutral'}">${esc(L(v))}</span>${vf ? `<br><span class="donetag" title="Manually verified by ${esc(vf.verified_by || '')} on ${fmtDT(vf.created_at)} IST">✓ Done <span class="sub">· ${esc(shortWho(vf.verified_by))}</span></span> <button type="button" class="link" data-edit="pair_verify:${esc(vf.id)}" title="Change the decision, manual reason, proof links or verified status">${vf.decision_id && d && vf.decision_id === d.id ? 'Change decision' : 'Edit'}</button>${vf.reason && !(d && vf.decision_id === d.id) ? `<div class="sub">${moreTxt('v' + vf.id, vf.reason, decLinks(vf))}</div>` : ''}` : ''}<br>${p.provisional && !p.notAudited ? '<div class="sub" style="margin-top:6px">Provisional - online check running</div>' : c || d ? `<div class="sub" style="margin-top:6px" title="What the audit decided before the person's decision">Audit: ${esc(shortV(p.verdict))}</div><span class="conf High" title="Checked by a person">Confidence: <i>High</i></span>` : `<span class="conf ${confOf(p)}">Confidence: <i>${confOf(p)}</i></span>`}${bothProofs(p) ? '<div class="both">Both proofs found, please review</div>' : ''}${tags ? `<div>${tags}</div>` : ''}</div>${d && !c ? `<div class="corr"><b>Decided: ${esc(L(d.verdict))}</b> <span class="sub" title="${esc(d.decided_by || '')} · ${fmtDT(d.created_at)} IST">· ${esc(shortWho(d.decided_by))}</span><div>${moreTxt('d' + d.id, d.no_reason ? 'No reason (monthly error / not an error)' : d.reason || '', `<div class="sub">by ${esc(d.decided_by || '')} · ${fmtDT(d.created_at)} IST</div>${decLinks(d)}${d.edited_at ? `<div class="sub">Edited by ${esc(d.edited_by || '')} (${fmtDT(d.edited_at)}) · <button type="button" class="link" data-hist="pair_decisions:${esc(d.id)}">History</button></div>` : ''}`, 7)}</div><div class="edrow"><button type="button" class="sm" data-edit="pair_decisions:${esc(d.id)}" title="Switch the decision (either way), change the reason and proof links">Change decision</button></div></div>` : ''}${c ? raNote(p, c.corrected_verdict, 'corrections', c.id) : d ? raNote(p, d.verdict, 'pair_decisions', d.id) : ''}${!c && !d && (p.similar || []).length ? learnBox(p) : ''}${s ? `<div class="sugg"><div>Suggested: <b>${esc(shortV(s.v))}</b></div><div class="sub" style="margin-top:2px">${moreTxt('s' + p.unitId, s.why, '', 7)}</div><div class="b"><button class="sm" data-acc="${esc(p.unitId)}" data-v="${esc(s.v)}">Accept</button><button class="sm ghost" data-acc="${esc(p.unitId)}" data-v="${esc(other)}">Change to ${esc(L(other))}</button></div></div>` : ''}${seenNote(p)}${nt ? `<div class="pnote"><b>Note</b> (${esc(nt.actor_email || nt.actor || '')}, ${esc(fmtDT(nt.created_at))}): ${esc(nt.reason)}</div>` : ''}</div></td>
     <td class="c-rs">${reasonCell(p)}</td>
     <td class="c-dw">${dwCell(p)}</td>
     <td class="c-lk">${linksCell(p)}</td>
-    <td class="nowrap c-act"><div class="pacts"><div class="vcol"><label class="vchk${vf ? ' on' : ''}" title="Tick when you have checked this pair yourself. It is then marked Done."><input type="checkbox" data-verify="${esc(p.unitId)}" ${vf ? 'checked' : ''} ${p.provisional ? 'disabled' : ''}> Manually verified</label><label class="vchk es${et ? ' on' : ''}" title="Tick to put this pair on the error sheet for a later check. The audit result does not change."><input type="checkbox" data-estick="${esc(p.unitId)}" ${et ? 'checked' : ''} ${p.provisional ? 'disabled' : ''}> Add to error sheet</label>${et ? `<div class="sub esby">Ticked by ${esc(et.marked_by || '')}<br>${fmtDT(et.created_at)} IST</div>` : ''}</div>${c ? `<button class="sm" data-edit="corrections:${esc(c.id)}" title="Switch the decision (either way), change the reason and proof links">Change decision</button><button class="sm ghost" data-uncorr="${esc(c.id)}">Undo</button>` : d ? `<button class="sm ghost" data-undec="${esc(d.id)}">Undo</button>` : `<button class="sm ghost" data-corr="${esc(p.unitId)}" ${p.provisional ? 'disabled title="Wait for the online check"' : ''}>Mark wrong</button>`}${c || d ? `<button class="sm ghost" data-simapply="${esc(p.unitId)}" title="Give the same decision to similar pairs that are not decided yet">Apply to similar pairs</button>${mine ? '' : `<button class="sm ghost" data-disagree="${esc(p.unitId)}" title="Record a different decision (marked as a Conflict for the admin)">I disagree</button>`}` : ''}<button class="sm ghost" data-flag="${esc(p.unitId)}">${fl ? 'Remove flag' : 'Flag for senior'}</button><button class="sm ghost" data-note="${esc(p.unitId)}">${nt ? 'Edit note' : 'Add note'}</button><button class="sm ghost" data-case="${esc(p.unitId)}" title="Add this pair to a folder in the File folder">Add to folder</button></div></td>
+    <td class="nowrap c-act"><div class="pacts"><div class="vcol"><label class="vchk${vf ? ' on' : ''}" title="Tick when you have checked this pair yourself. It is then marked Done."><input type="checkbox" data-verify="${esc(p.unitId)}" ${vf ? 'checked' : ''} ${p.provisional ? 'disabled' : ''}> Manually verified</label><label class="vchk es${et ? ' on' : ''}" title="Tick to put this pair on the error sheet for a later check. The audit result does not change."><input type="checkbox" data-estick="${esc(p.unitId)}" ${et ? 'checked' : ''} ${p.provisional ? 'disabled' : ''}> Add to error sheet</label>${et ? `<div class="sub esby">Ticked by ${esc(et.marked_by || '')}<br>${fmtDT(et.created_at)} IST</div>` : ''}</div>${c ? `<button class="sm" data-edit="corrections:${esc(c.id)}" title="Switch the decision (either way), change the reason and proof links">Change decision</button><button class="sm ghost" data-uncorr="${esc(c.id)}">Undo</button>` : d ? `<button class="sm ghost" data-undec="${esc(d.id)}">Undo</button>` : `<button class="sm ghost" data-corr="${esc(p.unitId)}" ${p.provisional ? `disabled title="${p.notAudited ? NOT_AUD : 'Wait for the online check'}"` : ''}>Mark wrong</button>`}${c || d ? `<button class="sm ghost" data-simapply="${esc(p.unitId)}" title="Give the same decision to similar pairs that are not decided yet">Apply to similar pairs</button>${mine ? '' : `<button class="sm ghost" data-disagree="${esc(p.unitId)}" title="Record a different decision (marked as a Conflict for the admin)">I disagree</button>`}` : ''}<button class="sm ghost" data-flag="${esc(p.unitId)}">${fl ? 'Remove flag' : 'Flag for senior'}</button><button class="sm ghost" data-note="${esc(p.unitId)}">${nt ? 'Edit note' : 'Add note'}</button><button class="sm ghost" data-case="${esc(p.unitId)}" title="Add this pair to a folder in the File folder">Add to folder</button></div></td>
   </tr>${c || d ? '' : photoRow(p)}</tbody>`;
 }
 function setFocus(u, scroll = true, quiet) {
@@ -3204,18 +3244,18 @@ async function hdfResults(ids) {
   const need = ids.filter(id => !HDF.res.has(id) || Date.now() - HDF.res.get(id).at > 60000); if (!need.length) return;
   const q = (t, sel) => fetchAll(() => { const x = sb.from(T(t)).select(sel).in('job_id', need); return (t === 'audit_pairs' ? x : x.is('removed_at', null)).order('job_id').order(t === 'audit_pairs' ? 'unit_id' : 'id'); });
   try {
-    const [ps, cs, ds] = await Promise.all([q('audit_pairs', 'job_id,unit_id,pair_no,verdict,provisional,rows:data->excelRows,reason:data->reasonShort'), q('corrections', 'id,job_id,unit_id,corrected_verdict,created_at'), q('pair_decisions', 'id,job_id,unit_id,verdict,created_at')]);
-    const last = new Map(), k = x => x.job_id + ':' + unitNum(x.unit_id);
+    const [ps, cs, ds] = await Promise.all([q('audit_pairs', 'job_id,unit_id,pair_no,verdict,provisional,rows:data->excelRows,reason:data->reasonShort,reviewers:data->reviewers,chk:data->>checkedAt'), q('corrections', 'id,job_id,unit_id,corrected_verdict,created_at'), q('pair_decisions', 'id,job_id,unit_id,verdict,created_at')]);
+    const last = new Map(), k = x => x.job_id + ':' + unitNum(x.unit_id), skips = await readSettings(need.map(skipKey));
     [...cs.map(c => ({ ...c, v: c.corrected_verdict })), ...ds.map(d => ({ ...d, v: d.verdict }))].sort((a, b) => ts(a.created_at) - ts(b.created_at)).forEach(e => last.set(k(e), e.v));
     need.forEach(id => HDF.res.set(id, { at: Date.now(), by: new Map() }));
-    ps.forEach(p => { const v = last.get(k(p)) || p.verdict; (Array.isArray(p.rows) ? p.rows : []).forEach(n => HDF.res.get(p.job_id).by.set(Number(n), { unit: p.unit_id, no: p.pair_no, v, prov: p.provisional, reason: v === p.verdict && typeof p.reason === 'string' ? p.reason : '' })); });
+    ps.forEach(p => { const v = last.get(k(p)) || p.verdict; (Array.isArray(p.rows) ? p.rows : []).forEach(n => HDF.res.get(p.job_id).by.set(Number(n), { unit: p.unit_id, no: p.pair_no, v, prov: p.provisional, na: isSkipped(p.provisional, p.reviewers, p.chk, nameList(skips.get(skipKey(p.job_id)))), reason: v === p.verdict && typeof p.reason === 'string' ? p.reason : '' })); });
   } catch (e) { need.forEach(id => HDF.res.set(id, { at: 0, by: new Map(), err: true })); }
 }
 function hdfFill(out) {
   out.querySelectorAll('[data-hres]').forEach(td => {
     const f = HDF.res.get(td.dataset.hres), x = f && f.by.get(+td.dataset.hrow); if (!f) return;
     td.innerHTML = f.err ? '<span class="sub">Could not load the result</span>' : !x ? '<span class="sub">Not audited yet</span>'
-      : `${x.prov ? '<span class="sub">Audit in process</span>' : `<span class="pill ${VCLS[x.v] || ''}">${esc(L(x.v))}</span>${x.reason ? `<div class="sub">${esc(x.reason)}</div>` : ''}`}<div><button type="button" class="ghost sm hdf-go" data-hopen="${esc(td.dataset.hres)}" data-hunit="${esc(x.unit)}" title="Open this pair in its file">Go to pair ${esc(x.no || x.unit)}</button></div>`;
+      : `${x.na ? `<span class="pill p-neutral">${NOT_AUD}</span>` : x.prov ? '<span class="sub">Audit in process</span>' : `<span class="pill ${VCLS[x.v] || ''}">${esc(L(x.v))}</span>${x.reason ? `<div class="sub">${esc(x.reason)}</div>` : ''}`}<div><button type="button" class="ghost sm hdf-go" data-hopen="${esc(td.dataset.hres)}" data-hunit="${esc(x.unit)}" title="Open this pair in its file">Go to pair ${esc(x.no || x.unit)}</button></div>`;
   });
 }
 function openHotelFinder() {
@@ -3347,7 +3387,8 @@ const isAdmin = () => !!(ME && ME.admin);
 $('setbtn').onclick = async () => {
   await loadSettings();   // another admin may have changed them since this page was opened
   const pr = await loadPresets(true), on = pr.filter(x => x.active !== false).length, sa0 = saTasks(), num0 = saNum(), n0 = saNotice(), mode0 = amNow();
-  const SECS = [['gen', 'General', `Archive after ${esc(SETTINGS.archive_days ?? 30)} days`], ['sa', 'Search account', saLine(sa0)], ['pr', 'Preset reasons', `${on} shown of ${pr.length}`], ['es', 'Error sheets', esSheets().length ? esSheets().map(x => x.year).join(', ') : 'Not set up'], ['notif', 'Notifications', 'Teams / Slack']];
+  const mw0 = (nameList(SETTINGS.mapper_warning_ticked) || []).slice().sort(), mwAll = [...new Set([...(nameList(SETTINGS.mapper_names) || []), ...mw0])].sort((a, b) => mw0.includes(b) - mw0.includes(a) || a.localeCompare(b));
+  const SECS = [['gen', 'General', `Archive after ${esc(SETTINGS.archive_days ?? 30)} days`], ['sa', 'Search account', saLine(sa0)], ['mw', 'Mapper audit warning', mw0.length ? `${mw0.length} of ${mwAll.length} ticked` : 'Nobody ticked'], ['pr', 'Preset reasons', `${on} shown of ${pr.length}`], ['es', 'Error sheets', esSheets().length ? esSheets().map(x => x.year).join(', ') : 'Not set up'], ['notif', 'Notifications', 'Teams / Slack']];
   const esRow = (y, pa, u) => `<div class="esrow"><input type="text" inputmode="numeric" data-ey value="${esc(y)}" placeholder="Year" aria-label="Year"><input type="text" data-ep value="${esc(pa)}" placeholder="Path in your OneDrive, e.g. /Error sheets/Errors ${esc(y || 2026)}.xlsx" aria-label="Path of the file in OneDrive"><input type="text" data-eu value="${esc(u)}" placeholder="Link to open it (optional)" aria-label="OneDrive link to open the file"><button type="button" class="sm ghost" data-ex>Remove</button></div>`;
   const ask = modal({ title: 'Settings (admin)', body: `<div class="setw"><nav class="setnav" aria-label="Settings sections">${SECS.map(([k, l, d], i) => `<button type="button" data-sp="${k}" aria-current="${i ? 'false' : 'true'}"><b>${l}</b><small>${d}</small></button>`).join('')}</nav>
     <div class="setp">
@@ -3363,6 +3404,9 @@ $('setbtn').onclick = async () => {
         <label class="f" id="amh">Audit mode (both accounts)</label>
         <div class="simlist" role="radiogroup" aria-labelledby="amh">${AMODES.map(([k, l, d]) => `<label><input type="radio" name="amode" value="${k}" ${amNow() === k ? 'checked' : ''}><span><b>${l}</b><br><span class="sub">${d}</span></span></label>`).join('')}</div>
         <div class="sub">All verification rules are the same in both. A change applies to the next file an account takes. Saved pairs are not changed.</div></section>
+      <section data-spp="mw" hidden><h3>Mapper audit warning</h3><div class="sub">When an uploaded file has pairs of a ticked mapper, or of a mapper never seen before, you are asked whether to audit them.</div>
+        <input type="text" id="mwq" placeholder="Search mapper name" aria-label="Search mapper name" autocomplete="off">
+        <div class="simlist" id="mwlist">${mwAll.map(k => `<label><input type="checkbox" data-mw="${esc(k)}" ${mw0.includes(k) ? 'checked' : ''}><span>${esc(k)}</span></label>`).join('')}</div><div class="sub hidden" id="mwnone">No mapper name matches.</div></section>
       <section data-spp="pr" hidden><h3>Preset reasons</h3><div class="sub">The reasons offered when a decision is marked wrong or changed. Untick to hide; order = number.</div>
         <div class="simlist">${pr.map((x, i) => `<label style="align-items:center"><input type="checkbox" data-pa="${i}" ${x.active !== false ? 'checked' : ''}><input type="text" data-pl="${i}" value="${esc(x.label)}" style="flex:1;height:32px"><input type="text" data-ps="${i}" value="${esc(x.sort ?? i + 1)}" style="width:56px;height:32px"></label>`).join('')}</div>
         <label class="f">Add a preset reason <input type="text" id="snew" placeholder="e.g. Different floor / tower"></label></section>
@@ -3377,12 +3421,13 @@ $('setbtn').onclick = async () => {
       <section data-spp="notif" hidden><h3>Notifications</h3><div class="sub">Weekly summary to Teams / Slack: <b>Not connected</b> (coming later).</div></section>
     </div></div><div class="msg bad merr"></div>`,
     buttons: [{ label: 'Cancel', cls: 'ghost', value: null }, { label: 'Save', validate: m => { const ok = /^\d{1,4}$/.test(m.querySelector('#sday').value.trim()) && +m.querySelector('#sday').value > 0; if (!ok) { setSec('gen'); return 'Days must be a whole number above 0.'; } const none = SA_TASKS.filter(([t]) => !saRead(m)[t].length); if (none.length) { setSec('sa'); return `Tick at least one account for ${none.map(x => x[1]).join(', ')}.`; } const nv = m.querySelector('#sanum').value.trim(); if (!/^\d{1,2}$/.test(nv) || +nv < 1 || +nv > SA_MAX) { setSec('sa'); return `Files at the same time must be a whole number from 1 to ${SA_MAX}.`; } const e = esCheck(m) || esTabCheck(m); if (e) setSec('es'); return e; },
-      value: m => ({ days: +m.querySelector('#sday').value.trim(), rows: pr.map((x, i) => ({ id: x.id, label: m.querySelector(`[data-pl="${i}"]`).value.trim() || x.label, active: m.querySelector(`[data-pa="${i}"]`).checked, sort: +m.querySelector(`[data-ps="${i}"]`).value || 0 })), add: m.querySelector('#snew').value.trim(), sheets: esRead(m), tabs: esTabRead(m), acc: saRead(m), num: +m.querySelector('#sanum').value.trim(), mode: m.querySelector('[name=amode]:checked').value }) }] });
+      value: m => ({ days: +m.querySelector('#sday').value.trim(), rows: pr.map((x, i) => ({ id: x.id, label: m.querySelector(`[data-pl="${i}"]`).value.trim() || x.label, active: m.querySelector(`[data-pa="${i}"]`).checked, sort: +m.querySelector(`[data-ps="${i}"]`).value || 0 })), add: m.querySelector('#snew').value.trim(), sheets: esRead(m), tabs: esTabRead(m), acc: saRead(m), num: +m.querySelector('#sanum').value.trim(), mode: m.querySelector('[name=amode]:checked').value, mw: [...m.querySelectorAll('[data-mw]:checked')].map(i => i.dataset.mw).sort() }) }] });
   const box = document.querySelector('.modal'); box.classList.add('wide', 'setm');
   const setSec = k => { box.querySelectorAll('[data-sp]').forEach(b => b.setAttribute('aria-current', b.dataset.sp === k ? 'true' : 'false')); box.querySelectorAll('[data-spp]').forEach(x => x.hidden = x.dataset.spp !== k); };
   box.querySelectorAll('[data-sp]').forEach(b => b.onclick = () => setSec(b.dataset.sp));
   const esWire = () => box.querySelectorAll('[data-ex]').forEach(b => b.onclick = () => b.closest('.esrow').remove());
   box.querySelectorAll('[data-sat]').forEach(i => i.onchange = () => { const t = saRead(box), w = box.querySelector('#sawarn'), bad = SEARCH_ACCOUNTS.filter(([k]) => saOut(k) && SA_TASKS.some(([x]) => t[x].includes(k) && !sa0[x].includes(k))).map(x => x[1]); w.textContent = bad.map(l => `${l}'s account has not checked in for ${SA_OUT} minutes. You are asked before the other account takes its files.`).join(' '); w.classList.toggle('hidden', !bad.length); });
+  box.querySelector('#mwq').oninput = e => { const t = e.target.value.trim().toLowerCase(); let n = 0; box.querySelectorAll('[data-mw]').forEach(i => { const hit = i.dataset.mw.includes(t); i.closest('label').classList.toggle('hidden', !hit); n += hit; }); box.querySelector('#mwnone').classList.toggle('hidden', !!n); };
   paintEsConn(box.querySelector('#esconn'));
   const esEx = () => box.querySelectorAll('[data-et]').forEach(i => { const x = box.querySelector(`[data-etx="${i.dataset.et}"]`), d = ymd(new Date()); x.textContent = i.value.trim() ? '→ ' + esFill(i.value, d) : ''; });
   box.querySelectorAll('[data-et]').forEach(i => i.oninput = esEx); esEx();
@@ -3406,6 +3451,10 @@ $('setbtn').onclick = async () => {
   if (r.mode !== mode0) {
     const e6 = (await sb.from(T('portal_settings')).upsert({ key: 'audit_mode', value: r.mode, updated_by: who, updated_at: new Date().toISOString() })).error;
     if (e6) alert('Could not save the audit mode: ' + e6.message); else await logAct('Audit mode changed', { details: { from: amName(mode0), to: amName(r.mode) } });
+  }
+  if (JSON.stringify(r.mw) !== JSON.stringify(mw0)) {
+    const e7 = (await sb.from(T('portal_settings')).upsert({ key: 'mapper_warning_ticked', value: r.mw, updated_by: who, updated_at: new Date().toISOString() })).error;
+    if (e7) alert('Could not save the mapper audit warning: ' + e7.message); else await logAct('Mapper audit warning changed', { details: { from: mw0.join(', '), to: r.mw.join(', ') } });
   }
   if (r.add) await sb.from(T('reason_presets')).insert({ label: r.add, sort: Math.max(0, ...r.rows.map(x => x.sort)) + 1, created_by: who });
   if (a.error) alert('Could not save: ' + a.error.message); else { await logAct('Settings changed', { details: { archive_days: r.days, preset_added: r.add || null } }); toast('Settings saved.'); }
