@@ -2795,28 +2795,39 @@ const needName = async (title, text) => ME ? myName() : (myName() || await askNa
 
 // ---------- corrections ----------
 const WHY = { double_web_wrong: 'Double web is wrong', aka_missed: 'Also / formerly known as was missed', address_mismatch: 'Address mismatch', other: 'Other' };
+// Duplicate Review only: the 3 decisions of "Mark wrong" and the reasons of each, in this order. [saved verdict, label, reasons]
+const DUP_REASONS = [
+  ['Same', 'Not an Error', ['Double web listing is not valid (closed) - Formerly Known As was found', 'Same building, different name (AKA)', 'Same property with alternate name', 'Property name changed', 'Double web listing is wrong', 'Same property listed on multiple websites', 'Street/area is same', 'Same property also known as found']],
+  ['Different', 'Error', ['Same hotel but double web listing found', 'Different property / location', 'Building number is different', 'Address mismatch', 'Building number is different - apartment', 'Street/area is different', 'Different property type', 'Name same but different city/country', 'Photos do not match', 'Coordinates are far apart', 'Different property but same area', 'Same ID but client requirement is same']],
+  ['Needs Manual Check', 'Need Manual Check', ['Need to manual check', 'Photos match – Tentative', 'Photos partially match', 'Coordinates are nearby', 'Address partially matches', 'Name similarity found', 'Building appearance is similar', 'Property identity needs verification', 'Insufficient information to confirm']]];
+// corrections.reason_code accepts only the keys of WHY: reasons with the same meaning keep that key, the others are saved as 'other' (the text is always saved)
+const DUP_CODE = { 'Double web listing is wrong': 'double_web_wrong', 'Double web listing is not valid (closed) - Formerly Known As was found': 'aka_missed', 'Same building, different name (AKA)': 'aka_missed', 'Same property also known as found': 'aka_missed', 'Address mismatch': 'address_mismatch' };
+const dupReasonOpts = v => '<option value="">Choose a reason…</option>' + (DUP_REASONS.find(x => x[0] === v) || DUP_REASONS[0])[2].map(t => `<option value="${esc(t)}">${esc(t)}</option>`).join('');
 const hotelsOf = p => [...new Set((p.props || []).map(x => x.hotelName))].join(' / ');
 const correctPair = p => correctPairs([p]);
 async function correctPairs(list, pre) {   // pre: decision to show first (e.g. Error from the 100% same view)
   await loadPresets();
   list = list.filter(p => !p.provisional && !corrOf(p)); if (!list.length) { toast('These rows are already corrected or still being checked.'); return; }
   const one = list.length === 1, job = currentJob, V = MODES[modeOf(job)].verdicts;
-  const opts = one ? V.filter(v => v !== finalVerdict(list[0])) : V;
+  const dup = job.file_type === 'duplicate_review', cur = one ? finalVerdict(list[0]) : null;
+  const opts = dup ? DUP_REASONS.map(x => x[0]) : one ? V.filter(v => v !== cur) : V;
+  const first = dup ? pre || opts.find(v => v !== cur) : pre, lab = v => dup ? DUP_REASONS.find(x => x[0] === v)[1] : L(v);
   const res = await modal({ title: one ? `Mark ${list[0].unitId} as wrong` : `Mark ${list.length} rows as wrong`,
     body: `<div class="sub">${one ? `Audit decision: <b>${esc(L(list[0].verdict))}</b> · ${esc(hotelsOf(list[0]))}` : `Rows: ${esc(list.map(p => p.unitId).join(', '))}. The same decision and reason are saved for each; rows that already have the chosen decision are skipped.`}</div>
-      <label class="f">Correct decision <select id="mv">${opts.map(v => `<option value="${v}"${v === pre ? ' selected' : ''}>${L(v)}</option>`).join('')}</select></label>
-      <label class="f">What was wrong <select id="mc"><option value="">Choose a reason…</option>${Object.entries(WHY).map(([k, l]) => `<option value="${k}">${l}</option>`).join('')}${(PRESETS || []).filter(x => x.active !== false).map(x => `<option value="preset:${esc(x.label)}">${esc(x.label)}</option>`).join('')}</select></label>
-      <label class="f">Details <span class="sub" style="font-weight:400">(required for "Other")</span> <textarea id="mr" placeholder="e.g. Booking.com shows two separate properties at different addresses"></textarea></label>
+      <label class="f">Correct decision <select id="mv">${opts.map(v => `<option value="${v}"${v === first ? ' selected' : ''}>${lab(v)}</option>`).join('')}</select></label>
+      <label class="f">What was wrong <select id="mc">${dup ? dupReasonOpts(first) : `<option value="">Choose a reason…</option>${Object.entries(WHY).map(([k, l]) => `<option value="${k}">${l}</option>`).join('')}${(PRESETS || []).filter(x => x.active !== false).map(x => `<option value="preset:${esc(x.label)}">${esc(x.label)}</option>`).join('')}`}</select></label>
+      <label class="f">Details <span class="sub" style="font-weight:400">(${dup ? 'optional' : 'required for "Other"'})</span> <textarea id="mr" placeholder="e.g. Booking.com shows two separate properties at different addresses"></textarea></label>
       ${linkRows('mlinks', [])}
       <label class="f">Your name <input type="text" id="mname" value="${esc(myName())}" ${ME ? 'readonly' : ''}></label><div class="msg bad merr"></div>`,
     buttons: [{ label: 'Cancel', cls: 'ghost', value: null }, { label: one ? 'Save correction' : 'Save corrections',
-      validate: r => !r.querySelector('#mc').value ? 'Please choose what was wrong.' : r.querySelector('#mc').value === 'other' && !r.querySelector('#mr').value.trim() ? 'Please write the reason.' : badLink(r, 'mlinks') ? 'Please check this link (it must start with http:// or https://): ' + badLink(r, 'mlinks') : !r.querySelector('#mname').value.trim() ? 'Please enter your name.' : '',
-      value: r => ({ v: r.querySelector('#mv').value, code: r.querySelector('#mc').value, text: r.querySelector('#mr').value.trim(), name: r.querySelector('#mname').value.trim(), links: readLinks(r, 'mlinks'), mistake: null }) }], onOpen: wireLinks });
+      validate: r => dup && r.querySelector('#mv').value === cur ? 'This pair already has this decision. Please choose another decision.' : !r.querySelector('#mc').value ? 'Please choose what was wrong.' : r.querySelector('#mc').value === 'other' && !r.querySelector('#mr').value.trim() ? 'Please write the reason.' : badLink(r, 'mlinks') ? 'Please check this link (it must start with http:// or https://): ' + badLink(r, 'mlinks') : !r.querySelector('#mname').value.trim() ? 'Please enter your name.' : '',
+      value: r => ({ v: r.querySelector('#mv').value, code: r.querySelector('#mc').value, text: r.querySelector('#mr').value.trim(), name: r.querySelector('#mname').value.trim(), links: readLinks(r, 'mlinks'), mistake: null }) }], onOpen: r => { wireLinks(r); if (dup) r.querySelector('#mv').onchange = e => { r.querySelector('#mc').innerHTML = dupReasonOpts(e.target.value); }; } });
   if (!res) return;
   saveName(res.name);
   const todo = list.filter(p => finalVerdict(p) !== res.v);
   if (!todo.length) { toast('All selected rows already have this decision.'); return; }
-  const reason = res.code === 'other' ? res.text : (res.code.startsWith('preset:') ? res.code.slice(7) : WHY[res.code]) + (res.text ? ': ' + res.text : '');
+  const reason = dup ? res.code + (res.text ? ': ' + res.text : '') : res.code === 'other' ? res.text : (res.code.startsWith('preset:') ? res.code.slice(7) : WHY[res.code]) + (res.text ? ': ' + res.text : '');
+  if (dup) res.code = DUP_CODE[res.code] || 'other';
   if (res.code.startsWith('preset:')) res.code = 'preset';
   const uniq = a => [...new Set(a.filter(Boolean))];
   const rows = todo.map(p => {
