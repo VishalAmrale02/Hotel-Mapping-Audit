@@ -1392,8 +1392,8 @@ $('spdate').value = ymd(new Date()); $('spdate').addEventListener('change', spRe
 async function signedUrl(path) { const { data, error } = await sb.storage.from(BUCKET).createSignedUrl(path, 3600); if (error) throw error; return data.signedUrl; }
 
 // ---------- mapper audit warning ----------
-// portal_settings 'mapper_warning_ticked' = mappers ticked in Settings; 'mapper_names' = every mapper name found in an uploaded file so far;
-// 'skip_mappers_<file id>' = mappers answered "No" for that file (prep.py / prep_rej.py leave their pairs out). A mapper = the UserName before the @, in small letters.
+// portal_settings 'mapper_warning_ticked' = mappers set to "Ask me" in Settings; 'mapper_dont_audit' = mappers set to "Don't audit"; every other mapper = "Audit"; 'mapper_names' = every mapper name found in an uploaded file so far;
+// 'skip_mappers_<file id>' = mappers answered "No", or set to "Don't audit", when that file was uploaded (prep.py / prep_rej.py leave their pairs out). A mapper = the UserName before the @, in small letters.
 const mapKey = m => normMapper(m).trim(), skipKey = id => 'skip_mappers_' + id;
 async function readSettings(keys) {   // always from the database; an error is thrown, never taken as "nothing saved"
   const m = new Map();
@@ -1402,12 +1402,13 @@ async function readSettings(keys) {   // always from the database; an error is t
 }
 const nameList = v => { v = jsonSet(v); return Array.isArray(v) ? v.map(String) : null; };
 const pctOf = (n, t) => { const x = n / t * 100; return x < 1 ? 'less than 1%' : x > 99 && n < t ? 'more than 99%' : Math.round(x) + '%'; };
-async function askMappers(info) {   // asks Yes / No for each ticked or new mapper of the file, before anything is queued; { skip: [keys], pairs: number of pairs left out }
+async function askMappers(info) {   // asks Yes / No for each "Ask me" or new mapper of the file, before anything is queued; { skip: [keys], pairs: number of pairs left out }
   const by = new Map(); (info.mapOf || []).forEach(o => o.forEach(([k, name]) => { const x = by.get(k) || { name, n: 0 }; x.n++; by.set(k, x); }));
   if (!by.size) return { skip: [], pairs: 0 };
-  let m; try { m = await readSettings(['mapper_warning_ticked', 'mapper_names']); } catch (e) { throw new Error('The mapper audit warning could not be checked, so the file was not uploaded. Please try again. ' + (e.message || e)); }
-  const ticked = new Set(nameList(m.get('mapper_warning_ticked')) || []), known = nameList(m.get('mapper_names')), seen = known && new Set(known), num = n => n.toLocaleString('en-US'), skip = [];
+  let m; try { m = await readSettings(['mapper_warning_ticked', 'mapper_dont_audit', 'mapper_names']); } catch (e) { throw new Error('The mapper audit warning could not be checked, so the file was not uploaded. Please try again. ' + (e.message || e)); }
+  const ticked = new Set(nameList(m.get('mapper_warning_ticked')) || []), dont = new Set(nameList(m.get('mapper_dont_audit')) || []), known = nameList(m.get('mapper_names')), seen = known && new Set(known), num = n => n.toLocaleString('en-US'), skip = [];
   for (const [k, x] of [...by].sort((a, b) => b[1].n - a[1].n)) {
+    if (dont.has(k) && !ticked.has(k)) { skip.push(k); continue; }
     const isNew = !!seen && !seen.has(k); if (!ticked.has(k) && !isNew) continue;
     let yes = null; while (yes === null) yes = await confirmBox(ticked.has(k) ? 'Mapper audit warning' : 'Mapper audit warning: new mapper', `<b>${esc(x.name)}: ${num(x.n)} of ${num(info.pairs)} pairs (${pctOf(x.n, info.pairs)}).</b> Audit them?`);   // only Yes or No closes the question
     if (!yes) skip.push(k);
@@ -1965,7 +1966,7 @@ async function loadPairs(job) {
   // Less data: a small list (unit, verdict, updated_at) is read first, and the full data only for the pairs that are new or changed since the last load of this file.
   const skipL = nameList((await readSettings([skipKey(job.id)])).get(skipKey(job.id)));
   const PSEL = 'unit_id,verdict,provisional,data,updated_at', full = () => fetchAll(() => sb.from(T('audit_pairs')).select(PSEL).eq('job_id', job.id).order('pair_no'));
-  const out = r => { const p = { ...pairClone(r.data), verdict: r.verdict, provisional: r.provisional }; return isSkipped(r.provisional, p.reviewers, p.checkedAt, skipL) ? { ...p, verdict: NOT_AUD, notAudited: true, scenario: '', reasonShort: NOT_AUD, reasonDetail: 'Not audited: "No" was chosen for this mapper.' } : p; };
+  const out = r => { const p = { ...pairClone(r.data), verdict: r.verdict, provisional: r.provisional }; return isSkipped(r.provisional, p.reviewers, p.checkedAt, skipL) ? { ...p, verdict: NOT_AUD, notAudited: true, scenario: '', reasonShort: NOT_AUD, reasonDetail: 'Not audited: the pairs of this mapper were left out when the file was uploaded.' } : p; };
   const light = await fetchAll(() => sb.from(T('audit_pairs')).select('unit_id,verdict,provisional,updated_at').eq('job_id', job.id).order('pair_no'));
   if (new Set(light.map(r => r.unit_id)).size !== light.length) { PAIRC = { job: null, rows: new Map() }; return (await full()).map(out); }
   const have = PAIRC.job === job.id ? PAIRC.rows : new Map(), rows = new Map(), need = [];
@@ -2342,7 +2343,7 @@ const badLink = (root, id) => [...root.querySelectorAll(`#${id} input`)].map(i =
 const readLinks = (root, id) => [...new Set([...root.querySelectorAll(`#${id} input`)].map(i => i.value.trim()).filter(Boolean))].slice(0, 30).map(url => ({ url, site: siteOfUrl(url) }));
 const rowsTxt = r => { r = (r || []).map(Number).sort((a, b) => a - b); return !r.length ? '' : r.length === 2 && r[1] === r[0] + 1 ? `Rows ${r[0]}-${r[1]}` : `Excel rows ${r.join(', ')}`; };   // Excel row numbers of the pair (header row not counted)
 const pairBad = p => !p.provisional && Array.isArray(p.excelRows) && p.excelRows.length > 0 && p.excelRows.length !== 2;
-const BUILD = '2026-12-29-mapper-warning-1';
+const BUILD = '2026-12-29-mapper-choice-1';
 async function checkBuild() { try { const h = await fetch(location.pathname + '?v=' + Date.now(), { cache: 'no-store' }).then(r => r.text()); const m = h.match(/const BUILD = '([^']+)'/); if (m && m[1] !== BUILD && !document.getElementById('newver')) document.body.insertAdjacentHTML('afterbegin', `<div id="newver" style="position:fixed;top:8px;left:50%;transform:translateX(-50%);z-index:9999;background:#1d4ed8;color:#fff;padding:8px 14px;border-radius:10px;font-size:13px;box-shadow:0 6px 18px rgba(0,0,0,.2)">A newer version of the portal is available. <button type="button" onclick="location.reload()" style="margin-left:8px;background:#fff;color:#1d4ed8;border:0;border-radius:7px;padding:3px 10px;font-weight:700;cursor:pointer">Reload</button></div>`); } catch (e) {} }
 setTimeout(checkBuild, 15000); setInterval(checkBuild, 10 * 60 * 1000);
 const unitNum = u => String(parseInt(String(u || '').replace(/\D/g, ''), 10));
@@ -3387,8 +3388,9 @@ const isAdmin = () => !!(ME && ME.admin);
 $('setbtn').onclick = async () => {
   await loadSettings();   // another admin may have changed them since this page was opened
   const pr = await loadPresets(true), on = pr.filter(x => x.active !== false).length, sa0 = saTasks(), num0 = saNum(), n0 = saNotice(), mode0 = amNow();
-  const mw0 = (nameList(SETTINGS.mapper_warning_ticked) || []).slice().sort(), mwAll = [...new Set([...(nameList(SETTINGS.mapper_names) || []), ...mw0])].sort((a, b) => mw0.includes(b) - mw0.includes(a) || a.localeCompare(b));
-  const SECS = [['gen', 'General', `Archive after ${esc(SETTINGS.archive_days ?? 30)} days`], ['sa', 'Search account', saLine(sa0)], ['mw', 'Mapper audit warning', mw0.length ? `${mw0.length} of ${mwAll.length} ticked` : 'Nobody ticked'], ['pr', 'Preset reasons', `${on} shown of ${pr.length}`], ['es', 'Error sheets', esSheets().length ? esSheets().map(x => x.year).join(', ') : 'Not set up'], ['notif', 'Notifications', 'Teams / Slack']];
+  const mwAsk = nameList(SETTINGS.mapper_warning_ticked) || [], mwNo = (nameList(SETTINGS.mapper_dont_audit) || []).filter(k => !mwAsk.includes(k)), mwOf = k => mwAsk.includes(k) ? 'ask' : mwNo.includes(k) ? 'no' : 'yes';
+  const mwAll = [...new Set([...(nameList(SETTINGS.mapper_names) || []), ...mwAsk, ...mwNo])].sort((a, b) => (mwOf(a) === 'yes') - (mwOf(b) === 'yes') || a.localeCompare(b)), mw0 = { ask: mwAsk.slice().sort(), no: mwNo.slice().sort() };   // mappers with another choice than Audit first
+  const SECS = [['gen', 'General', `Archive after ${esc(SETTINGS.archive_days ?? 30)} days`], ['sa', 'Search account', saLine(sa0)], ['mw', 'Mapper audit warning', [mwAsk.length ? `Ask me: ${mwAsk.length}` : '', mwNo.length ? `Don't audit: ${mwNo.length}` : ''].filter(Boolean).join(' · ') || 'Audit everyone'], ['pr', 'Preset reasons', `${on} shown of ${pr.length}`], ['es', 'Error sheets', esSheets().length ? esSheets().map(x => x.year).join(', ') : 'Not set up'], ['notif', 'Notifications', 'Teams / Slack']];
   const esRow = (y, pa, u) => `<div class="esrow"><input type="text" inputmode="numeric" data-ey value="${esc(y)}" placeholder="Year" aria-label="Year"><input type="text" data-ep value="${esc(pa)}" placeholder="Path in your OneDrive, e.g. /Error sheets/Errors ${esc(y || 2026)}.xlsx" aria-label="Path of the file in OneDrive"><input type="text" data-eu value="${esc(u)}" placeholder="Link to open it (optional)" aria-label="OneDrive link to open the file"><button type="button" class="sm ghost" data-ex>Remove</button></div>`;
   const ask = modal({ title: 'Settings (admin)', body: `<div class="setw"><nav class="setnav" aria-label="Settings sections">${SECS.map(([k, l, d], i) => `<button type="button" data-sp="${k}" aria-current="${i ? 'false' : 'true'}"><b>${l}</b><small>${d}</small></button>`).join('')}</nav>
     <div class="setp">
@@ -3404,9 +3406,9 @@ $('setbtn').onclick = async () => {
         <label class="f" id="amh">Audit mode (both accounts)</label>
         <div class="simlist" role="radiogroup" aria-labelledby="amh">${AMODES.map(([k, l, d]) => `<label><input type="radio" name="amode" value="${k}" ${amNow() === k ? 'checked' : ''}><span><b>${l}</b><br><span class="sub">${d}</span></span></label>`).join('')}</div>
         <div class="sub">All verification rules are the same in both. A change applies to the next file an account takes. Saved pairs are not changed.</div></section>
-      <section data-spp="mw" hidden><h3>Mapper audit warning</h3><div class="sub">When an uploaded file has pairs of a ticked mapper, or of a mapper never seen before, you are asked whether to audit them.</div>
+      <section data-spp="mw" hidden><h3>Mapper audit warning</h3><div class="sub"><b>Audit:</b> pairs are audited without a question. <b>Don't audit:</b> pairs are left out without a question and show "Not audited". <b>Ask me:</b> you choose Yes or No at each upload. A mapper never seen before is asked about once. A change applies to files uploaded after you save.</div>
         <input type="text" id="mwq" placeholder="Search mapper name" aria-label="Search mapper name" autocomplete="off">
-        <div class="simlist" id="mwlist">${mwAll.map(k => `<label><input type="checkbox" data-mw="${esc(k)}" ${mw0.includes(k) ? 'checked' : ''}><span>${esc(k)}</span></label>`).join('')}</div><div class="sub hidden" id="mwnone">No mapper name matches.</div></section>
+        <div class="simlist" id="mwlist">${mwAll.map(k => `<label style="align-items:center;justify-content:space-between"><span>${esc(k)}</span><select data-mw="${esc(k)}" aria-label="Choice for ${esc(k)}" style="width:130px;height:32px;padding:0 8px">${[['yes', 'Audit'], ['no', "Don't audit"], ['ask', 'Ask me']].map(([v, l]) => `<option value="${v}" ${mwOf(k) === v ? 'selected' : ''}>${l}</option>`).join('')}</select></label>`).join('')}</div><div class="sub hidden" id="mwnone">No mapper name matches.</div></section>
       <section data-spp="pr" hidden><h3>Preset reasons</h3><div class="sub">The reasons offered when a decision is marked wrong or changed. Untick to hide; order = number.</div>
         <div class="simlist">${pr.map((x, i) => `<label style="align-items:center"><input type="checkbox" data-pa="${i}" ${x.active !== false ? 'checked' : ''}><input type="text" data-pl="${i}" value="${esc(x.label)}" style="flex:1;height:32px"><input type="text" data-ps="${i}" value="${esc(x.sort ?? i + 1)}" style="width:56px;height:32px"></label>`).join('')}</div>
         <label class="f">Add a preset reason <input type="text" id="snew" placeholder="e.g. Different floor / tower"></label></section>
@@ -3421,7 +3423,7 @@ $('setbtn').onclick = async () => {
       <section data-spp="notif" hidden><h3>Notifications</h3><div class="sub">Weekly summary to Teams / Slack: <b>Not connected</b> (coming later).</div></section>
     </div></div><div class="msg bad merr"></div>`,
     buttons: [{ label: 'Cancel', cls: 'ghost', value: null }, { label: 'Save', validate: m => { const ok = /^\d{1,4}$/.test(m.querySelector('#sday').value.trim()) && +m.querySelector('#sday').value > 0; if (!ok) { setSec('gen'); return 'Days must be a whole number above 0.'; } const none = SA_TASKS.filter(([t]) => !saRead(m)[t].length); if (none.length) { setSec('sa'); return `Tick at least one account for ${none.map(x => x[1]).join(', ')}.`; } const nv = m.querySelector('#sanum').value.trim(); if (!/^\d{1,2}$/.test(nv) || +nv < 1 || +nv > SA_MAX) { setSec('sa'); return `Files at the same time must be a whole number from 1 to ${SA_MAX}.`; } const e = esCheck(m) || esTabCheck(m); if (e) setSec('es'); return e; },
-      value: m => ({ days: +m.querySelector('#sday').value.trim(), rows: pr.map((x, i) => ({ id: x.id, label: m.querySelector(`[data-pl="${i}"]`).value.trim() || x.label, active: m.querySelector(`[data-pa="${i}"]`).checked, sort: +m.querySelector(`[data-ps="${i}"]`).value || 0 })), add: m.querySelector('#snew').value.trim(), sheets: esRead(m), tabs: esTabRead(m), acc: saRead(m), num: +m.querySelector('#sanum').value.trim(), mode: m.querySelector('[name=amode]:checked').value, mw: [...m.querySelectorAll('[data-mw]:checked')].map(i => i.dataset.mw).sort() }) }] });
+      value: m => ({ days: +m.querySelector('#sday').value.trim(), rows: pr.map((x, i) => ({ id: x.id, label: m.querySelector(`[data-pl="${i}"]`).value.trim() || x.label, active: m.querySelector(`[data-pa="${i}"]`).checked, sort: +m.querySelector(`[data-ps="${i}"]`).value || 0 })), add: m.querySelector('#snew').value.trim(), sheets: esRead(m), tabs: esTabRead(m), acc: saRead(m), num: +m.querySelector('#sanum').value.trim(), mode: m.querySelector('[name=amode]:checked').value, mw: Object.fromEntries(['ask', 'no'].map(v => [v, [...m.querySelectorAll('[data-mw]')].filter(i => i.value === v).map(i => i.dataset.mw).sort()])) }) }] });
   const box = document.querySelector('.modal'); box.classList.add('wide', 'setm');
   const setSec = k => { box.querySelectorAll('[data-sp]').forEach(b => b.setAttribute('aria-current', b.dataset.sp === k ? 'true' : 'false')); box.querySelectorAll('[data-spp]').forEach(x => x.hidden = x.dataset.spp !== k); };
   box.querySelectorAll('[data-sp]').forEach(b => b.onclick = () => setSec(b.dataset.sp));
@@ -3453,8 +3455,8 @@ $('setbtn').onclick = async () => {
     if (e6) alert('Could not save the audit mode: ' + e6.message); else await logAct('Audit mode changed', { details: { from: amName(mode0), to: amName(r.mode) } });
   }
   if (JSON.stringify(r.mw) !== JSON.stringify(mw0)) {
-    const e7 = (await sb.from(T('portal_settings')).upsert({ key: 'mapper_warning_ticked', value: r.mw, updated_by: who, updated_at: new Date().toISOString() })).error;
-    if (e7) alert('Could not save the mapper audit warning: ' + e7.message); else await logAct('Mapper audit warning changed', { details: { from: mw0.join(', '), to: r.mw.join(', ') } });
+    const e7 = (await sb.from(T('portal_settings')).upsert([['mapper_warning_ticked', r.mw.ask], ['mapper_dont_audit', r.mw.no]].map(([key, value]) => ({ key, value, updated_by: who, updated_at: new Date().toISOString() })))).error;
+    if (e7) alert('Could not save the mapper audit warning: ' + e7.message); else await logAct('Mapper audit warning changed', { details: { from: `Ask me: ${mw0.ask.join(', ') || '-'}; Don't audit: ${mw0.no.join(', ') || '-'}`, to: `Ask me: ${r.mw.ask.join(', ') || '-'}; Don't audit: ${r.mw.no.join(', ') || '-'}` } });
   }
   if (r.add) await sb.from(T('reason_presets')).insert({ label: r.add, sort: Math.max(0, ...r.rows.map(x => x.sort)) + 1, created_by: who });
   if (a.error) alert('Could not save: ' + a.error.message); else { await logAct('Settings changed', { details: { archive_days: r.days, preset_added: r.add || null } }); toast('Settings saved.'); }
