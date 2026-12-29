@@ -2302,7 +2302,7 @@ const badLink = (root, id) => [...root.querySelectorAll(`#${id} input`)].map(i =
 const readLinks = (root, id) => [...new Set([...root.querySelectorAll(`#${id} input`)].map(i => i.value.trim()).filter(Boolean))].slice(0, 30).map(url => ({ url, site: siteOfUrl(url) }));
 const rowsTxt = r => { r = (r || []).map(Number).sort((a, b) => a - b); return !r.length ? '' : r.length === 2 && r[1] === r[0] + 1 ? `Rows ${r[0]}-${r[1]}` : `Excel rows ${r.join(', ')}`; };   // Excel row numbers of the pair (header row not counted)
 const pairBad = p => !p.provisional && Array.isArray(p.excelRows) && p.excelRows.length > 0 && p.excelRows.length !== 2;
-const BUILD = '2026-12-29-aka-note-1';
+const BUILD = '2026-12-29-error-manual-1';
 async function checkBuild() { try { const h = await fetch(location.pathname + '?v=' + Date.now(), { cache: 'no-store' }).then(r => r.text()); const m = h.match(/const BUILD = '([^']+)'/); if (m && m[1] !== BUILD && !document.getElementById('newver')) document.body.insertAdjacentHTML('afterbegin', `<div id="newver" style="position:fixed;top:8px;left:50%;transform:translateX(-50%);z-index:9999;background:#1d4ed8;color:#fff;padding:8px 14px;border-radius:10px;font-size:13px;box-shadow:0 6px 18px rgba(0,0,0,.2)">A newer version of the portal is available. <button type="button" onclick="location.reload()" style="margin-left:8px;background:#fff;color:#1d4ed8;border:0;border-radius:7px;padding:3px 10px;font-weight:700;cursor:pointer">Reload</button></div>`); } catch (e) {} }
 setTimeout(checkBuild, 15000); setInterval(checkBuild, 10 * 60 * 1000);
 const unitNum = u => String(parseInt(String(u || '').replace(/\D/g, ''), 10));
@@ -3664,14 +3664,15 @@ const EX_TXT = new Set(['supplierhotelid', 'phones', 'zipcode', 'fax']), EX_NUM 
 const exOtaLink = p => { const ok = l => l && l.url && otaOf(l.url) && isPropertyPage(l.url), d = p.doubleWeb;   // one Booking.com / Expedia / Hotels.com hotel page found by the audit (double web listing first)
   const l = ((d && d.listings) || []).find(ok) || (p.listings || []).find(ok); return l ? l.url : ''; };
 const exUrl = s => { const m = String(s || '').match(/https?:\/\/[^\s"<>]+/i) || String(s || '').match(/(?:^|\s)(www\.[^\s"<>]+)/i); return m ? (m[1] ? 'https://' + m[1] : m[0]) : ''; };
-function exReviewer(p) {   // the person's latest decision on the pair: reason + the links they entered (double link = a booking-site hotel page, proof link = the next one)
-  const c = corrOf(p), d = decOf(p), x = c && d ? (ts(c.created_at) > ts(d.created_at) ? c : d) : c || d;
+function exReviewer(p, c = corrOf(p), d = decOf(p)) {   // the person's latest decision on the pair: reason + the links they entered (double link = a booking-site hotel page, proof link = the next one)
+  const x = c && d ? (ts(c.created_at) > ts(d.created_at) ? c : d) : c || d;
   if (!x) return { comment: '', dbl: '', proof: '' };
   const urls = [...new Set((x.links || []).map(l => String((l && l.url) || '').trim()).filter(u => /^https?:\/\//i.test(u)))];
   const dbl = urls.find(u => otaOf(u) && isPropertyPage(u)) || '', proof = urls.find(u => u !== dbl) || '';
   return { comment: x.no_reason ? '' : String(x.reason || '').trim(), dbl, proof };
 }
-async function errSheetRows(kind, job, take, step) {   // kind err: Error pairs and ticked pairs, with four columns about the tick at the end
+async function errSheetRows(kind, job, take, step, of) {   // kind err: Error pairs and ticked pairs, with four columns about the tick at the end. kind both: Status on every row. of: { verdict, review } of a pair when the file is not the open one
+  const verdictOf = of ? of.verdict : finalVerdict, reviewOf = of ? of.review : p => exReviewer(p);
   await step('Loading original file…');
   const { data, error } = await sb.storage.from(BUCKET).download(job.storage_path); if (error) throw error;
   await step('Reading rows…');
@@ -3682,7 +3683,7 @@ async function errSheetRows(kind, job, take, step) {   // kind err: Error pairs 
   const H = new Map(); for (let c = rg.s.c; c <= rg.e.c; c++) { const h = txt(cell(hr, c)); if (h && !H.has(h)) H.set(h, c); }
   const at = (...names) => { for (const n of names) if (H.has(n)) return H.get(n); return -1; };
   const cLink = at('links', 'link'), cCom = at('comment', 'comments'), cSt = at('status'), cUser = at('username'), cMod = at('modifiedon');
-  const V = MODES[modeOf(job)].verdicts, statusOf = p => { const v = finalVerdict(p); return v === V[0] ? 'Error' : v === 'Needs Manual Check' ? 'Need Manual Check' : L(v); }, S = { st: 'text' };
+  const V = MODES[modeOf(job)].verdicts, statusOf = p => { const v = verdictOf(p); return v === V[0] ? 'Error' : v === 'Needs Manual Check' ? 'Need Manual Check' : L(v); }, S = { st: 'text' };
   const val = (name, c) => {   // one original cell, keeping its type: dates stay dates, Lat/Long numbers, IDs / phones / zip codes as text
     if (!c || c.v == null || c.v === '') return { v: '', ...S };
     if (EX_TXT.has(name)) { const w = String(c.w ?? '').trim(); return { v: c.t === 'n' ? (/^\d+$/.test(w) ? w : String(c.v)) : String(c.v), z: '@', st: 'text' }; }
@@ -3694,7 +3695,7 @@ async function errSheetRows(kind, job, take, step) {   // kind err: Error pairs 
   };
   const out = [[...ES_HEAD, ...(kind === 'err' ? TICK_HEAD : [])].map(h => ({ v: h, st: 'head' }))];
   const byRow = new Map(); take.forEach(p => (p.excelRows || []).forEach(n => byRow.set(n, p)));
-  const done = new Set();
+  const done = new Set(), owners = [];   // owners: the pair of each row
   const info = new Map(), mod = r0 => { const c = cMod < 0 ? null : cell(r0, cMod); return c && typeof c.v === 'number' ? c.v : c && c.v instanceof Date ? +c.v : 0; },
     user = r0 => cUser < 0 ? '' : String((cell(r0, cUser) || {}).v ?? '').trim().toLowerCase();
   for (let r = hr + 1; r <= rg.e.r; r++) {   // rows in exactly the uploaded sheet's order (no sorting, no regrouping); only rows of the chosen pairs
@@ -3702,27 +3703,52 @@ async function errSheetRows(kind, job, take, step) {   // kind err: Error pairs 
     if (!info.has(p)) {
     const rows = (p.excelRows || []).slice().sort((a, b) => a - b).map(n => n - 1);
     const last = rows.reduce((a, b) => mod(b) > mod(a) ? b : a, rows[0]), who = user(last);   // the user who made the error = the one who saved the pair last
-    const rv = exReviewer(p), rl = [rv.dbl && `Double link: ${rv.dbl}`, rv.proof && `Proof link: ${rv.proof}`].filter(Boolean).join('\n');
+    const rv = reviewOf(p), rl = [rv.dbl && `Double link: ${rv.dbl}`, rv.proof && `Proof link: ${rv.proof}`].filter(Boolean).join('\n');
     info.set(p, { who, rv, rl, audLinks: cLink < 0 ? exOtaLink(p) : '' });
     }
     const { who, rv, rl, audLinks } = info.get(p), r0 = r;
     {
       const mine = !who || user(r0) === who, orig = cCom < 0 ? '' : String((cell(r0, cCom) || {}).v ?? '');
       const lk = cLink < 0 ? audLinks : String((cell(r0, cLink) || {}).v ?? '');
-      const line = [{ v: mine && rv.comment ? rv.comment : orig, ...S }, { v: mine ? statusOf(p) : cSt < 0 ? '' : String((cell(r0, cSt) || {}).v ?? ''), ...S },
+      const line = [{ v: mine && rv.comment ? rv.comment : orig, ...S }, { v: mine || kind === 'both' ? statusOf(p) : cSt < 0 ? '' : String((cell(r0, cSt) || {}).v ?? ''), ...S },
         { v: lk, st: exUrl(lk) ? 'link' : 'text', link: exUrl(lk) }, { v: mine ? rl : '', st: mine && rl ? 'link' : 'text', link: mine ? (rv.dbl || rv.proof) : '' }];
       ES_COLS.forEach(h => { const k = h.toLowerCase(), c = at(k); line.push(c < 0 ? { v: '', ...S } : val(k, cell(r0, c))); });
       if (kind === 'err') tickCells(L(finalVerdict(p)), tickOf(p)).forEach(v => line.push({ v, ...S }));
       line.forEach((c, i) => { c.yellow = i >= 3; });   // yellow from Reviewer Link onwards, as in the error sheet
-      out.push(line);
+      out.push(line); owners.push(p);
     }
   }
-  return { sheet: sn, widths: kind === 'err' ? [...EX_W, 16, 13, 20, 18] : EX_W, rows: out, pairs: done.size };
+  return { owners, sheet: sn, widths: kind === 'err' ? [...EX_W, 16, 13, 20, 18] : EX_W, rows: out, pairs: done.size };
 }
 async function downloadErrSheet(kind, job, take, step) {
   const x = await errSheetRows(kind, job, take, step);
   await step('Writing Excel…');
   return { bytes: xlsxStyled({ sheet: x.sheet, widths: x.widths, rows: x.rows, freeze: true }), rows: x.rows.length - 1, pairs: x.pairs };
+}
+// ---------- "Error sheet + Manual Check": both lists in one sheet, in the error-sheet layout without Reviewer Link, to add to the error sheet in one go ----------
+const pairIn = (st, p) => {   // a pair's result and the person's findings, from the data of its own file (st: see exportSet)
+  const c = st.cs.filter(x => x.unit_id === p.unitId || unitNum(x.unit_id) === unitNum(p.unitId)).slice(-1)[0], d = st.ds.filter(x => x.unit_id === p.unitId).slice(-1)[0];
+  return { v: c && d ? (ts(c.created_at) > ts(d.created_at) ? c.corrected_verdict : d.verdict) : c ? c.corrected_verdict : d ? d.verdict : p.verdict, rv: exReviewer(p, c, d) };
+};
+async function errManualRows(sets, multi, step, rk) {   // error-sheet pairs of all files first, then the Manual Check pairs; a pair that is in several files is taken once
+  const drop = ES_HEAD.indexOf('Reviewer Link'), key = ['UnicaId', 'SupplierName', 'SupplierHotelId'].map(h => ES_HEAD.indexOf(h));
+  const cut = r => r.filter((_, i) => i !== drop), groups = [[], []], n = { err: 0, man: 0, twice: 0 }, seen = new Set(); let head = null, sheet = '';
+  for (const st of sets) {
+    const users = rk && multi ? sheetUsers(await sheetOf(st.job)).users : null, errV = errVOf(st.job), info = new Map();
+    const take = st.pairs.filter(p => (!users || rowOwners(p, users).some(o => o.key === rk)) && inBrand(p)).filter(p => { const x = pairIn(st, p); info.set(p, x); return x.v === errV || x.v === 'Needs Manual Check' || st.ticks.has(p.unitId); });
+    if (!take.length) continue;
+    const x = await errSheetRows('both', st.job, take, step, { verdict: p => info.get(p).v, review: p => info.get(p).rv });
+    head = head || cut(x.rows[0]); sheet = sheet || x.sheet;
+    const by = new Map(); x.rows.slice(1).forEach((r, i) => { const p = x.owners[i]; if (!by.has(p)) by.set(p, []); by.get(p).push(r); });
+    by.forEach((rows, p) => groups[info.get(p).v === errV || st.ticks.has(p.unitId) ? 0 : 1].push(rows));
+  }
+  const out = [];
+  groups.forEach((g, i) => g.forEach(rows => {
+    const ids = rows.map(r => key.map(k => String(r[k].v).trim().toLowerCase()).join('|')), k = ids.slice().sort().join('\n');
+    if (ids.every(x => /[^|]/.test(x))) { if (seen.has(k)) { n.twice++; return; } seen.add(k); }
+    n[i ? 'man' : 'err']++; out.push(...rows.map(cut));
+  }));
+  return { sheet: multi ? 'Sheet1' : sheet, widths: cut(EX_W), rows: head ? [head, ...out] : [], n };
 }
 function errSheetWs(x) {   // the same rows as a sheet of another workbook (Download audited Excel)
   const ws = XLSX.utils.aoa_to_sheet(x.rows.map(r => r.map(c => c.v === '' ? null : c.v)));
@@ -3851,22 +3877,24 @@ async function downloadOptions() {
       <b>Which pairs</b>
       <label class="opt"><input type="radio" name="dlcat" value="" checked><span><b>All categories in one Excel</b> (Error + Not an Error + Manual Check) with a "Category" column</span></label>
       <label class="opt"><input type="radio" name="dlcat" value="one"><span>Only one category: <select id="dlone"><option>Error</option><option>Not an Error</option><option>Manual Check</option></select><br><span class="sub">Error also contains the pairs ticked Add to error sheet.</span></span></label>
+      <label class="opt"><input type="radio" name="dlcat" value="both"><span><b>Error sheet + Manual Check in one sheet</b><br><span class="sub">All Error pairs, pairs ticked Add to error sheet and Manual Check pairs, each pair once. Error sheet columns without Reviewer Link, and no extra columns such as Source file. The Status column shows the result of each pair.</span></span></label>
       <b style="display:block;margin-top:10px">Which files</b>
       <label class="opt"><input type="radio" name="dlf" value="this" checked><span>This file only: ${esc(job.file_name)}</span></label>
       <label class="opt" style="margin-left:24px"><input type="checkbox" id="dlflt" ${filtered ? 'checked' : ''} ${filtered ? '' : 'disabled'}><span>Only the pairs shown with the current filter / search (${(shown || []).length} of ${mine.length})${filtered ? '' : ' - no filter is applied now'}</span></label>
       <label class="opt"><input type="radio" name="dlf" value="multi"><span>Several files together in one Excel, with a "Source file" column</span></label>
       <div class="dlfiles" id="dlfl">${others.map(j => `<label class="opt"><input type="checkbox" data-dlj="${esc(j.id)}" ${j.id === job.id ? 'checked' : ''}><span>${esc(j.file_name)} <span class="sub">${esc(TYPE[j.file_type] || '')}${j.status !== 'done' ? ' · audit still running' : ''}</span></span></label>`).join('') || '<span class="sub">No other files.</span>'}</div>
       <div class="sub" style="margin-top:6px"><a href="#" id="dlall">Select all</a> · <a href="#" id="dlnone">Select none</a></div>
-      <div class="sub" style="margin-top:8px">Every download keeps the original Excel columns (both rows of each pair) and adds: Decision, Reason, Links, Decided by, Decision date. The person's decision is used where there is one, otherwise the audit's decision. Only pairs audited so far are included.</div>
+      <div class="sub" style="margin-top:8px">The first two choices keep the original Excel columns (both rows of each pair) and add: Decision, Reason, Links, Decided by, Decision date. The person's decision is used where there is one, otherwise the audit's decision. Only pairs audited so far are included.</div>
       <div class="msg bad merr"></div></div>`,
-    onOpen: m => { const sync = () => { const multi = m.querySelector('input[name=dlf]:checked').value === 'multi'; m.querySelector('#dlfl').style.opacity = multi ? 1 : .5; m.querySelectorAll('[data-dlj]').forEach(c => c.disabled = !multi); m.querySelector('#dlflt').disabled = multi || !filtered; };
-      m.querySelectorAll('input[name=dlf]').forEach(x => x.onchange = sync); m.querySelector('#dlone').onchange = () => { m.querySelector('input[name=dlcat][value=one]').checked = true; };
+    onOpen: m => { const sync = () => { const multi = m.querySelector('input[name=dlf]:checked').value === 'multi'; m.querySelector('#dlfl').style.opacity = multi ? 1 : .5; m.querySelectorAll('[data-dlj]').forEach(c => c.disabled = !multi); const both = m.querySelector('input[name=dlcat]:checked').value === 'both'; m.querySelector('#dlflt').disabled = multi || !filtered || both; m.querySelector('#dlflt').closest('label').style.opacity = both ? .5 : ''; };
+      m.querySelectorAll('input[name=dlcat]').forEach(x => x.addEventListener('change', sync));
+      m.querySelectorAll('input[name=dlf]').forEach(x => x.onchange = sync); m.querySelector('#dlone').onchange = () => { m.querySelector('input[name=dlcat][value=one]').checked = true; sync(); };
       m.querySelector('#dlall').onclick = e => { e.preventDefault(); m.querySelector('input[name=dlf][value=multi]').checked = true; sync(); m.querySelectorAll('[data-dlj]').forEach(c => c.checked = true); };
       m.querySelector('#dlnone').onclick = e => { e.preventDefault(); m.querySelectorAll('[data-dlj]').forEach(c => c.checked = false); };
       m.querySelectorAll('[data-dlj]').forEach(c => c.onchange = () => { m.querySelector('input[name=dlf][value=multi]').checked = true; sync(); }); sync(); },
     buttons: [{ label: 'Cancel', cls: 'ghost', value: null }, { label: 'Download Excel',
       validate: m => m.querySelector('input[name=dlf]:checked').value === 'multi' && !m.querySelector('[data-dlj]:checked') ? 'Tick at least one file.' : '',
-      value: m => ({ cat: m.querySelector('input[name=dlcat]:checked').value === 'one' ? m.querySelector('#dlone').value : '', multi: m.querySelector('input[name=dlf]:checked').value === 'multi', flt: m.querySelector('#dlflt').checked, ids: [...m.querySelectorAll('[data-dlj]:checked')].map(c => c.dataset.dlj) }) }] });
+      value: m => ({ cat: m.querySelector('input[name=dlcat]:checked').value === 'one' ? m.querySelector('#dlone').value : '', both: m.querySelector('input[name=dlcat]:checked').value === 'both', multi: m.querySelector('input[name=dlf]:checked').value === 'multi', flt: m.querySelector('#dlflt').checked && m.querySelector('input[name=dlcat]:checked').value !== 'both', ids: [...m.querySelectorAll('[data-dlj]:checked')].map(c => c.dataset.dlj) }) }] });
   if (!r) return;
   const btn = $('dlopts'), label = btn.innerHTML, step = async t => { btn.innerHTML = esc(t); await new Promise(z => setTimeout(z, 20)); };
   btn.disabled = true;
@@ -3874,6 +3902,16 @@ async function downloadOptions() {
     const sets = [];
     if (r.multi) { for (const id of r.ids) { const j = jobsData.find(x => x.id === id); if (j) { await step(`Loading ${j.file_name.slice(0, 30)}…`); sets.push(await exportSet(j)); } } }
     else sets.push(await exportSet(job, r.flt || rk || brandName() ? new Set((r.flt ? shown || [] : mine).map(p => p.unitId)) : null));
+    if (r.both) {
+      const x = await errManualRows(sets, r.multi, step, rk);
+      if (x.rows.length < 2) { toast('No error sheet or Manual Check pairs to download.'); return; }
+      await step('Writing Excel…');
+      const part = !r.multi && job.status !== 'done' ? ` - PARTIAL ${sets[0].pairs.length} of ${Math.max(job.pairs_total || 0, (current || []).length)}` : '';
+      saveBytes(xlsxStyled({ sheet: x.sheet, widths: x.widths, rows: x.rows, freeze: true }), `${r.multi ? `${sets.length} files - ${TAB_NAME()}` : job.file_name.replace(/\.[^.]+$/, '')} - ERROR + MANUAL CHECK ROWS${fileTag(rk)}${part} - ${ymd(new Date())}.xlsx`);
+      toast(`Downloaded: ${x.n.err} error sheet pair${x.n.err === 1 ? '' : 's'} and ${x.n.man} Manual Check pair${x.n.man === 1 ? '' : 's'}${x.n.twice ? `. ${x.n.twice} repeated, taken once` : ''}.`);
+      logAct('Results downloaded', { job_id: r.multi ? null : job.id, file_name: r.multi ? null : job.file_name, details: { category: 'error sheet + manual check', files: sets.map(st => st.job.file_name), filtered: false, reviewer: rk ? revName(rk) : null, brand: brandName() || null, rows: x.rows.length - 1 } });
+      return;
+    }
     const { out, counts } = await buildDownload(sets, r.cat, r.multi, step, rk);
     if (out.length < 2) { toast(`No ${r.cat ? `"${r.cat}" ` : ''}pairs to download${r.flt && !r.multi ? ' with the current filter' : ''}.`); return; }
     await step('Writing Excel…');
