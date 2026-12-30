@@ -7,7 +7,7 @@
 <meta name="description" content="Internal tool for auditing hotel duplicate-review and manual-mapping files.">
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='8' fill='%231e40af'/%3E%3Cpath d='M9 23V11l7-4 7 4v12' fill='none' stroke='white' stroke-width='2.2' stroke-linejoin='round'/%3E%3Cpath d='M12.5 17.5l2.5 2.5 4.5-5' fill='none' stroke='%2393c5fd' stroke-width='2.4' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E">
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
-<script src="https://cdn.jsdelivr.net/npm/xlsx@0.18.5/dist/xlsx.full.min.js"></script>
+<script async src="https://cdn.jsdelivr.net/npm/xlsx@0.18.5/dist/xlsx.full.min.js" id="xlsxjs" onerror="this.dataset.failed=1"></script>
 <script src="config.js"></script>
 <style>
   :root {
@@ -1144,7 +1144,7 @@ const confirmBox = (title, text, yes = 'Yes', no = 'No', danger) => modal({ titl
 // ---------- file inspection (pairs, hash, date checks) ----------
 let inspected = null;
 async function inspectFile(f) {
-  const buf = await f.arrayBuffer();
+  const buf = await f.arrayBuffer(); await xlsxReady().catch(() => {});
   const hashBuf = await crypto.subtle.digest('SHA-256', buf);
   const hash = [...new Uint8Array(hashBuf)].map(b => b.toString(16).padStart(2, '0')).join('');
   let pairs = null, rows = 0, cols = [];
@@ -1389,6 +1389,20 @@ $('calref').onclick = () => calLoad(true);
 $('spfolder').innerHTML = `· from the <b>${SP_LABEL}</b>`;
 $('spdate').value = ymd(new Date()); $('spdate').addEventListener('change', spReset);
 
+// The Excel library loads beside the page, so it does not hold up the first screen; everything that reads or writes Excel waits for it here.
+let XLSXP = null;
+function xlsxReady() {
+  if (window.XLSX) return Promise.resolve();
+  if (!XLSXP) { const s = $('xlsxjs'); XLSXP = (s.dataset.failed ? loadScript(s.src) : new Promise((ok, no) => { s.addEventListener('load', ok); s.addEventListener('error', no); })).catch(() => { XLSXP = null; throw new Error('The Excel reader could not be loaded. Check the internet connection and try again.'); }); }
+  return XLSXP;
+}
+// Uploaded files never change after the upload, so the last few are kept in memory and not downloaded again for every Excel download. Same answer as storage.download: { data, error }.
+const ORIG = new Map();
+async function origFile(path) {
+  const h = ORIG.get(path); if (h) { ORIG.delete(path); ORIG.set(path, h); return { data: h, error: null }; }
+  const r = await sb.storage.from(BUCKET).download(path); if (!r.error && r.data) { ORIG.set(path, r.data); if (ORIG.size > 4) ORIG.delete(ORIG.keys().next().value); }
+  return r;
+}
 async function signedUrl(path) { const { data, error } = await sb.storage.from(BUCKET).createSignedUrl(path, 3600); if (error) throw error; return data.signedUrl; }
 
 // ---------- mapper audit warning ----------
@@ -1965,21 +1979,24 @@ async function loadPairs(job) {
   }
   // Less data: a small list (unit, verdict, updated_at) is read first, and the full data only for the pairs that are new or changed since the last load of this file.
   const skipL = nameList((await readSettings([skipKey(job.id)])).get(skipKey(job.id)));
-  const PSEL = 'unit_id,verdict,provisional,data,updated_at', full = () => fetchAll(() => sb.from(T('audit_pairs')).select(PSEL).eq('job_id', job.id).order('pair_no'));
+  const PSEL = 'unit_id,verdict,provisional,data,updated_at', full = () => fetchAll(() => sb.from(T('audit_pairs')).select(PSEL).eq('job_id', job.id).order('pair_no').order('unit_id'));
   const out = r => { const p = { ...pairClone(r.data), verdict: r.verdict, provisional: r.provisional }; return isSkipped(r.provisional, p.reviewers, p.checkedAt, skipL) ? { ...p, verdict: NOT_AUD, notAudited: true, scenario: '', reasonShort: NOT_AUD, reasonDetail: 'Not audited: the pairs of this mapper were left out when the file was uploaded.' } : p; };
-  const light = await fetchAll(() => sb.from(T('audit_pairs')).select('unit_id,verdict,provisional,updated_at').eq('job_id', job.id).order('pair_no'));
-  if (new Set(light.map(r => r.unit_id)).size !== light.length) { PAIRC = { job: null, rows: new Map() }; return (await full()).map(out); }
-  const have = PAIRC.job === job.id ? PAIRC.rows : new Map(), rows = new Map(), need = [];
-  light.forEach(r => { const h = have.get(r.unit_id); if (h && h.updated_at === r.updated_at) rows.set(r.unit_id, h); else need.push(r.unit_id); });
+  const same = l => new Set(l.map(r => r.unit_id)).size === l.length, old = PAIRC.get(job.id);
+  if (!old) { const l = await full(); if (same(l)) keepPairs(job.id, new Map(l.map(r => [r.unit_id, r]))); return l.map(out); }   // first time: everything in one go
+  const light = await fetchAll(() => sb.from(T('audit_pairs')).select('unit_id,verdict,provisional,updated_at').eq('job_id', job.id).order('pair_no').order('unit_id'));
+  if (!same(light)) { PAIRC.delete(job.id); return (await full()).map(out); }
+  const rows = new Map(), need = [];
+  light.forEach(r => { const h = old.get(r.unit_id); if (h && h.updated_at === r.updated_at && h.verdict === r.verdict && h.provisional === r.provisional) rows.set(r.unit_id, h); else need.push(r.unit_id); });
   if (need.length > 200 || need.length > light.length / 2) (await full()).forEach(r => rows.set(r.unit_id, r));
   else for (let i = 0; i < need.length; i += 50) { const { data, error } = await sb.from(T('audit_pairs')).select(PSEL).eq('job_id', job.id).in('unit_id', need.slice(i, i + 50)); if (error) throw error; data.forEach(r => rows.set(r.unit_id, r)); }
-  PAIRC = { job: job.id, rows };
+  keepPairs(job.id, rows);
   return light.map(r => rows.get(r.unit_id)).filter(Boolean).map(out);
 }
-let PAIRC = { job: null, rows: new Map() };   // pairs of the open file as downloaded: unit id -> row
+const PAIRC = new Map();   // pairs of the last files opened, as downloaded: job id -> Map(unit id -> row)
+function keepPairs(id, rows) { PAIRC.delete(id); PAIRC.set(id, rows); if (PAIRC.size > 4) PAIRC.delete(PAIRC.keys().next().value); }
 const pairClone = x => typeof structuredClone === 'function' ? structuredClone(x) : JSON.parse(JSON.stringify(x));
 // The open file is reloaded by the timers only when its status / progress changed (or once a minute while it runs), and never in a background tab.
-let RES_SIG = '', RES_AT = 0;
+let RES_SIG = '', RES_AT = 0, RES_JOB = null;   // RES_JOB: the file whose pairs are in `current`
 const resSig = j => j ? [j.id, j.status, j.progress_done, j.pairs_total, j.attempt].join('|') : '';
 function autoRefreshResults(busy) {
   if (!currentJob || document.hidden) return;
@@ -1997,15 +2014,18 @@ async function viewJob(job) {
   saveResume();
   showPage('files');
   $('results').classList.remove('hidden');
-  $('rtitle').textContent = job.file_name; $('rsub').textContent = 'Loading…'; $('rbarName').textContent = job.file_name; setTimeout(paintRbarH, 0); loadCases().then(() => { if (current && currentJob && currentJob.id === job.id) render(); });
+  $('rtitle').textContent = job.file_name; $('rsub').textContent = 'Loading…'; $('rbarName').textContent = job.file_name; setTimeout(paintRbarH, 0); loadCases().then(() => { if (current && currentJob && currentJob.id === job.id && RES_JOB === job.id) render(); });
   await refreshResults();
   $('results').scrollIntoView({ behavior: 'smooth' });
 }
 async function refreshResults() {
   const job = jobsData.find(j => j.id === currentJob.id) || currentJob; currentJob = job;
   RES_SIG = resSig(job); RES_AT = Date.now();
-  try { current = await loadPairs(job); corrections = await loadCorrections(job); decisions = await loadDecisions(job); await loadExtras(job); }
-  catch (e) { RES_AT = 0; $('rsub').textContent = 'Could not load results: ' + (e.message || e); return; }
+  try {   // all parts are read at the same time and shown together
+    const pr = loadPairs(job), [l, c, d, put] = await Promise.all([pr, loadCorrections(job), loadDecisions(job), readExtras(job, pr)]);
+    if (!currentJob || currentJob.id !== job.id) return;   // another file was opened (or this one closed) in the meantime
+    current = l; corrections = c; decisions = d; put(); RES_JOB = job.id;
+  } catch (e) { if (!currentJob || currentJob.id !== job.id) return; RES_AT = 0; $('rsub').textContent = 'Could not load results: ' + (e.message || e); return; }
   const s = job.summary || {};
   const inproc = job.status !== 'done';
   paintRsub();
@@ -2015,7 +2035,8 @@ async function refreshResults() {
   $('reaudit1').classList.toggle('hidden', !(job.status === 'done' && oldRules(job)));
   fillReviewers(); paintViewbar(); render(); loadHistory(job); loadSheetUsers(job);
 }
-$('search').oninput = () => render();
+let searchT = null; $('search').oninput = () => { clearTimeout(searchT); searchT = setTimeout(() => render(), 200); };   // after a short pause in typing, not for every letter
+const PTXT = new WeakMap(), pairText = p => { let t = PTXT.get(p); if (t === undefined) PTXT.set(p, t = JSON.stringify(p).toLowerCase()); return t; };   // text of a pair for the search box, worked out once
 $('reaudit1').onclick = () => { if (currentJob) reauditJobs([currentJob]); };
 const corrOf = p => corrections.filter(c => c.unit_id === p.unitId || unitNum(c.unit_id) === unitNum(p.unitId)).slice(-1)[0];
 const decOf = p => decisions.filter(d => d.unit_id === p.unitId).slice(-1)[0];
@@ -2052,7 +2073,15 @@ function paintRsub() {   // results header: counts, file upload date, who manual
   paintMstat();
   $('rsub').textContent = `${inproc ? `Audit in process · ${job.progress_done || 0}/${job.pairs_total || '?'} pairs checked online · ` : ''}${countsLine(job)}${` · file uploaded ${fmtDT(job.created_at)} IST`}${(n => n.length ? ` · manually reviewed by ${n.join(', ')}` : ' · not manually reviewed yet')(manualReviewers(job))}${job.processed_at ? ` · audited ${fmtDT(job.processed_at)} IST` : ''}`;
 }
-async function fetchAll(make) { let all = [], from = 0; for (;;) { const { data, error } = await make().range(from, from + 999); if (error) throw error; all = all.concat(data); if (data.length < 1000) return all; from += 1000; } }
+async function fetchAll(make) {   // pages of 1,000 rows, in order. A long list is read several pages at a time, not one after another.
+  const page = async from => { const { data, error } = await make().range(from, from + 999); if (error) throw error; return data; };
+  let all = await page(0), from = 1000, n = 2; if (all.length < 1000) return all;
+  for (;;) {
+    const l = await Promise.all(Array.from({ length: n }, (_, i) => page(from + i * 1000)));
+    for (const d of l) { all = all.concat(d); if (d.length < 1000) return all; }
+    from += n * 1000; n = 4;
+  }
+}
 const ENVF = q => ENV === 'live' ? q.eq('env', 'live') : q;
 async function loadHistory(job) {
   try {
@@ -2069,8 +2098,9 @@ async function loadHistory(job) {
 async function finalFixes(jobIds) {   // latest human decision per pair: corrections + accepted suggestions
   const m = new Map(), put = (k, t, v) => { const o = m.get(k); if (!o || o.t < t) m.set(k, { t, v }); };
   const q = (t, col) => fetchAll(() => { let x = sb.from(T(t)).select('job_id,unit_id,created_at,' + col).is('removed_at', null); if (jobIds) x = x.in('job_id', jobIds); return x.order('created_at').order('id'); });
-  (await q('corrections', 'corrected_verdict')).forEach(c => put(c.job_id + '|' + unitNum(c.unit_id), +ts(c.created_at), c.corrected_verdict));
-  (await q('pair_decisions', 'verdict')).forEach(c => put(c.job_id + '|' + unitNum(c.unit_id), +ts(c.created_at), c.verdict));
+  const [cs, ds] = await Promise.all([q('corrections', 'corrected_verdict'), q('pair_decisions', 'verdict')]);
+  cs.forEach(c => put(c.job_id + '|' + unitNum(c.unit_id), +ts(c.created_at), c.corrected_verdict));
+  ds.forEach(c => put(c.job_id + '|' + unitNum(c.unit_id), +ts(c.created_at), c.verdict));
   return new Map([...m].map(([k, o]) => [k, o.v]));
 }
 function seenNote(p) { const h = history_.get(keyOf(p)); return h ? `<div class="seen"><b>Already audited on ${fmtDate(h.audited_at)}</b><br>Earlier decision: <b>${esc(h.verdict)}</b><br>${esc(h.file_name)}</div>` : ''; }
@@ -2225,13 +2255,13 @@ function paintRevHead() {
 let FNAME = 'All pairs', PGS = [], posT = 0;
 function paintPos() {
   posT = 0; const el = $('rpos'); if (!current || $('results').classList.contains('hidden')) return;
-  let i = 0; const n = PGS.length, h = window.innerHeight;
+  let i = 0; const n = PGS.length, tot = PGS.total || n, h = window.innerHeight;
   if (n) {
     const line = $('rbar').offsetHeight + (h - $('rbar').offsetHeight) * .3, at = PGS[n - 1].getBoundingClientRect();   // the pair that crosses a line in the upper part of the screen
     let lo = 0, hi = n - 1; while (lo < hi) { const m = (lo + hi) >> 1; if (PGS[m].getBoundingClientRect().bottom > line) hi = m; else lo = m + 1; } i = lo;
-    if (at.top < h && window.scrollY > 0 && window.innerHeight + window.scrollY >= document.documentElement.scrollHeight - 2) i = n - 1;   // end of the page: the last pair
+    if (at.top < h && window.scrollY > 0 && window.innerHeight + window.scrollY >= document.documentElement.scrollHeight - 2 && n === tot) i = n - 1;   // end of the page: the last pair
   }
-  const t = `${revKey() ? revName(revKey()) + ' · ' : ''}${FNAME}: ${n ? `${i + 1} / ${n}` : '0 pairs'}`;
+  const t = `${revKey() ? revName(revKey()) + ' · ' : ''}${FNAME}: ${n ? `${i + 1} / ${tot}` : '0 pairs'}`;
   if (el.textContent !== t) { el.textContent = t; paintRbarH(); }
 }
 const posSoon = () => { if (!posT) posT = requestAnimationFrame(paintPos); };
@@ -2241,7 +2271,7 @@ function photoRow(p) {   // only real photos, in a compact strip; nothing at all
   if (p.verdict !== 'Needs Manual Check' || p.provisional) return '';
   const byM = new Map(); (p.props || []).forEach(x => { if (!byM.has(String(x.masterId))) byM.set(String(x.masterId), x); });
   const imgs = [...byM.entries()].slice(0, 2).flatMap(([m, x]) => (p.photos || []).filter(f => String(f.forMaster) === m && /^https:\/\//.test(f.url)).slice(0, 3)
-    .map(f => `<a href="${esc(/^https?:/.test(f.pageUrl) ? f.pageUrl : f.url)}" target="_blank" rel="noopener" title="${esc(x.hotelName)}"><img src="${esc(f.url)}" loading="lazy" referrerpolicy="no-referrer" alt="Photo of ${esc(x.hotelName)}"></a>`));
+    .map(f => `<a href="${esc(/^https?:/.test(f.pageUrl) ? f.pageUrl : f.url)}" target="_blank" rel="noopener" title="${esc(x.hotelName)}"><img src="${esc(f.url)}" loading="lazy" decoding="async" referrerpolicy="no-referrer" alt="Photo of ${esc(x.hotelName)}"></a>`));
   return imgs.length ? `<tr class="phrow"><td colspan="8"><div class="phstrip">${imgs.join('')}</div></td></tr>` : '';
 }
 const gq = s => encodeURIComponent(s);
@@ -2343,7 +2373,7 @@ const badLink = (root, id) => [...root.querySelectorAll(`#${id} input`)].map(i =
 const readLinks = (root, id) => [...new Set([...root.querySelectorAll(`#${id} input`)].map(i => i.value.trim()).filter(Boolean))].slice(0, 30).map(url => ({ url, site: siteOfUrl(url) }));
 const rowsTxt = r => { r = (r || []).map(Number).sort((a, b) => a - b); return !r.length ? '' : r.length === 2 && r[1] === r[0] + 1 ? `Rows ${r[0]}-${r[1]}` : `Excel rows ${r.join(', ')}`; };   // Excel row numbers of the pair (header row not counted)
 const pairBad = p => !p.provisional && Array.isArray(p.excelRows) && p.excelRows.length > 0 && p.excelRows.length !== 2;
-const BUILD = '2026-12-29-mapper-choice-1';
+const BUILD = '2026-12-30-speed-1';
 async function checkBuild() { try { const h = await fetch(location.pathname + '?v=' + Date.now(), { cache: 'no-store' }).then(r => r.text()); const m = h.match(/const BUILD = '([^']+)'/); if (m && m[1] !== BUILD && !document.getElementById('newver')) document.body.insertAdjacentHTML('afterbegin', `<div id="newver" style="position:fixed;top:8px;left:50%;transform:translateX(-50%);z-index:9999;background:#1d4ed8;color:#fff;padding:8px 14px;border-radius:10px;font-size:13px;box-shadow:0 6px 18px rgba(0,0,0,.2)">A newer version of the portal is available. <button type="button" onclick="location.reload()" style="margin-left:8px;background:#fff;color:#1d4ed8;border:0;border-radius:7px;padding:3px 10px;font-weight:700;cursor:pointer">Reload</button></div>`); } catch (e) {} }
 setTimeout(checkBuild, 15000); setInterval(checkBuild, 10 * 60 * 1000);
 const unitNum = u => String(parseInt(String(u || '').replace(/\D/g, ''), 10));
@@ -2567,8 +2597,8 @@ function paintViewbar() {
 function paintCols() { COLS.forEach(([k]) => $('rtable').classList.toggle('hide-' + k, VIEW.hideCols.includes(k))); }
 let flags = [], notes = new Map(), allHuman = [], verifs = new Map(), esTicks = new Map();
 let RA = { units: new Map(), last: null, ignored: new Set() };   // latest re-audit batch of the open file
-async function loadReaudit(job) {
-  RA = { units: new Map(), last: null, ignored: new Set() };
+async function readReaudit(job) {
+  const RA = { units: new Map(), last: null, ignored: new Set() };
   try {
     const { data } = await sb.from(T('audit_log')).select('unit_id,actor,created_at,details,action').eq('job_id', job.id).in('action', ['Rows re-audit requested', 'Re-audit suggestion ignored']).order('created_at', { ascending: false }).limit(5000);
     const l = data || [], first = l.find(x => x.action === 'Rows re-audit requested' && x.details && x.details.batch);
@@ -2576,6 +2606,7 @@ async function loadReaudit(job) {
     l.filter(x => x.action === 'Re-audit suggestion ignored').forEach(x => { const u = RA.units.get(x.unit_id); if (u && x.created_at > u.at) RA.ignored.add(x.unit_id); });
     if (first) RA.last = { batch: first.details.batch, at: first.created_at, by: first.actor };
   } catch (e) {}
+  return RA;
 }
 function reauditBanner(pairs) {
   if (!RA.last) return '';
@@ -2614,22 +2645,26 @@ async function toggleTick(p, on) {
   } catch (e) { alert('Could not save the error sheet tick: ' + (e.message || e)); }
   if (currentJob && currentJob.id === job.id) render();
 }
-async function loadExtras(job) {
-  await loadReaudit(job);
-  const [f, n, vr] = await Promise.all([
+async function loadExtras(job) { (await readExtras(job))(); }
+async function readExtras(job, pairs) {   // reads everything at the same time; the function it returns puts it on the page. pairs: the pairs being loaded, when they are not on the page yet
+  const bad = {}, human = (t, col) => fetchAll(() => sb.from(T(t)).select(col).is('removed_at', null).order('created_at').order('id'));
+  const [ra, f, n, vr, tk, hum] = await Promise.all([readReaudit(job),
     sb.from(T('pair_flags')).select('*').eq('job_id', job.id).is('removed_at', null).order('created_at'),
     sb.from(T('audit_log')).select('unit_id,reason,actor,actor_email,created_at').eq('job_id', job.id).eq('action', 'Pair note').order('created_at'),
-    sb.from(T('pair_verify')).select('*').eq('job_id', job.id).is('removed_at', null).order('created_at')]);
-  try { esTicks = await loadTicks(job); } catch (e) { esTicks = new Map(); toast('The error sheet ticks could not be loaded: ' + (e.message || e)); }
-  verifs = new Map(); ((vr && vr.data) || []).forEach(x => verifs.set(x.unit_id, x));
-  flags = f.data || []; notes = new Map(); (n.data || []).forEach(x => notes.set(x.unit_id, x));
-  try {   // every human decision with master IDs, all files: used for conflicts and "Apply to similar"
-    const c = await fetchAll(() => sb.from(T('corrections')).select('id,job_id,unit_id,file_name,masters,corrected_verdict,corrected_by,created_at').is('removed_at', null).order('created_at').order('id'));
-    const d = await fetchAll(() => sb.from(T('pair_decisions')).select('id,job_id,unit_id,file_name,masters,verdict,decided_by,created_at').is('removed_at', null).order('created_at').order('id'));
-    const keyU = new Map((current || []).map(p => [p.unitId, keyOf(p)]));
-    allHuman = [...c.map(x => ({ ...x, v: x.corrected_verdict, who: x.corrected_by })), ...d.map(x => ({ ...x, v: x.verdict, who: x.decided_by }))]
-      .map(x => ({ ...x, key: x.masters && x.masters.length > 1 ? x.masters.map(String).sort().join('|') : x.job_id === job.id ? keyU.get(x.unit_id) : null })).filter(x => x.key);
-  } catch (e) { allHuman = []; }
+    sb.from(T('pair_verify')).select('*').eq('job_id', job.id).is('removed_at', null).order('created_at'),
+    loadTicks(job).catch(e => { bad.ticks = e; return new Map(); }),
+    // every human decision with master IDs, all files: used for conflicts and "Apply to similar"
+    Promise.all([human('corrections', 'id,job_id,unit_id,file_name,masters,corrected_verdict,corrected_by,created_at'), human('pair_decisions', 'id,job_id,unit_id,file_name,masters,verdict,decided_by,created_at'), pairs]).catch(() => null)]);
+  return () => {
+    RA = ra; esTicks = tk; if (bad.ticks) toast('The error sheet ticks could not be loaded: ' + (bad.ticks.message || bad.ticks));
+    verifs = new Map(); ((vr && vr.data) || []).forEach(x => verifs.set(x.unit_id, x));
+    flags = f.data || []; notes = new Map(); (n.data || []).forEach(x => notes.set(x.unit_id, x));
+    try {
+      const [c, d, l] = hum, keyU = new Map((l || current || []).map(p => [p.unitId, keyOf(p)]));
+      allHuman = [...c.map(x => ({ ...x, v: x.corrected_verdict, who: x.corrected_by })), ...d.map(x => ({ ...x, v: x.verdict, who: x.decided_by }))]
+        .map(x => ({ ...x, key: x.masters && x.masters.length > 1 ? x.masters.map(String).sort().join('|') : x.job_id === job.id ? keyU.get(x.unit_id) : null })).filter(x => x.key);
+    } catch (e) { allHuman = []; }
+  };
 }
 const flagOf = p => flags.find(f => f.unit_id === p.unitId);
 const verifOf = p => verifs.get(p.unitId);
@@ -2647,8 +2682,7 @@ async function toggleVerify(p, on) {
     pushUndo(`Removed verified tick ${p.unitId}`, [{ t: 'unsoftdel', table: 'pair_verify', ids: [x.id] }]);
     await logAct('Pair verified tick removed', { job_id: job.id, file_name: job.file_name, unit_id: p.unitId, details: { hotels: hotelsOf(p) } });
   }
-  await loadExtras(job); render(); if (repTab === 'man') showRep('man'); loadManualReviewers(true).then(() => { renderJobs(); paintMstat(); }).catch(() => {});
-  loadManualReviewers(true).then(() => { renderJobs(); paintRsub(); }).catch(() => {});
+  await loadExtras(job); render(); if (repTab === 'man') showRep('man'); loadManualReviewers(true).then(() => { renderJobs(); paintRsub(); }).catch(() => {});
 }
 function conflictOf(p) {
   const k = keyOf(p); if (!k) return null;
@@ -2697,17 +2731,71 @@ function exactXlsx(pairs) {   // one row per hotel record: 2 rows per pair, in E
 }
 // ---------- the results table: one bordered block per pair ----------
 let shown = [], focusU = null;
+// Only what changed is drawn again: the block of a pair is kept while its content stays the same. In a long list the blocks around the screen come first and the rest follows right after, without freezing the page.
+const ROWS = { job: null, map: new Map(), run: 0, step: null }; let PICK = [];   // map: pair -> { h: content, tb: block }
+const parseRows = h => { const t = document.createElement('table'); t.innerHTML = h; return t.tBodies[0]; };
+function paintRows(rows, none) {
+  const tbl = $('rtable'), run = ++ROWS.run, jid = currentJob && currentJob.id, n = rows.length, cnt = new Map(); ROWS.step = null; PGS = []; PGS.total = n;
+  if (ROWS.job !== jid) { ROWS.job = jid; ROWS.map.clear(); }
+  const keys = rows.map(p => { const u = String(p.unitId), c = cnt.get(u) || 0; cnt.set(u, c + 1); return c ? u + '\u0001' + c : u; }), want = new Set(keys);
+  [...tbl.tBodies].forEach(tb => { const e = ROWS.map.get(tb._k); if (!e || e.tb !== tb || !want.has(tb._k)) tb.remove(); });
+  if (!n) { tbl.append(parseRows(none)); return; }
+  const live = new Set(current.map(p => String(p.unitId))); for (const k of ROWS.map.keys()) if (!live.has(k.split('\u0001')[0])) ROWS.map.delete(k);
+  let i = 0, cur = tbl.tBodies[0] || null, made = 0;   // made: blocks added to the page
+  const put = () => {
+    const p = rows[i], k = keys[i], h = pairBlock(p); let e = ROWS.map.get(k), tb = e && e.tb;
+    if (!e || e.h !== h) { const nb = parseRows(h); nb._k = k; if (tb && tb.parentNode === tbl) { if (cur === tb) cur = nb; tb.replaceWith(nb); } tb = nb; e = { h, tb }; ROWS.map.set(k, e); }
+    tb.classList.toggle('focus', focusU === p.unitId);
+    const sr = tb.querySelector('.serial'), t = `${i + 1} / ${n}`; if (sr.textContent !== t) { sr.innerHTML = `<b>${i + 1}</b> / ${n}`; sr.title = `Number ${i + 1} of the ${n} pairs shown with the current filter`; }
+    if (tb === cur) cur = cur.nextElementSibling; else { tbl.insertBefore(tb, cur); made++; }
+    PGS.push(tb); i++;
+  };
+  // until: a pair that must be on the page now; true = all; otherwise a short piece of work
+  const step = until => {
+    const t0 = performance.now(); let hit = false;
+    while (i < n && !hit) { hit = until !== true && until != null && rows[i].unitId === until; put(); if (until == null && performance.now() - t0 > 25) break; }
+    if (i >= n) ROWS.step = null;
+  };
+  while (i < n && made < 40) put();
+  while (i < n && PGS[i - 1].getBoundingClientRect().bottom < window.innerHeight * 2) for (let k = 0; k < 40 && i < n; k++) put();   // a place further down the list stays filled
+  if (i < n) { ROWS.step = step; const next = () => { if (run !== ROWS.run || !ROWS.step) return; if (!current || !currentJob || currentJob.id !== jid) { ROWS.step = null; return; } step(); posSoon(); if (ROWS.step) setTimeout(next, 0); }; setTimeout(next, 0); }
+}
+const rowNow = u => { if (ROWS.step && shown.some(p => p.unitId === u)) ROWS.step(u); };   // makes sure that the block of this pair is on the page
+(() => {   // one listener for the whole table, for the buttons and ticks of every pair
+  const P = u => current.find(p => p.unitId === u), rowOf = (t, all) => (t === 'corrections' ? corrections : t === 'pair_decisions' || !all ? decisions : [...verifs.values()]);
+  const act = {
+    more: u => { openMore.has(u) ? openMore.delete(u) : openMore.add(u); render(); },
+    rm: k => { const y = window.scrollY; openRm.has(k) ? openRm.delete(k) : openRm.add(k); render(); window.scrollTo(0, y); },
+    edit: v => { const [t, id] = v.split(':'), row = rowOf(t, true).find(x => x.id === id); if (row) editEntry(t, row); },
+    raacc: (v, b) => { const [t, id] = v.split(':'), row = rowOf(t).find(x => x.id === id); if (row) editEntry(t, row, { preset: b.dataset.v }); },
+    raign: async u => { const p = P(u); await logAct('Re-audit suggestion ignored', { job_id: currentJob.id, file_name: currentJob.file_name, unit_id: p.unitId, details: { suggested: p.verdict } }); RA.ignored.add(p.unitId); render(); },
+    hist: v => { const [t, id] = v.split(':'); showHistory(t, id); }, lpat: v => showPatternRecords(v),
+    corr: u => correctPair(P(u)), uncorr: id => undoRows('corrections', [id]), undec: id => undoRows('pair_decisions', [id]), acc: (u, b) => acceptSuggestion(P(u), b.dataset.v),
+    disagree: u => disagree(P(u)), simapply: u => applySimilar(P(u)), flag: u => toggleFlag(P(u)), note: u => addNote(P(u)), map: u => showMap(P(u)), case: u => linkPairToCase(P(u)) };
+  const tbl = $('rtable'), names = Object.keys(act), sel = names.map(k => `[data-${k}]`).join(',');
+  tbl.addEventListener('click', e => {
+    const b = e.target.closest(sel); if (b && tbl.contains(b)) { const k = names.find(x => x in b.dataset); act[k](b.dataset[k], b); return; }
+    const tb = e.target.closest('tbody.pg'); if (tb && !e.target.closest('button,a,input,select,textarea')) setFocus(tb.dataset.u, false);
+  });
+  tbl.addEventListener('change', e => {
+    const b = e.target, tb = b.closest('tbody.pg'); if (!tb) return; const x = ROWS.map.get(tb._k); if (x) x.h = null;   // ticked by hand: draw this block again next time
+    if (b.dataset.rsel) { b.checked ? selRows.add(b.dataset.rsel) : selRows.delete(b.dataset.rsel); b.closest('tr').classList.toggle('sel', b.checked); paintRowbar(PICK); }
+    else if (b.dataset.estick) { b.disabled = true; toggleTick(P(b.dataset.estick), b.checked); }
+    else if (b.dataset.verify) toggleVerify(P(b.dataset.verify), b.checked);
+  });
+  tbl.addEventListener('error', e => { const i = e.target; if (!i.closest || !i.closest('.phstrip')) return; const st = i.closest('.phstrip'), tr = i.closest('tr'); i.closest('a').remove(); if (st && !st.querySelector('img') && tr) tr.remove(); }, true);   // a photo that cannot be loaded is left out
+})();
 function render() {
   if (!current) return;
   const pairs = current, scope = scopePairs(), rk = revKey(), brand = brandName();   // scope = the file, or the selected reviewer's pairs, or only the pairs of the brand filters of these
   const V = MODES[modeOf(currentJob)].verdicts;
   paintRevSum(); paintRevHead();
-  const q = $('search').value.trim().toLowerCase(), seen = p => !VIEW.hideV.includes(finalVerdict(p)) && (!q || JSON.stringify(p).toLowerCase().includes(q));
+  const q = $('search').value.trim().toLowerCase(), seen = p => !VIEW.hideV.includes(finalVerdict(p)) && (!q || pairText(p).includes(q));
   const inView = rk ? scope.filter(seen) : scope;   // inside a reviewer the chips and cards also follow search, Show and the error type; without a reviewer they stay the file's counts
   paintErrType(inView, pairs);
   const live = rk ? inView.filter(errMatch) : scope;
   BRANDS.forEach(b => { const n = revPairs().filter(p => brandOf(b, p)).length, e = $(b.id); e.textContent = `${b.label} (${n})`; e.setAttribute('aria-pressed', b.on); e.disabled = !n && !b.on; });
-  const inErrSheet = scope.filter(p => onErrSheet(p) && (!rk || (errMatch(p) && (!q || JSON.stringify(p).toLowerCase().includes(q)))));   // the Show checkboxes do not hide pairs of the error sheet
+  const inErrSheet = scope.filter(p => onErrSheet(p) && (!rk || (errMatch(p) && (!q || pairText(p).includes(q)))));   // the Show checkboxes do not hide pairs of the error sheet
   $('eschip').textContent = `Error sheet (${inErrSheet.length})`; $('eschip').setAttribute('aria-pressed', filter === 'errsheet');
   const counts = {}; V.forEach(v => counts[v] = 0);
   live.forEach(p => counts[finalVerdict(p)] = (counts[finalVerdict(p)] || 0) + 1);
@@ -2721,7 +2809,7 @@ function render() {
   $('stats').innerHTML = cards.map(([k, v, f, c]) => `<button class="stat ${filter === f ? 'active' : ''}" style="--c:${c}" data-f="${f ?? ''}"><div class="v">${v}</div><div class="l">${k}</div></button>`).join('');
   document.querySelectorAll('.stat').forEach(el => el.onclick = () => { filter = el.dataset.f || null; if (filter === 'exact' && !revKey()) exactClear(); saveResume(); render(); });
   const ok = p => !filter || (filter === 'corrected' ? !!corrOf(p) : filter === 'similar' ? (p.similar || []).length : filter === 'conflict' ? !!conflictOf(p) : filter === 'flagged' ? !!flagOf(p) : filter === 'verified' ? !!verifOf(p) : filter === 'unverified' ? !verifOf(p) : filter === 'mapper' ? mapperDiff(p) : filter === 'exact' ? exactOf(p) : finalVerdict(p) === filter);
-  const rows = filter === 'errsheet' ? inErrSheet.filter(p => errMatch(p) && (!q || JSON.stringify(p).toLowerCase().includes(q))) : (rk ? live : scope.filter(p => errMatch(p) && seen(p))).filter(ok);
+  const rows = filter === 'errsheet' ? inErrSheet.filter(p => errMatch(p) && (!q || pairText(p).includes(q))) : (rk ? live : scope.filter(p => errMatch(p) && seen(p))).filter(ok);
   shown = rows;
   const hidV = filter === 'errsheet' ? [] : V.filter(v => VIEW.hideV.includes(v)), extra = [ERRTYPES.find(t => t.toLowerCase() === errQ()) || $('errq').value.trim(), $('search').value.trim()].filter(Boolean).map(t => `"${t}"`).join(' + ');
   const card = filter === 'errsheet' ? 'Error sheet' : (cards.find(c => c[2] === filter) || cards[0])[0];
@@ -2732,41 +2820,18 @@ function render() {
     const allEx = scope.filter(exactOf), hidN = allEx.length - rows.length;
     $('pairchk').insertAdjacentHTML('beforeend', `<div class="msg" style="margin-bottom:10px;display:flex;gap:10px;align-items:center;flex-wrap:wrap"><span><b>100% same:</b> name and address identical in both hotels of the pair (only leading, trailing and double spaces ignored). <b>${allEx.length}</b> pair${allEx.length === 1 ? '' : 's'} ${brand ? `with ${brand} ` : ''}${rk ? 'of this reviewer' : 'in this file'}, each shown separately${hidN ? ` - <b class="mis">${hidN} hidden</b> by the Error filter, search or Show checkboxes` : ''}.</span>${hidN ? '<button type="button" class="sm" id="exactAll">Show all</button>' : ''}<button type="button" class="sm" id="exactDl"${allEx.length ? '' : ' disabled'}>Download all ${allEx.length} pairs (Excel, 2 rows per pair)</button><button type="button" class="sm ghost" id="exactErr"${rows.some(p => finalVerdict(p) !== V[0] && !p.provisional && !corrOf(p)) ? '' : ' disabled'}>Mark as Error (add to Errors sheet)…</button><span class="sub">Mark as Error works on the pairs shown below that are not Error yet; you choose the reason. Every pair with the decision Error goes to the Errors sheet automatically (it refreshes every hour).</span></div>`);
     if ($('exactAll')) $('exactAll').onclick = () => { exactClear(); VIEW.hideV = []; try { document.querySelectorAll('[data-vv]').forEach(c => c.checked = true); saveView(); } catch (e) {} render(); };
-    $('exactDl').onclick = () => exactXlsx(allEx);
+    $('exactDl').onclick = () => xlsxReady().then(() => exactXlsx(allEx)).catch(e => alert(e.message));
     $('exactErr').onclick = () => correctPairs(rows.filter(p => finalVerdict(p) !== V[0]), V[0]);
   }
   const hid = scope.filter(p => VIEW.hideV.includes(finalVerdict(p))).length;
-  const tbl = $('rtable'); tbl.querySelectorAll('tbody').forEach(t => t.remove());
-  tbl.insertAdjacentHTML('beforeend', rows.length ? rows.map((p, i) => pairBlock(p, i, rows.length)).join('') : `<tbody id="rbody"><tr><td colspan="8" class="empty">No pairs match.${hid ? ` ${hid} pair(s) are hidden by the Show checkboxes.` : ''}</td></tr></tbody>`);
-  document.querySelectorAll('[data-more]').forEach(b => b.onclick = () => { const u = b.dataset.more; openMore.has(u) ? openMore.delete(u) : openMore.add(u); render(); });
-  document.querySelectorAll('[data-rm]').forEach(b => b.onclick = e => { e.stopPropagation(); const k = b.dataset.rm, y = window.scrollY; openRm.has(k) ? openRm.delete(k) : openRm.add(k); render(); window.scrollTo(0, y); });
-  document.querySelectorAll('[data-edit]').forEach(b => b.onclick = () => { const [t, id] = b.dataset.edit.split(':'), row = (t === 'corrections' ? corrections : t === 'pair_decisions' ? decisions : [...verifs.values()]).find(x => x.id === id); if (row) editEntry(t, row); });
-  document.querySelectorAll('[data-raacc]').forEach(b => b.onclick = () => { const [t, id] = b.dataset.raacc.split(':'), row = (t === 'corrections' ? corrections : decisions).find(x => x.id === id); if (row) editEntry(t, row, { preset: b.dataset.v }); });
-  document.querySelectorAll('[data-raign]').forEach(b => b.onclick = async () => { const p = current.find(x => x.unitId === b.dataset.raign); await logAct('Re-audit suggestion ignored', { job_id: currentJob.id, file_name: currentJob.file_name, unit_id: p.unitId, details: { suggested: p.verdict } }); RA.ignored.add(p.unitId); render(); });
-  document.querySelectorAll('[data-hist]').forEach(b => b.onclick = () => { const [t, id] = b.dataset.hist.split(':'); showHistory(t, id); });
-  document.querySelectorAll('[data-lpat]').forEach(b => b.onclick = () => showPatternRecords(b.dataset.lpat));
-  document.querySelectorAll('[data-corr]').forEach(b => b.onclick = () => correctPair(pairs.find(p => p.unitId === b.dataset.corr)));
-  document.querySelectorAll('[data-uncorr]').forEach(b => b.onclick = () => undoRows('corrections', [b.dataset.uncorr]));
-  document.querySelectorAll('[data-undec]').forEach(b => b.onclick = () => undoRows('pair_decisions', [b.dataset.undec]));
-  document.querySelectorAll('[data-acc]').forEach(b => b.onclick = () => acceptSuggestion(pairs.find(p => p.unitId === b.dataset.acc), b.dataset.v));
-  document.querySelectorAll('[data-disagree]').forEach(b => b.onclick = () => disagree(pairs.find(p => p.unitId === b.dataset.disagree)));
-  document.querySelectorAll('[data-simapply]').forEach(b => b.onclick = () => applySimilar(pairs.find(p => p.unitId === b.dataset.simapply)));
-  document.querySelectorAll('[data-flag]').forEach(b => b.onclick = () => toggleFlag(pairs.find(p => p.unitId === b.dataset.flag)));
-  document.querySelectorAll('[data-note]').forEach(b => b.onclick = () => addNote(pairs.find(p => p.unitId === b.dataset.note)));
-  document.querySelectorAll('[data-estick]').forEach(b => b.onchange = () => { b.disabled = true; toggleTick(pairs.find(p => p.unitId === b.dataset.estick), b.checked); });
-  document.querySelectorAll('[data-verify]').forEach(b => b.onchange = () => toggleVerify(pairs.find(p => p.unitId === b.dataset.verify), b.checked));
-  document.querySelectorAll('[data-map]').forEach(b => b.onclick = () => showMap(pairs.find(p => p.unitId === b.dataset.map)));
-  document.querySelectorAll('[data-case]').forEach(b => b.onclick = () => linkPairToCase(pairs.find(p => p.unitId === b.dataset.case)));
-  document.querySelectorAll('#rtable tbody.pg').forEach(tb => tb.onclick = e => { if (!e.target.closest('button,a,input,select,textarea')) setFocus(tb.dataset.u, false); });
-  document.querySelectorAll('.phstrip img').forEach(i => i.onerror = () => { const st = i.closest('.phstrip'), tr = i.closest('tr'); i.closest('a').remove(); if (st && !st.querySelector('img') && tr) tr.remove(); });
+  paintRows(rows, `<tbody id="rbody"><tr><td colspan="8" class="empty">No pairs match.${hid ? ` ${hid} pair(s) are hidden by the Show checkboxes.` : ''}</td></tr></tbody>`);
   const pick = rows.filter(p => !p.provisional);
-  document.querySelectorAll('[data-rsel]').forEach(b => b.onchange = () => { b.checked ? selRows.add(b.dataset.rsel) : selRows.delete(b.dataset.rsel); b.closest('tr').classList.toggle('sel', b.checked); paintRowbar(pick); });
   $('rchkall').onchange = () => { pick.forEach(p => $('rchkall').checked ? selRows.add(p.unitId) : selRows.delete(p.unitId)); render(); };
-  paintRowbar(pick); paintCols();
+  PICK = pick; paintRowbar(pick); paintCols();
   if (focusU && rows.some(p => p.unitId === focusU)) setFocus(focusU, false, true);
-  PGS = [...tbl.querySelectorAll('tbody.pg')]; paintPos();
+  paintPos();
 }
-function pairBlock(p, i, n) {   // i, n = place in the filtered list; Pair no. = place in the file
+function pairBlock(p) {   // Pair no. = place in the file; paintRows adds the place in the filtered list and the focus mark
   const c = corrOf(p), d = decOf(p), v = finalVerdict(p), s = c || d ? null : suggOf(p), V2 = MODES[modeOf(currentJob)].verdicts;
   const other = s ? V2.slice(0, 2).find(x => x !== s.v) : '';
   const cf = conflictOf(p), fl = flagOf(p), nt = notes.get(p.unitId), who = c ? c.corrected_by : d ? d.decided_by : '';
@@ -2782,7 +2847,7 @@ function pairBlock(p, i, n) {   // i, n = place in the filtered list; Pair no. =
     p.reusedFrom ? '<span class="tagx tag-reuse">Unchanged - earlier result kept</span>' : '',
     exactOf(p) ? `<span class="tagx tag-exact" title="Name and address identical in both records">${p.autoExact ? '100% same - auto' : '100% same'}</span>` : ''].join('');
   const vf = verifOf(p), et = tickOf(p);
-  return `<tbody class="pg${focusU === p.unitId ? ' focus' : ''}${vf ? ' verified' : ''}" data-u="${esc(p.unitId)}"><tr class="pglabel"><td colspan="8"><span class="serial" title="Number ${i + 1} of the ${n} pairs shown with the current filter"><b>${i + 1}</b> / ${n}</span><span class="fileno" title="Place of the pair in the file">Pair ${p.pairNo || current.indexOf(p) + 1}</span><span class="sub">in the file · ${esc(p.unitId)} · ${esc(L(v))}</span>${revKey() ? `<span class="sub cfor">Counts for: ${esc(ownersOf(p).map((o, k) => `${o.name} (row ${k + 1})`).join(', '))}</span>` : ''}</td></tr><tr class="prow${selRows.has(p.unitId) ? ' sel' : ''}">
+  return `<tbody class="pg${vf ? ' verified' : ''}" data-u="${esc(p.unitId)}"><tr class="pglabel"><td colspan="8"><span class="serial"></span><span class="fileno" title="Place of the pair in the file">Pair ${p.pairNo || current.indexOf(p) + 1}</span><span class="sub">in the file · ${esc(p.unitId)} · ${esc(L(v))}</span>${revKey() ? `<span class="sub cfor">Counts for: ${esc(ownersOf(p).map((o, k) => `${o.name} (row ${k + 1})`).join(', '))}</span>` : ''}</td></tr><tr class="prow${selRows.has(p.unitId) ? ' sel' : ''}">
     <td class="c-chk"><input type="checkbox" class="rowchk" data-rsel="${esc(p.unitId)}" ${selRows.has(p.unitId) ? 'checked' : ''} ${p.provisional ? 'disabled' : ''} aria-label="Select ${esc(p.unitId)}"></td>
     <td class="c-pair"><div class="pair">Pair ${p.pairNo || current.indexOf(p) + 1}</div><div class="sub">${esc(p.unitId)}</div><div class="sub">Masters ${esc((p.masters || []).join(' / '))}</div><div class="sub">${esc(rowsTxt(p.excelRows))}</div><div class="sub">${esc((p.reviewers || []).join(', '))}</div>${pairFolders(p).length ? `<div class="sub">📁 ${esc(pairFolders(p).map(folderPath).join(', '))}</div>` : ''}</td>
     <td class="names">${hotelCell(p)}</td>
@@ -2794,7 +2859,7 @@ function pairBlock(p, i, n) {   // i, n = place in the filtered list; Pair no. =
   </tr>${c || d ? '' : photoRow(p)}</tbody>`;
 }
 function setFocus(u, scroll = true, quiet) {
-  focusU = u; document.querySelectorAll('#rtable tbody.pg').forEach(tb => tb.classList.toggle('focus', tb.dataset.u === u));
+  rowNow(u); focusU = u; document.querySelectorAll('#rtable tbody.pg').forEach(tb => tb.classList.toggle('focus', tb.dataset.u === u));
   if (scroll) { const tb = document.querySelector(`#rtable tbody.pg[data-u="${CSS.escape(u)}"]`); if (tb) tb.scrollIntoView({ block: 'nearest', behavior: 'smooth' }); }
   if (!quiet) saveResume();
 }
@@ -2876,7 +2941,7 @@ async function correctPairs(list, pre) {   // pre: decision to show first (e.g. 
   const sk = list.length - todo.length;
   toast(`${todo.length} row${todo.length > 1 ? 's' : ''} marked wrong.${sk ? ` ${sk} skipped (already ${res.v}).` : ''}`, todo.length === 1 ? 'Apply to similar pairs' : 'Undo', () => todo.length === 1 ? applySimilar(current.find(p => p.unitId === todo[0].unitId)) : undoRows('corrections', data.map(d => d.id)));
 }
-async function reloadHuman() { if (!currentJob) return; loadManualReviewers(true).then(() => renderJobs()).catch(() => {}); loadManualReviewers(true).then(() => { renderJobs(); paintRsub(); }).catch(() => {}); corrections = await loadCorrections(currentJob); decisions = await loadDecisions(currentJob); await loadExtras(currentJob); render(); repData = null; if (repTab) showRep(repTab); }
+async function reloadHuman() { if (!currentJob) return; loadManualReviewers(true).then(() => { renderJobs(); paintRsub(); }).catch(() => {}); const job = currentJob, [c, d, put] = await Promise.all([loadCorrections(job), loadDecisions(job), readExtras(job)]); if (currentJob && currentJob.id === job.id) { corrections = c; decisions = d; put(); render(); } repData = null; if (repTab) showRep(repTab); }
 async function undoRows(table, ids) {
   const src = (table === 'corrections' ? corrections : decisions).filter(c => ids.includes(c.id));
   const name = await needName('Undo?', 'The audit decision will show again.'); if (!name) return; saveName(name);
@@ -3193,7 +3258,7 @@ function hdfLoad() {   // reads the files not read yet, 16 at a time; starts whe
   const todo = hdfJobs().filter(j => !(HDF.files.get(j.storage_path) || {}).rows); if (!todo.length) return Promise.resolve();
   HDF.n = 0; HDF.total = todo.length;
   const work = async () => { for (let j; (j = todo.shift());) {
-    try { const { data, error } = await sb.storage.from(BUCKET).download(j.storage_path); if (error) throw error; HDF.files.set(j.storage_path, { rows: hdfRows(await data.arrayBuffer()) }); }
+    try { const { data, error } = await sb.storage.from(BUCKET).download(j.storage_path); if (error) throw error; await xlsxReady(); HDF.files.set(j.storage_path, { rows: hdfRows(await data.arrayBuffer()) }); }
     catch (e) { HDF.files.set(j.storage_path, { err: e.message || String(e) }); }
     HDF.n++; if (HDF.tick) HDF.tick(); await new Promise(z => setTimeout(z));
   } };
@@ -3517,7 +3582,8 @@ async function esRows(job, pairs, withMan) {
   const errV = MODES[modeOf(job)].verdicts.find(v => v === 'Error' || v === 'Different');
   const take = pairs.filter(p => !p.provisional).filter(p => { const v = finalVerdict(p); return v === errV || (withMan && v === 'Needs Manual Check'); });
   if (!take.length) return { take, rows: [] };
-  const { data, error } = await sb.storage.from(BUCKET).download(job.storage_path); if (error) throw error;
+  await xlsxReady();
+  const { data, error } = await origFile(job.storage_path); if (error) throw error;
   const wb = XLSX.read(await data.arrayBuffer(), { type: 'array' });
   const aoa = XLSX.utils.sheet_to_json(wb.Sheets[wb.SheetNames[0]], { header: 1, defval: '', blankrows: true, raw: false });
   const H = (aoa[0] || []).map(h => String(h).trim().toLowerCase()), rows = [];
@@ -3724,8 +3790,8 @@ function exReviewer(p, c = corrOf(p), d = decOf(p)) {   // the person's latest d
 }
 async function errSheetRows(kind, job, take, step, of) {   // kind err: Error pairs and ticked pairs, with four columns about the tick at the end. kind both: Status on every row. of: { verdict, review } of a pair when the file is not the open one
   const verdictOf = of ? of.verdict : finalVerdict, reviewOf = of ? of.review : p => exReviewer(p);
-  await step('Loading original file…');
-  const { data, error } = await sb.storage.from(BUCKET).download(job.storage_path); if (error) throw error;
+  await step('Loading original file…'); await xlsxReady();
+  const { data, error } = await origFile(job.storage_path); if (error) throw error;
   await step('Reading rows…');
   const wb = XLSX.read(await data.arrayBuffer(), { type: 'array', cellDates: false, cellNF: true }), sn = wb.SheetNames[0], ws = wb.Sheets[sn];
   const cell = (r, c) => ws[XLSX.utils.encode_cell({ r, c })], rg = ws['!ref'] ? XLSX.utils.decode_range(ws['!ref']) : { s: { r: 0, c: 0 }, e: { r: 0, c: 0 } };
@@ -3824,8 +3890,8 @@ async function downloadExcel(kind, btn) {
       const x = await downloadErrSheet(kind, job, take, step), total = Math.max(job.pairs_total || 0, pairs.length);
       saveBytes(x.bytes, job.file_name.replace(/\.[^.]+$/, '') + (kind === 'err' ? ' - ERROR ROWS' : ' - MANUAL CHECK ROWS') + fileTag(rk) + (job.status !== 'done' ? ` - PARTIAL ${fin.length} of ${total}` : '') + '.xlsx');
     } else {
-    await step('Loading original file…');
-    const { data, error } = await sb.storage.from(BUCKET).download(job.storage_path);
+    await step('Loading original file…'); await xlsxReady();
+    const { data, error } = await origFile(job.storage_path);
     if (error) throw error;
     await step('Reading rows…');
     const wb = XLSX.read(await data.arrayBuffer(), { type: 'array', cellDates: true });
@@ -3873,7 +3939,8 @@ document.querySelectorAll('[data-dlx]').forEach(b => b.onclick = () => downloadE
 const CATS = ['Error', 'Not an Error', 'Manual Check'];
 const catOf = v => { const x = L(v); return x === 'Needs Manual Check' ? 'Manual Check' : x; };
 async function sheetOf(job) {   // original rows of the uploaded file, keyed by real Excel row number
-  const { data, error } = await sb.storage.from(BUCKET).download(job.storage_path); if (error) throw error;
+  await xlsxReady();
+  const { data, error } = await origFile(job.storage_path); if (error) throw error;
   const wb = XLSX.read(await data.arrayBuffer(), { type: 'array', cellDates: true }), ws = wb.Sheets[wb.SheetNames[0]];
   const r0 = ws['!ref'] ? XLSX.utils.decode_range(ws['!ref']).s.r : 0;
   const aoa = XLSX.utils.sheet_to_json(ws, { header: 1, defval: null, blankrows: true, raw: true });
@@ -4008,8 +4075,9 @@ function ranges() {   // calendar days in India time; weeks start on Monday
 // nothing else (no audit date, no upload date).
 function fileDay(r) { return dateInName(r.file_name || '') || ''; }   // only the date written in the file name; a file without a date in its name shows only under All dates
 async function loadRep() {
+  const fixes = finalFixes(null); fixes.catch(() => {});
   const types = myTasks().map(x => x[0]), rows = await fetchAll(() => ENVF(sb.from(T('pair_index')).select('job_id,unit_id,verdict,master_key,reviewers,audited_at,file_name,file_type').in('file_type', types).eq('provisional', false)).order('audited_at', { ascending: false }).order('job_id').order('unit_id'));
-  const fix = await finalFixes(null), seen = new Set(), out = [];
+  const fix = await fixes, seen = new Set(), out = [];
   for (const r of rows) {   // the same file uploaded or audited twice counts once (latest audit)
     const k = r.file_name + '|' + unitNum(r.unit_id); if (seen.has(k)) continue; seen.add(k);   // every pair of the file counts; the same file uploaded twice counts once (latest audit)
     out.push({ t: r.file_type, file: r.file_name, day: fileDay(r), auditDay: ymd(r.audited_at), v: fix.get(r.job_id + '|' + unitNum(r.unit_id)) || r.verdict, who: r.reviewers && r.reviewers.length ? r.reviewers : ['(no name)'] });
@@ -4056,8 +4124,9 @@ async function showRep(t) {
 let manData = [];
 async function drawMan() {
   const jobsById = new Map(jobsData.map(j => [j.id, j]));
+  const lgp = fetchAll(() => sb.from(T('audit_log')).select('job_id,unit_id,details,created_at').eq('action', 'Pair manually verified (Done)').order('created_at', { ascending: false }).order('id')); lgp.catch(() => {});
   const v = await fetchAll(() => sb.from(T('pair_verify')).select('*').is('removed_at', null).order('created_at', { ascending: false }).order('id'));
-  const lg = await fetchAll(() => sb.from(T('audit_log')).select('job_id,unit_id,details,created_at').eq('action', 'Pair manually verified (Done)').order('created_at', { ascending: false }).order('id'));
+  const lg = await lgp;
   const det = new Map(); lg.forEach(x => { const k = x.job_id + '|' + x.unit_id; if (!det.has(k)) det.set(k, x.details || {}); });
   manData = v.filter(x => { const j = jobsById.get(x.job_id); return j && !j.removed_at && inTask(j.file_type); })
     .map(x => { const d = det.get(x.job_id + '|' + x.unit_id) || {}; return { id: x.id, job: x.job_id, unit: x.unit_id, file: x.file_name || (jobsById.get(x.job_id) || {}).file_name, who: x.verified_by || x.verified_by_email || 'unknown', at: x.created_at, day: ymd(x.created_at), hotels: d.hotels || '', decision: d.decision || '' }; });
@@ -4079,7 +4148,7 @@ function paintMan() {
   $('manRows').querySelectorAll('[data-mo]').forEach(b => b.onclick = () => { const x = manData.find(y => y.id === b.dataset.mo), j = x && jobsData.find(y => y.id === x.job); if (!j) { alert('That file is not in the list any more (removed or archived).'); return; } viewJob(j).then(() => setTimeout(() => { if (shown.some(p => p.unitId === x.unit)) setFocus(x.unit); }, 300)); });
 }
 ['manq', 'manp', 'manf', 'mant'].forEach(id => $(id).addEventListener(id === 'manq' ? 'input' : 'change', () => paintMan()));
-$('manxls').onclick = () => { const l = manRowsNow(); const wb = XLSX.utils.book_new();
+$('manxls').onclick = async () => { try { await xlsxReady(); } catch (e) { alert(e.message); return; } const l = manRowsNow(); const wb = XLSX.utils.book_new();
   XLSX.utils.book_append_sheet(wb, XLSX.utils.aoa_to_sheet([['Verified (IST)', 'Manually audited by', 'File', 'Pair', 'Hotels', 'Decision when verified'], ...l.map(x => [fmtDT(x.at), x.who, x.file || '', x.unit, x.hotels, x.decision ? L(x.decision) : ''])]), 'Manually audited');
   XLSX.writeFile(wb, `Manually audited - ${taskName(RTASK)} - ${ymd(new Date())}.xlsx`, { compression: true }); logAct('Manually audited list downloaded', { details: { rows: l.length } }); };
 // ---------- learned corrections: list, edit, delete ----------
@@ -4145,7 +4214,7 @@ async function deleteLearn(x) {
 $('repXls').onclick = async () => {
   const b = $('repXls'), lab = b.textContent; b.disabled = true; b.textContent = 'Preparing Excel…';
   try {
-    if (!repData) await loadRep();
+    await xlsxReady(); if (!repData) await loadRep();
     const data = repData.filter(x => inTask(x.t)), tasks = RTASK ? myTasks().filter(x => x[0] === RTASK) : myTasks();
     const R = ranges(), a = $('rfrom').value, z = $('rto').value, who = $('rwho').value, inR = (x, f, t) => (!f || x.day >= f) && (!t || x.day <= t);
     const E = ['Error', 'Not an Error'];
@@ -4771,6 +4840,7 @@ setInterval(() => { const c = document.getElementById('audclk'); if (c && CMP_AU
 async function cmpAudStart(R) {
   const gen = CMP_AUD.gen; CMP_AUD.R = R;
   try {
+    await xlsxReady();
     // coordinates from OpenStreetMap when the quick look already found the hotel itself (approximate); never wait more than 4 s for them
     for (let k = 0; k < 8 && CMP_AUD.gen === gen && !(CMP.web && CMP.web.length === R.hs.length && CMP.web.every(o => !['waiting', 'checking'].includes(o.state))); k++) await new Promise(r => setTimeout(r, 500));
     if (CMP_AUD.gen !== gen) return;
@@ -5592,7 +5662,7 @@ $('cclose').onclick = closeCases;
 document.addEventListener('keydown', e => { if (e.key === 'Escape' && !$('cases').classList.contains('hidden') && !$('modalRoot').innerHTML) closeCases(); });
 $('cq').addEventListener('input', () => drawCases()); $('cshowrem').onchange = () => drawCases();
 $('cnewf').onclick = () => newFolder(null);
-$('cxls').onclick = () => folderExcel();
+$('cxls').onclick = () => xlsxReady().then(() => folderExcel()).catch(e => alert(e.message));
 function treeHtml(parent, depth, rem) {
   const kids = CASES.folders.filter(f => (f.parent_id || null) === parent && (rem || !f.removed_at)).sort((a, b) => (b.pinned - a.pinned) || a.name.localeCompare(b.name));
   return kids.map(f => { const n = CASES.notes.filter(x => x.folder_id === f.id && !x.removed_at && !x.version_of).length;
@@ -5742,13 +5812,13 @@ function xhrUpload(path, file, type, onp) {   // direct upload with a progress b
   });
 }
 async function sheetText(file) {   // searchable text from Excel / CSV (first 30,000 characters), read in this browser
-  try { const wb = XLSX.read(await file.arrayBuffer(), { type: 'array', sheetRows: 2000 }); let t = ''; for (const n of wb.SheetNames) { t += n + '\n' + XLSX.utils.sheet_to_csv(wb.Sheets[n]) + '\n'; if (t.length > 30000) break; } return t.slice(0, 30000); } catch (e) { return null; }
+  try { await xlsxReady(); const wb = XLSX.read(await file.arrayBuffer(), { type: 'array', sheetRows: 2000 }); let t = ''; for (const n of wb.SheetNames) { t += n + '\n' + XLSX.utils.sheet_to_csv(wb.Sheets[n]) + '\n'; if (t.length > 30000) break; } return t.slice(0, 30000); } catch (e) { return null; }
 }
 async function previewSheet(n) {
   if (!n) return;
   modal({ title: `Preview: ${itemName(n)}`, body: '<div class="sub">Loading…</div>', buttons: [{ label: 'Close', value: null }] }); $('modalRoot').querySelector('.modal').classList.add('wide');
   try {
-    const buf = await (await fetch(await signedUrl(n.file_path))).arrayBuffer(), wb = XLSX.read(buf, { type: 'array', sheetRows: 31 });
+    await xlsxReady(); const buf = await (await fetch(await signedUrl(n.file_path))).arrayBuffer(), wb = XLSX.read(buf, { type: 'array', sheetRows: 31 });
     const tab = i => { const ws = wb.Sheets[wb.SheetNames[i]], rows = XLSX.utils.sheet_to_json(ws, { header: 1, defval: '', raw: false }).slice(0, 31), w = Math.min(30, Math.max(0, ...rows.map(r => r.length)));
       return `<div class="tbl-wrap prev"><table><tbody>${rows.map((r, ri) => `<tr>${Array.from({ length: w }, (_, c) => `<${ri ? 'td' : 'th'}>${esc(String(r[c] ?? '').slice(0, 80))}</${ri ? 'td' : 'th'}>`).join('')}</tr>`).join('') || '<tr><td class="empty">This sheet is empty.</td></tr>'}</tbody></table></div><div class="sub">First 30 rows and 30 columns, read-only.</div>`; };
     const mb = $('modalRoot').querySelector('.mb'); if (!mb) return;
@@ -5920,6 +5990,7 @@ async function editPerms(u) {
 }
 // ---------- history per account: files uploaded and every action, saved under the account ----------
 async function openHistory(email) {
+  await xlsxReady().catch(() => {});
   let users = null;
   if (isAdmin()) { const { data } = await sb.rpc('portal_admin', { p_token: TOKEN(), p_action: 'list' }); users = ((data && data.users) || []).filter(x => x.status !== 'removed' && (isWorkEmail(x.email) || x.email === email)); }
   else email = ME.email;   // others see only their own history
