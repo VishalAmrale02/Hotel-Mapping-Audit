@@ -2901,7 +2901,7 @@ const needName = async (title, text) => ME ? myName() : (myName() || await askNa
 
 // ---------- corrections ----------
 const WHY = { double_web_wrong: 'Double web is wrong', aka_missed: 'Also / formerly known as was missed', address_mismatch: 'Address mismatch', other: 'Other' };
-// Duplicate Review only: the 3 decisions of "Mark wrong" and the reasons of each, in this order. [saved verdict, label, reasons]
+// Duplicate Review and Manual Mapping: the 3 decisions of "Mark wrong" and the reasons of each, in this order. [saved verdict, label, reasons]
 const DUP_REASONS = [
   ['Same', 'Not an Error', ['Double web listing is not valid (closed) - Formerly Known As was found', 'Same building, different name (AKA)', 'Same property with alternate name', 'Property name changed', 'Double web listing is wrong', 'Same property listed on multiple websites', 'Street/area is same', 'Same property also known as found']],
   ['Different', 'Error', ['Same hotel but double web listing found', 'Different property / location', 'Building number is different', 'Address mismatch', 'Building number is different - apartment', 'Street/area is different', 'Different property type', 'Name same but different city/country', 'Photos do not match', 'Coordinates are far apart', 'Different property but same area', 'Same ID but client requirement is same']],
@@ -2915,7 +2915,7 @@ async function correctPairs(list, pre) {   // pre: decision to show first (e.g. 
   await loadPresets();
   list = list.filter(p => !p.provisional && !corrOf(p)); if (!list.length) { toast('These rows are already corrected or still being checked.'); return; }
   const one = list.length === 1, job = currentJob, V = MODES[modeOf(job)].verdicts;
-  const dup = job.file_type === 'duplicate_review', cur = one ? finalVerdict(list[0]) : null;
+  const dup = modeOf(job) === 'dup', cur = one ? finalVerdict(list[0]) : null;
   const opts = dup ? DUP_REASONS.map(x => x[0]) : one ? V.filter(v => v !== cur) : V;
   const first = dup ? pre || opts.find(v => v !== cur) : pre, lab = v => dup ? DUP_REASONS.find(x => x[0] === v)[1] : L(v);
   const res = await modal({ title: one ? `Mark ${list[0].unitId} as wrong` : `Mark ${list.length} rows as wrong`,
