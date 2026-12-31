@@ -2554,7 +2554,7 @@ function akaDwHtml(names, place) {   // one line per other name, each with its o
   if (!names.length) return '';
   return `<div class="akadw">${names.map(n => `<div class="akadwr"><span class="akan">"${esc(n)}"</span> ${akaDwLinks(n, place).map(([s, u]) => `<a class="lkchip" href="${esc(u)}" target="_blank" rel="noopener" title="${esc(s + ' search: ' + n + (place ? ', ' + place : ''))}">${esc(s)}</a>`).join('')}</div>`).join('')}</div>`;
 }
-const akaNote = p => (p.aka || []).length || (p.links || []).some(l => AKA_RX.test(l.whatItShows || '')) ? '' : p.akaSearch ? `No other name found. ${(p.akaSearch.sitesChecked || []).length ? 'Websites checked: ' + p.akaSearch.sitesChecked.join(', ') : 'Websites checked: not recorded'}` : '';
+const akaNote = p => p.akaCheck && (p.akaCheck.links || []).length ? '' : (p.aka || []).length || (p.links || []).some(l => AKA_RX.test(l.whatItShows || '')) ? '' : p.akaSearch ? `No other name found. ${(p.akaSearch.sitesChecked || []).length ? 'Websites checked: ' + p.akaSearch.sitesChecked.join(', ') : 'Websites checked: not recorded'}` : '';
 // Pairs that carry unusedLinks: say so when fewer than 2 also-known-as links were found (2 to 3 exact links are enough, rule 29-12-2026).
 const akaFew = p => { const n = new Set((p.aka || []).filter(l => l && l.url).map(l => l.url)).size, s = (p.akaSearch || {}).sitesChecked || [];
   return Array.isArray(p.unusedLinks) && n && n < 2 ? `Only ${n} valid link${n === 1 ? '' : 's'} found. Websites checked: ${s.length ? s.join(', ') : 'not recorded'}` : ''; };
@@ -2563,7 +2563,7 @@ function linksCell(p) {
   const uniq = l => { if (!l.url || seen.has(l.url)) return false; seen.add(l.url); return true; };
   const otaL = (p.listings || []).filter(uniq).sort((a, b) => OTAS.indexOf(a.site) - OTAS.indexOf(b.site)).map(l => ({ url: l.url, site: l.site, tip: [l.name, l.address && !/^not captured/i.test(l.address) ? l.address : ''].filter(Boolean).join(' · ') }));
   const isAka = l => (p.aka || []).some(a => a.url === l.url);
-  const akL = [...new Map([...(p.aka || []), ...(p.links || []).filter(isAka)].filter(l => l && l.url).map(l => [l.url, l])).values()].map(l => { seen.add(l.url); return { url: l.url, site: l.site, tip: proofTxt(l) }; });
+  const akL = [...new Map([...((p.akaCheck || {}).links || []).map(l => ({ url: l.url, site: l.site, whatItShows: `${l.name} (${l.mark})` })), ...(p.aka || []), ...(p.links || []).filter(isAka)].filter(l => l && l.url).map(l => [l.url, l])).values()].map(l => { seen.add(l.url); return { url: l.url, site: l.site, tip: proofTxt(l) }; });
   const exL = (p.links || []).filter(uniq).map(l => ({ url: l.url, site: l.site, tip: proofTxt(l) }));
   const g0 = twoHotels(p)[0], gL = g0 ? [{ url: `https://www.google.com/search?q=${gq([g0.hotelName, g0.address].filter(Boolean).join(', '))}`, site: 'Google search', tip: 'Google search: ' + [g0.hotelName, g0.address].filter(Boolean).join(', ') }] : [];
   if (!otaL.length && !akL.length && !exL.length && !gL.length && !akaNamesOf(p.aka, twoHotels(p).map(x => x.hotelName)).length) return '<span class="sub">—</span>';
@@ -3399,7 +3399,7 @@ function showHelp() {
   <p>The portal checks every pair in a file online and suggests a decision. You review, accept or change it. All times are India time (IST), 24-hour, DD-MM-YYYY.</p>
   <h3>Two tabs</h3><ul><li><b>Duplicate and Mapping</b> (Duplicate Review and Manual Mapping files): the reviewer <i>merged</i> two master IDs. Decisions: <b>Error</b> (the merge was wrong: two different hotels), <b>Not an Error</b> (correct: same hotel), <b>Needs Manual Check</b>.</li>
   <li><b>Rejected and Add New</b>: the reviewer kept two hotels <i>separate</i>. Decisions: <b>Error</b> (a double web was found, or they are really the same hotel), <b>Not an Error</b> (correctly kept separate), <b>Needs Manual Check</b>.</li></ul>
-  <h3>Double Web</h3><p>Booking.com, Expedia and Hotels.com are searched for every pair. If one of these sites has <b>2 separate listings</b> (two different property pages), the pair is marked <b>Error</b> in every file type, also when a page did not open. Each link is marked "opened" or "not opened, please check"; open the links and change the decision if it is not an Error. Any difference in the listing name or address (even a capital, a hyphen or a space) counts. Two listings with exactly the same name and address are noted as an "OTA duplicate listing" and are marked Error too. Other sites (Trip.com, Agoda…) are only extra proof.</p>
+  <h3>Double Web</h3><p>Booking.com, Expedia and Hotels.com are searched for every pair. If one of these sites has <b>2 separate listings</b> (two different property pages), the pair is marked <b>Error</b> in every file type, also when a page did not open. Each link is marked "opened" or "not opened, please check"; open the links and change the decision if it is not an Error. The other names of both hotels are always checked too: the "Also known as" links are shown next to the double web links, or the pair says that no other name was found. Any difference in the listing name or address (even a capital, a hyphen or a space) counts. Two listings with exactly the same name and address are noted as an "OTA duplicate listing" and are marked Error too. Other sites (Trip.com, Agoda…) are only extra proof.</p>
   <h3>Also / Formerly Known As</h3><p>If a website shows the hotel under another or older name (rebranding, renamed), the two names are one hotel. The proof link is shown under "Also / formerly known as".</p>
   <h3>Building number (Rejected and Add New only)</h3><ul><li>Name differs <b>and</b> building number differs → <b>Not an Error</b> (correctly rejected).</li><li>Name same <b>but</b> building number differs → <b>Manual Check</b>. Each hotel's building number is shown in bold under its address; the differing number is red.</li><li>A number counts as a building number <b>only when that is clear</b>: written after No. / Nr / N° / Building, the first number before the street name ("123 Main Street"), or the number right after the street name ("Via Roma 12", "Rua Barata Ribeiro, 194"). Floor, unit, apartment, room, shop, plot, lot, block, km, highway, route, district, sector, Soi / Moo, PO box and "#" numbers, numbered streets ("Calle 50", "5th Avenue") and postcodes are never used. If there is any doubt, no building number is used and the pair keeps its normal decision. "18" vs "18C" or "25" vs "25-27" is not counted as different.</li></ul>
   <h3>Needs Manual Check</h3><p>Used when the evidence is missing or conflicting, a site could not be checked, or the pair is similar to one the team corrected before. A <b>suggested decision</b> is shown. Press <b>Accept</b> or <b>Change</b> and choose a reason: a preset reason, your own words, or "No reason (monthly error / not an error)".</p>
@@ -3570,11 +3570,16 @@ const esWhen = j => { const d = dateInName(j.file_name || '') || j.report_date |
 // Mark on a double web link (30-12-2026): the audit opened the page, or a person has to open it. No mark on audits made before link checks.
 const dwMark = l => !l.linkStatus ? '' : l.linkStatus === 'open' ? 'opened' : 'not opened, please check';
 const dwLinksTxt = p => { const d = p.doubleWeb, l = d && (d.kind !== 'identical' || p.verdict === 'Different' || p.verdict === 'Error') ? (d.listings || []).filter(x => x && x.url && isPropertyPage(x.url)) : []; return l.length > 1 ? l.map(x => `${d.site}: ${x.url}${dwMark(x) ? ` (${dwMark(x)})` : ''}`).join('\n') : ''; };
+// Also-known-as check of a double web pair (31-12-2026): the other name with its link as proof, or that no other name was found. Older audits: the saved links only.
+const akaLinksTxt = p => { const d = p.doubleWeb; if (!d || (d.listings || []).length < 2) return '';
+  const l = p.akaCheck ? p.akaCheck.links || [] : (p.aka || []).filter(x => x && x.url && x.nameShown).map(x => ({ site: x.site, url: x.url, name: x.nameShown, mark: x.linkStatus === 'open' ? 'opened' : '' }));
+  return l.length ? l.map(x => `Also known as - ${x.site || 'Other'}: ${x.url} (shows "${x.name}"${x.mark ? `, ${x.mark}` : ''})`).join('\n') : p.akaCheck ? `Also known as: ${p.akaCheck.text}` : ''; };
 function esLinks(p) {
   const real = l => l && l.url && isPropertyPage(l.url), seen = new Set(), out = [];
   const add = (site, l, name, any) => { if (!(any ? l && l.url : real(l)) || seen.has(l.url)) return; seen.add(l.url); out.push(`${site || 'Other'}: ${l.url}${name && l.name ? ` (${l.name})` : ''}`); };
   const d = p.doubleWeb, dl = d ? (d.listings || []).filter(real) : [];
   if (dl.length >= 2) { out.push(`Double web on ${d.site}: ${dl.length} listings`); dl.forEach(l => { const n = out.length; add(d.site, l, true); if (out.length > n && dwMark(l)) out[n] += ` - ${dwMark(l)}`; }); }
+  const ak = dl.length >= 2 ? akaLinksTxt(p) : ''; if (ak) { out.push(ak); ak.split('\n').forEach(t => { const m = t.match(/https?:\/\/\S+/); if (m) seen.add(m[0]); }); }
   (p.listings || []).forEach(l => add(l.site, l));
   (p.links || []).forEach(l => add(l.site, l, false, true));   // proof pages (official site, AKA pages) as in the audit's Excel download
   return out.join('\n').slice(0, 8000);
@@ -3837,7 +3842,7 @@ async function errSheetRows(kind, job, take, step, of) {   // kind err: Error pa
     const rows = (p.excelRows || []).slice().sort((a, b) => a - b).map(n => n - 1);
     const last = rows.reduce((a, b) => mod(b) > mod(a) ? b : a, rows[0]), who = user(last);   // the user who made the error = the one who saved the pair last
     const rv = reviewOf(p), rl = [rv.dbl && `Double link: ${rv.dbl}`, rv.proof && `Proof link: ${rv.proof}`].filter(Boolean).join('\n');
-    info.set(p, { who, rv, rl, audLinks: cLink < 0 ? exOtaLink(p) : '', dwl: verdictOf(p) === V[0] ? dwLinksTxt(p) : '' });
+    info.set(p, { who, rv, rl, audLinks: cLink < 0 ? exOtaLink(p) : '', dwl: verdictOf(p) === V[0] && dwLinksTxt(p) ? [dwLinksTxt(p), akaLinksTxt(p)].filter(Boolean).join('\n') : '' });
     }
     const { who, rv, rl, audLinks, dwl } = info.get(p), r0 = r;
     {
@@ -3978,6 +3983,7 @@ function exportLine(p, cs, ds) {
   const real = l => l && l.url && /^https?:\/\//i.test(l.url);
   const pl = ((x && x.links) || []).filter(real).map(l => `${l.site || l.label || 'Link'}: ${l.url}`);
   const dwu = new Set(((p.doubleWeb && (p.doubleWeb.kind !== 'identical' || p.verdict === 'Different' || p.verdict === 'Error') && p.doubleWeb.listings) || []).map(l => l.url)), al = [...(p.listings || []).filter(l => real(l) && isPropertyPage(l.url)).map(l => `${l.site}: ${l.url}${dwu.has(l.url) && dwMark(l) ? ` (${dwMark(l)})` : ''}`), ...(p.links || []).filter(real).map(l => `${l.site || 'Other'}: ${l.url}`)];
+  if (dwu.size) al.push(...akaLinksTxt(p).split('\n').filter(Boolean));
   const links = [...new Set([...pl, ...al])].join('\n').slice(0, 32000);
   const reason = x ? (x.reason || (x.no_reason ? 'No reason (monthly error / not an error)' : '')) : shortReason(p.reasonShort || p.reasonDetail || '');
   return { cat: catOf(v), decision: catOf(v), reason: String(reason || '').slice(0, 32000), links, by: x ? (who === 'c' ? x.corrected_by : x.decided_by) || '' : 'Audit (automatic)', at: x ? fmtDT(x.created_at) : p.checkedAt ? fmtDT(p.checkedAt) : '' };
