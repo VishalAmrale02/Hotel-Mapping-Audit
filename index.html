@@ -855,7 +855,7 @@ body.mode-rej .uico:hover { border-color: #dc2626; color: #b91c1c; background: #
       <div class="card-b" id="legendBox">
         <div class="legend">
           <div class="lg"><div class="bar" style="background:#d92d20"></div><div><b>Error</b><span>The merge was wrong: Booking.com, Expedia or Hotels.com has 2+ listings of the hotel whose name or address differs in any way (even capitals, a hyphen or a space), or the photos / buildings don't match.</span></div></div>
-          <div class="lg"><div class="bar" style="background:#12b76a"></div><div><b>Not an Error</b><span>The merge was correct: same name and address with no separate listing, a proven also-known-as / formerly-known-as, or 2 listings with exactly identical name and address ("OTA has duplicate listing").</span></div></div>
+          <div class="lg"><div class="bar" style="background:#12b76a"></div><div><b>Not an Error</b><span>The merge was correct: same name and address with no separate listing, or a proven also-known-as / formerly-known-as.</span></div></div>
           <div class="lg"><div class="bar" style="background:#f79009"></div><div><b>Needs Manual Check</b><span>Evidence missing or conflicting, the online check could not finish, or the pair is similar to one you corrected before.</span></div></div>
         </div>
         <div class="note"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M12 8v5M12 16h.01" stroke-linecap="round"/></svg><span>Only Booking.com, Expedia and Hotels.com count for a double web; other sites are extra proof. Your corrections only flag similar pairs for manual check - the final decision stays with you.</span></div>
@@ -3556,7 +3556,7 @@ const esWhen = j => { const d = dateInName(j.file_name || '') || j.report_date |
 // the websites the audit found for a pair, one per line: the double web listings first (with the name each shows), then the other listings and proof links
 // Mark on a double web link (30-12-2026): the audit opened the page, or a person has to open it. No mark on audits made before link checks.
 const dwMark = l => !l.linkStatus ? '' : l.linkStatus === 'open' ? 'opened' : 'not opened, please check';
-const dwLinksTxt = p => { const d = p.doubleWeb, l = d && d.kind !== 'identical' ? (d.listings || []).filter(x => x && x.url && isPropertyPage(x.url)) : []; return l.length > 1 ? l.map(x => `${d.site}: ${x.url}${dwMark(x) ? ` (${dwMark(x)})` : ''}`).join('\n') : ''; };
+const dwLinksTxt = p => { const d = p.doubleWeb, l = d && (d.kind !== 'identical' || p.verdict === 'Different') ? (d.listings || []).filter(x => x && x.url && isPropertyPage(x.url)) : []; return l.length > 1 ? l.map(x => `${d.site}: ${x.url}${dwMark(x) ? ` (${dwMark(x)})` : ''}`).join('\n') : ''; };
 function esLinks(p) {
   const real = l => l && l.url && isPropertyPage(l.url), seen = new Set(), out = [];
   const add = (site, l, name, any) => { if (!(any ? l && l.url : real(l)) || seen.has(l.url)) return; seen.add(l.url); out.push(`${site || 'Other'}: ${l.url}${name && l.name ? ` (${l.name})` : ''}`); };
@@ -3964,7 +3964,7 @@ function exportLine(p, cs, ds) {
   const v = who === 'c' ? c.corrected_verdict : who === 'd' ? d.verdict : p.verdict, x = who === 'c' ? c : who === 'd' ? d : null;
   const real = l => l && l.url && /^https?:\/\//i.test(l.url);
   const pl = ((x && x.links) || []).filter(real).map(l => `${l.site || l.label || 'Link'}: ${l.url}`);
-  const dwu = new Set(((p.doubleWeb && p.doubleWeb.kind !== 'identical' && p.doubleWeb.listings) || []).map(l => l.url)), al = [...(p.listings || []).filter(l => real(l) && isPropertyPage(l.url)).map(l => `${l.site}: ${l.url}${dwu.has(l.url) && dwMark(l) ? ` (${dwMark(l)})` : ''}`), ...(p.links || []).filter(real).map(l => `${l.site || 'Other'}: ${l.url}`)];
+  const dwu = new Set(((p.doubleWeb && (p.doubleWeb.kind !== 'identical' || p.verdict === 'Different') && p.doubleWeb.listings) || []).map(l => l.url)), al = [...(p.listings || []).filter(l => real(l) && isPropertyPage(l.url)).map(l => `${l.site}: ${l.url}${dwu.has(l.url) && dwMark(l) ? ` (${dwMark(l)})` : ''}`), ...(p.links || []).filter(real).map(l => `${l.site || 'Other'}: ${l.url}`)];
   const links = [...new Set([...pl, ...al])].join('\n').slice(0, 32000);
   const reason = x ? (x.reason || (x.no_reason ? 'No reason (monthly error / not an error)' : '')) : shortReason(p.reasonShort || p.reasonDetail || '');
   return { cat: catOf(v), decision: catOf(v), reason: String(reason || '').slice(0, 32000), links, by: x ? (who === 'c' ? x.corrected_by : x.decided_by) || '' : 'Audit (automatic)', at: x ? fmtDT(x.created_at) : p.checkedAt ? fmtDT(p.checkedAt) : '' };
