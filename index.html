@@ -434,7 +434,31 @@
   .savei.saving { color: #fde68a; } .savei.ok { color: #86efac; } .savei.bad { background: #b42318; border-color: #fecdca; color: #fff; font-weight: 700; }
   .keys { font-size: 12px; color: var(--muted); margin: 0 0 10px; } .keys kbd { font: 11.5px ui-monospace, Consolas, monospace; padding: 1px 5px; border: 1px solid var(--line); border-bottom-width: 2px; border-radius: 4px; background: var(--card); }
   .help h3 { margin: 14px 0 4px; font-size: 14.5px; } .help p, .help li { font-size: 13.5px; line-height: 1.55; } .help ul { margin: 4px 0; padding-left: 20px; }
-  .modal.wide { width: min(980px, 100%); } .lmap { height: 360px; border-radius: 10px; border: 1px solid var(--line); }
+  .modal.wide { width: min(980px, 100%); } .modal.wide.mapw { width: min(1240px, 100%); } .modal.mapw .mb { max-height: 80vh; }
+  /* ---------- 3D hotel map ---------- */
+  .hm { display: flex; flex-direction: column; gap: 8px; min-width: 0; } .hm:fullscreen { background: var(--card); padding: 10px; } .hm:fullscreen .hm-stage { flex: 1; height: auto; }
+  .hm-stage { position: relative; height: clamp(320px, 58vh, 680px); border: 1px solid var(--line); border-radius: 12px; overflow: hidden; background: #ece9e4; } .hm-stage .hm-map { position: absolute; inset: 0; font: inherit; }
+  .hm-bar { display: flex; flex-wrap: wrap; gap: 6px; align-items: center; } .hm-sp { flex: 1; } .hm.flat .hm-3 { display: none; }
+  .hm-bar button.hm-b { height: 32px; padding: 0 12px; border-radius: 999px; border: 1px solid var(--line); background: var(--card); color: var(--ink-2); font-size: 12.5px; font-weight: 600; gap: 6px; display: inline-flex; align-items: center; min-width: 0; }
+  .hm-bar button.hm-b:hover { background: var(--blue-50); color: var(--ink); } .hm-bar button.hm-b[aria-pressed="true"], .hm-bar button.hm-b.on { background: #2563eb; border-color: #2563eb; color: #fff; }
+  .hm-b:focus-visible, .hm-pin button:focus-visible, .hm-x:focus-visible { outline: 2px solid #2563eb; outline-offset: 2px; } .hm-go span { max-width: 220px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .hm-go.on i { box-shadow: 0 0 0 2px #fff; }
+ .hm-go i, .hm-h i { font-style: normal; font-size: 11px; font-weight: 700; color: #fff; min-width: 20px; height: 20px; border-radius: 10px; display: inline-grid; place-items: center; flex: none; }
+  .hm-msg { position: absolute; left: 50%; top: 12px; transform: translateX(-50%); background: rgba(15,23,42,.82); color: #fff; font-size: 12.5px; padding: 6px 12px; border-radius: 999px; z-index: 1001; pointer-events: none; text-align: center; }
+  .hm-pin { width: 30px; height: 40px; pointer-events: none; z-index: 2; } .hm-pin button { pointer-events: auto; cursor: pointer; } .hm-pin.on { z-index: 3; }
+  .hm-pin button.p { position: absolute; inset: 0; width: 30px; height: 40px; min-height: 0; padding: 0; border: 0; background: none; transform-origin: 50% 100%; transform: rotate(var(--ang, 0deg)); transition: transform .2s; box-shadow: none; }
+  .hm-pin button.p::before { content: ''; position: absolute; left: 1px; top: 1px; width: 28px; height: 28px; border-radius: 50% 50% 50% 0; background: var(--c); border: 2px solid #fff; box-shadow: 0 2px 6px rgba(0,0,0,.4); transform: rotate(-45deg); box-sizing: border-box; }
+  .hm-pin.ap button.p::before { border-style: dashed; opacity: .8; } .hm-pin.on button.p { transform: rotate(var(--ang, 0deg)) scale(1.2); }
+  .hm-pin button.p i { position: absolute; left: 0; right: 0; top: 7px; text-align: center; font-style: normal; font-weight: 700; font-size: 13px; line-height: 16px; color: #fff; transform: rotate(calc(var(--ang, 0deg) * -1)); }
+  .hm-pin button.n { position: absolute; left: 40px; top: 4px; transform: translateY(var(--dy, 0px)); height: 24px; min-height: 0; padding: 0 8px; max-width: 190px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; display: block; line-height: 20px; font-size: 12px; font-weight: 700; color: #0f172a; background: #fff; border: 2px solid var(--c); border-radius: 7px; box-shadow: 0 1px 5px rgba(0,0,0,.3); }
+  .hm-pin.lft button.n { left: auto; right: 40px; } .hm-pin button.n:hover, .hm-pin.on button.n { background: var(--c); color: #fff; }
+  .hm-dist { font-size: 11.5px; font-weight: 700; color: #1e40af; background: #fff; border: 1px solid #bfdbfe; border-radius: 999px; padding: 1px 8px; z-index: 1; pointer-events: none; }
+  .hm-panel { position: absolute; top: 10px; right: 10px; bottom: 34px; width: min(300px, calc(100% - 20px)); overflow: auto; background: var(--card); color: var(--ink); border: 1px solid var(--line); border-radius: 12px; box-shadow: 0 10px 30px rgba(0,0,0,.25); padding: 14px; z-index: 1002; font-size: 13px; display: grid; gap: 9px; align-content: start; } .hm-panel.hidden { display: none; }
+  .hm-panel button.hm-x { position: absolute; top: 8px; right: 8px; width: 28px; height: 28px; min-height: 0; padding: 0; border: 0; border-radius: 8px; background: transparent; color: var(--muted); } .hm-panel button.hm-x:hover { background: var(--line-2); }
+  .hm-h { display: flex; gap: 8px; align-items: flex-start; padding-right: 28px; font-size: 14.5px; overflow-wrap: anywhere; } .hm-ad { color: var(--ink-2); } .hm-ap { color: var(--warn); font-weight: 600; }
+  .hm-row { display: grid; grid-template-columns: 92px 1fr; gap: 8px; } .hm-row > span { color: var(--muted); } .hm-row > div { min-width: 0; overflow-wrap: anywhere; display: flex; flex-wrap: wrap; gap: 4px; }
+  .hm-ph { display: flex; gap: 6px; overflow-x: auto; } .hm-ph img { height: 86px; border-radius: 8px; display: block; }
+  @media (max-width: 640px) { .hm-stage { height: 56vh; } .hm-panel { top: auto; left: 8px; right: 8px; bottom: 8px; width: auto; max-height: 52%; } .hm-go span { max-width: 110px; } .hm-pin button.n { max-width: 110px; } .hm-sp { display: none; } }
   .rsel { display: grid; gap: 8px; } .rsel label.opt { display: flex; gap: 8px; align-items: flex-start; font-size: 13.5px; cursor: pointer; } .rsel input[type=radio] { margin-top: 4px; }
   .setw { display: grid; grid-template-columns: 210px minmax(0, 1fr); gap: 18px; min-height: 380px; }
   .setnav { display: flex; flex-direction: column; gap: 4px; border-right: 1px solid var(--line); padding-right: 12px; }
@@ -549,8 +573,8 @@ body.mode-rej .uico:hover { border-color: #dc2626; color: #b91c1c; background: #
   #cmp .cmptabs { display: inline-flex; gap: 4px; padding: 3px; border: 1px solid var(--line); border-radius: 10px; margin: 8px 0 2px; }
   #cmp .cmptabs button { border: 0; background: transparent; padding: 6px 14px; border-radius: 8px; font-weight: 600; cursor: pointer; color: var(--ink-2); }
   #cmp .cmptabs button[aria-pressed="true"] { background: #2563eb; color: #fff; }
-  #cmp .cmpmap { height: 380px; border-radius: 12px; border: 1px solid var(--line); margin-top: 8px; overflow: hidden; }
-  @media (max-width: 640px) { #cmp .lkbox { grid-template-columns: 1fr; } #cmp .cmpmap { height: 300px; } }
+  #cmp .cmpmap { margin-top: 8px; }
+  @media (max-width: 640px) { #cmp .lkbox { grid-template-columns: 1fr; } }
   #cmp .amber { margin: 4px 0 6px; padding: 6px 10px; border-radius: 8px; background: var(--warn-bg); color: var(--warn); border: 1px solid var(--warn-line); font-size: 12.5px; font-weight: 600; }
   #cmp .aview { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; margin: 6px 0; }
   #cmp .acol { border: 1px solid var(--line-2); border-radius: 8px; padding: 6px 8px; display: flex; flex-wrap: wrap; gap: 4px 6px; align-content: flex-start; }
@@ -958,7 +982,7 @@ body.mode-rej .uico:hover { border-color: #dc2626; color: #b91c1c; background: #
     <div class="webprog hidden" id="cmpprog"><span id="cmpprogt"></span><span class="bar"><i id="cmpprogb"></i></span></div>
     <div class="cmptabs hidden" id="cmptabs" role="group" aria-label="View"><button type="button" data-cmptab="result" aria-pressed="true">Result</button><button type="button" data-cmptab="map" aria-pressed="false">Map</button></div>
     <div id="cmpout"></div>
-    <div id="cmpmapw" class="hidden"><div id="cmpmap" class="cmpmap"></div><div id="cmpmapinfo" class="sub" style="margin-top:6px"></div><div class="sub">Map © OpenStreetMap contributors. Dashed line = at least one pin is only approximate (city level).</div></div>
+    <div id="cmpmapw" class="hidden"><div id="cmpmap" class="cmpmap"></div><div id="cmpmapinfo" class="sub" style="margin-top:6px"></div><div class="sub" id="cmpmaphelp"></div></div>
   </section>
   <section class="card" id="reports" data-page="reports">
     <div class="card-h"><div><h2>Reports &amp; audit log</h2><p id="repSub">Pick a task, or All. Dates are the file dates (the date in the file name, e.g. 03_12_2026); files without a date in the name show under All dates only.</p><div class="jtype rtask" id="rtask" role="group" aria-label="Task"></div></div>
@@ -3153,15 +3177,152 @@ function loadLeaflet() {
     const s = document.createElement('script'); s.src = 'https://cdn.jsdelivr.net/npm/leaflet@1.9.4/dist/leaflet.js'; s.onload = ok; s.onerror = () => { leafletP = null; bad(new Error('map library could not load')); }; document.head.appendChild(s); });
   return leafletP;
 }
+// ---------- 3D hotel map (MapLibre + OpenFreeMap: free, no key), used by the pair Map popup and Compare hotels ----------
+let maplibreP = null;
+function loadMapLibre() {
+  if (window.maplibregl) return Promise.resolve(); if (maplibreP) return maplibreP;
+  const base = 'https://cdn.jsdelivr.net/npm/maplibre-gl@5.24.2/dist/maplibre-gl';
+  maplibreP = Promise.all([
+    new Promise((ok, bad) => { const c = document.createElement('link'); c.rel = 'stylesheet'; c.href = base + '.css'; c.onload = ok; c.onerror = () => bad(new Error('3D map style could not load')); document.head.appendChild(c); }),
+    new Promise((ok, bad) => { const s = document.createElement('script'); s.src = base + '.js'; s.onload = ok; s.onerror = () => bad(new Error('3D map library could not load')); document.head.appendChild(s); })
+  ]).catch(e => { maplibreP = null; throw e; });
+  return maplibreP;
+}
+const HM_COLORS = ['#2563eb', '#d97706', '#7c3aed', '#0f766e', '#be185d', '#4d7c0f', '#0369a1', '#9a3412'];
+const HM_LIVE = new Set();   // open maps, so that a closed popup always frees its graphics memory
+const hmLink = (u, t, tip) => /^https?:\/\//i.test(u || '') ? `<a class="lkchip" href="${esc(u)}" target="_blank" rel="noopener" title="${esc(tip || u)}">${esc(t)}</a>` : '';
+const hmPhotos = l => { const f = l.filter(x => x && /^https:\/\//.test(x.url)).slice(0, 6); return f.length ? `<div class="hm-ph">${f.map(x => `<a href="${esc(/^https?:/.test(x.pageUrl) ? x.pageUrl : x.url)}" target="_blank" rel="noopener"><img src="${esc(x.url)}" loading="lazy" decoding="async" referrerpolicy="no-referrer" alt="Hotel photo" onerror="this.parentNode.remove()"></a>`).join('')}</div>` : ''; };
+const hmRow = (k, v) => v ? `<div class="hm-row"><span>${k}</span><div>${v}</div></div>` : '';
+function hmGoogle(h) {   // documented Google Maps links, no key needed
+  const ll = `${h.lat}%2C${h.lon}`;
+  return hmRow('Look closer', [hmLink(`https://www.google.com/maps/@?api=1&map_action=map&center=${ll}&zoom=20&basemap=satellite`, 'Satellite view', 'Google Maps satellite view of this place'),
+    hmLink(`https://www.google.com/maps/@?api=1&map_action=pano&viewpoint=${ll}`, 'Street View', 'Google Street View at this place (where available)'),
+    hmLink(`https://www.google.com/maps/search/?api=1&query=${gq([h.name, h.addr].filter(Boolean).join(', '))}`, 'Google Maps', 'Google Maps: name + address')].join(' '));
+}
+// hotels: [{ no, name, addr, lat, lon, approx, html }]; lines: [{ a, b, text, dash }] (a and b are places in hotels)
+function hotelMap(box, hotels, lines) {
+  HM_LIVE.forEach(x => { if (!x.box.isConnected || x.box === box) x.remove(); });
+  box.innerHTML = `<div class="hm"><div class="hm-bar">
+      ${hotels.map((h, i) => `<button type="button" class="hm-b hm-go" data-go="${i}" title="Go to ${esc(h.name)} and open its details"><i style="background:${HM_COLORS[i % HM_COLORS.length]}">${esc(h.no)}</i><span>${esc(h.name)}</span></button>`).join('')}
+      <span class="hm-sp"></span>
+      <button type="button" class="hm-b" data-act="all" title="Show all hotels again">${hotels.length === 2 ? 'Both hotels' : 'All hotels'}</button>
+      <button type="button" class="hm-b hm-3" data-act="tilt" aria-pressed="true" title="Switch between the tilted 3D view and the flat view">3D</button>
+      <button type="button" class="hm-b hm-3" data-act="spin" aria-pressed="false" title="Turn slowly around the hotels">Rotate</button>
+      <button type="button" class="hm-b hm-3" data-act="hills" aria-pressed="false" title="Show the height of the ground (hills)">Hills</button>
+    </div><div class="hm-stage"><div class="hm-map"></div><div class="hm-msg" role="status">Loading the 3D map…</div><aside class="hm-panel hidden" aria-label="Hotel details"></aside></div></div>`;
+  const wrap = box.firstElementChild, q = s => wrap.querySelector(s), stage = q('.hm-stage'), panel = q('.hm-panel'), msg = q('.hm-msg'), el = q('.hm-map');
+  const narrow = () => stage.clientWidth < 620, btn = a => q(`[data-act="${a}"]`), press = (a, v) => btn(a).setAttribute('aria-pressed', v ? 'true' : 'false');
+  let map = null, flat = null, dead = false, sel = -1, spinT = 0, spinAt = 0, tilt3 = true, hills = false, timer = 0, pins = [];
+  const self = { box, remove() { if (dead) return; dead = true; clearTimeout(timer); cancelAnimationFrame(spinT); HM_LIVE.delete(self); if (map) map.remove(); if (flat) flat.remove(); map = flat = null; },
+    get map() { return map; } };
+  HM_LIVE.add(self);
+  const markSel = () => { wrap.querySelectorAll('[data-go]').forEach(b => b.classList.toggle('on', +b.dataset.go === sel)); pins.forEach((p, i) => p.el.classList.toggle('on', i === sel)); };
+  function closePanel() { sel = -1; panel.classList.add('hidden'); markSel(); }
+  function open(i, fly) {
+    const h = hotels[i]; stopSpin(); sel = i; markSel();
+    panel.innerHTML = `<button type="button" class="hm-x" aria-label="Close details">✕</button><div class="hm-h"><i style="background:${HM_COLORS[i % HM_COLORS.length]}">${esc(h.no)}</i><b>${esc(h.name)}</b></div>${h.addr ? `<div class="hm-ad">${esc(h.addr)}</div>` : ''}${h.approx ? '<div class="hm-ap">This place is approximate (city level)</div>' : ''}${h.html || ''}${hmGoogle(h)}<div class="hm-row"><span>Coordinates</span><div>${(+h.lat).toFixed(6)}, ${(+h.lon).toFixed(6)}</div></div>`;
+    panel.querySelector('.hm-x').onclick = closePanel; panel.classList.remove('hidden'); panel.scrollTop = 0;
+    const off = narrow() ? [0, -stage.clientHeight * .22] : [-150, 0];
+    if (map) map.flyTo({ center: [h.lon, h.lat], zoom: h.approx ? Math.max(map.getZoom(), 13) : Math.max(map.getZoom(), 18.5), pitch: tilt3 ? 60 : 0, offset: off, duration: 1400 });
+    else if (flat) flat.flyTo([h.lat, h.lon], h.approx ? 13 : Math.max(flat.getZoom(), 19), { duration: 1 });
+  }
+  function overview(ms) {
+    if (flat) { hotels.length === 1 ? flat.setView([hotels[0].lat, hotels[0].lon], hotels[0].approx ? 12 : 18) : flat.fitBounds(hotels.map(h => [h.lat, h.lon]), { padding: [50, 50], maxZoom: 19 }); return; }
+    if (!map) return;
+    const b = new maplibregl.LngLatBounds(); hotels.forEach(h => b.extend([h.lon, h.lat]));
+    const px = Math.min(170, stage.clientWidth * .26), bearing = tilt3 ? -20 : 0, c = map.cameraForBounds(b, { padding: { left: px, right: px, top: 90, bottom: 60 }, maxZoom: hotels.some(h => !h.approx) ? 18.3 : 12, bearing });
+    if (c) map.easeTo({ center: c.center, zoom: c.zoom, bearing, pitch: tilt3 ? 55 : 0, duration: ms });
+  }
+  // pins at (almost) the same place fan out from the same point, and their names go to different sides, so both stay readable and clickable
+  function arrange() {
+    if (!map) return;
+    const P = hotels.map((h, i) => { const s = map.project([h.lon, h.lat]); return { i, x: s.x, y: s.y }; }), ord = [...P].sort((a, b) => Math.abs(a.x - b.x) > 1 ? a.x - b.x : a.i - b.i), rows = { l: [], r: [] };
+    ord.forEach((p, k) => {
+      const g = ord.filter(o => Math.hypot(o.x - p.x, o.y - p.y) < 34), n = g.length, ang = n > 1 ? (g.indexOf(p) - (n - 1) / 2) * Math.min(64, 150 / n) : 0;
+      const side = ord.length > 1 && k < ord.length / 2 ? 'l' : 'r'; let y = p.y; rows[side].filter(o => Math.abs(o.x - p.x) < 200).sort((a, b) => a.y - b.y).forEach(o => { if (Math.abs(o.y - y) < 28) y = o.y + 28; }); rows[side].push({ x: p.x, y });
+      const e = pins[p.i].el; e.style.setProperty('--ang', ang + 'deg'); e.style.setProperty('--dy', (y - p.y) + 'px'); e.classList.toggle('lft', side === 'l');
+    });
+    pins.lines.forEach(l => { const a = P[l.a], b = P[l.b]; l.el.classList.toggle('hidden', Math.hypot(a.x - b.x, a.y - b.y) < 90); });
+  }
+  function stopSpin() { if (spinT) { cancelAnimationFrame(spinT); spinT = 0; press('spin', false); } }
+  function spin(t) { if (!map || !el.isConnected) { spinT = 0; return; } if (spinAt) map.setBearing(map.getBearing() + Math.min(100, t - spinAt) * .012); spinAt = t; spinT = requestAnimationFrame(spin); }
+  function setHills(v) {
+    hills = v; press('hills', v);
+    if (v && !map.getSource('hm-dem')) {
+      map.addSource('hm-dem', { type: 'raster-dem', encoding: 'terrarium', tileSize: 256, maxzoom: 13, tiles: ['https://s3.amazonaws.com/elevation-tiles-prod/terrarium/{z}/{x}/{y}.png'], attribution: '<a href="https://github.com/tilezen/joerd/blob/master/docs/attribution.md" target="_blank" rel="noopener">Terrain Tiles</a>' });
+    }
+    map.setTerrain(v ? { source: 'hm-dem', exaggeration: 1.3 } : null);
+  }
+  function paintBuildings() {   // the building under each pin gets the colour of the pin
+    if (!map || !map.getSource('hm-bld') || !map.getSource('openmaptiles')) return;
+    const inRing = (x, y, r) => { let c = false; for (let i = 0, j = r.length - 1; i < r.length; j = i++) if ((r[i][1] > y) !== (r[j][1] > y) && x < (r[j][0] - r[i][0]) * (y - r[i][1]) / (r[j][1] - r[i][1]) + r[i][0]) c = !c; return c; };
+    const all = map.querySourceFeatures('openmaptiles', { sourceLayer: 'building' }), out = [];
+    hotels.forEach((h, i) => { if (h.approx) return;
+      for (const f of all) { const ps = f.geometry.type === 'Polygon' ? [f.geometry.coordinates] : f.geometry.type === 'MultiPolygon' ? f.geometry.coordinates : [], hit = ps.find(p => inRing(h.lon, h.lat, p[0]) && !p.slice(1).some(r => inRing(h.lon, h.lat, r)));
+        if (hit) { const k = hit[0].join('|'), same = out.find(o => o.k === k); if (same) { same.properties.c = '#1e40af'; break; }   // both pins on one building: one colour of its own
+          const r0 = hit[0], cx = r0.reduce((t, c) => t + c[0], 0) / r0.length, cy = r0.reduce((t, c) => t + c[1], 0) / r0.length, big = hit.map(r => r.map(c => [cx + (c[0] - cx) * 1.015, cy + (c[1] - cy) * 1.015]));   // a little larger than the grey building, so the two walls do not flicker
+          out.push({ k, type: 'Feature', properties: { c: HM_COLORS[i % HM_COLORS.length], h: (+f.properties.render_height || 5) + .4, b: +f.properties.render_min_height || 0 }, geometry: { type: 'Polygon', coordinates: big } }); break; } } });
+    const key = JSON.stringify(out); if (!out.length || key === self.bld) return; self.bld = key;
+    map.getSource('hm-bld').setData({ type: 'FeatureCollection', features: out });
+  }
+  async function simple() {   // no 3D on this computer or network: the flat map, with the same names and details
+    if (dead || flat) return; clearTimeout(timer); stopSpin(); if (map) { try { map.remove(); } catch (e) {} map = null; } pins = []; wrap.classList.add('flat'); el.innerHTML = '';
+    try { await loadLeaflet(); } catch (e) { if (!dead) msg.textContent = 'The map could not be loaded (no internet or the map site is blocked).'; return; }
+    if (dead) return;
+    const LF = window.L; flat = LF.map(el); LF.tileLayer('https://tile.openstreetmap.org/{z}/{x}/{y}.png', { maxNativeZoom: 19, maxZoom: 21, attribution: '© OpenStreetMap contributors' }).addTo(flat);
+    hotels.forEach((h, i) => { const m = LF.marker([h.lat, h.lon]).addTo(flat); m.bindTooltip(`${esc(h.no)}: ${esc(h.name)}`, { permanent: true, interactive: true, direction: i % 2 ? 'right' : 'left', offset: i % 2 ? [12, -22] : [-12, -22] }); m.on('click', () => open(i)); });
+    lines.forEach(l => LF.polyline([l.a, l.b].map(i => [hotels[i].lat, hotels[i].lon]), { color: '#2563eb', weight: 2, dashArray: l.dash ? '6 6' : null }).addTo(flat).bindTooltip(l.text));
+    overview(0); msg.textContent = 'The 3D map is not available on this computer or network, so this is the flat map.'; setTimeout(() => msg.classList.add('hidden'), 6000);
+  }
+  wrap.addEventListener('click', e => { const g = e.target.closest('[data-go]'), a = e.target.closest('[data-act]'); if (g) return open(+g.dataset.go); if (!a) return;
+    if (a.dataset.act === 'all') { stopSpin(); closePanel(); return overview(1000); } if (!map) return;
+    if (a.dataset.act === 'tilt') { tilt3 = !tilt3; press('tilt', tilt3); stopSpin(); map.easeTo({ pitch: tilt3 ? 60 : 0, bearing: tilt3 ? -20 : 0, duration: 900 }); }
+    if (a.dataset.act === 'spin') { if (spinT) return stopSpin(); if (!tilt3) { tilt3 = true; press('tilt', true); map.jumpTo({ pitch: 55 }); } spinAt = 0; press('spin', true); spinT = requestAnimationFrame(spin); }
+    if (a.dataset.act === 'hills') setHills(!hills); });
+  ['pointerdown', 'wheel', 'keydown', 'touchstart'].forEach(t => el.addEventListener(t, stopSpin, { passive: true, capture: true }));
+  (async () => {
+    try {
+      await loadMapLibre(); if (dead) return;
+      let ready = false, tiles = false;
+      map = new maplibregl.Map({ container: el, style: 'https://tiles.openfreemap.org/styles/liberty', center: [hotels[0].lon, hotels[0].lat], zoom: 14, pitch: 40, bearing: -20, maxZoom: 22, maxPitch: 75, attributionControl: { compact: true } });
+      timer = setTimeout(() => { if (!tiles) simple(); }, 20000);
+      map.on('error', e => { if (!ready || (!tiles && e.sourceId === 'openmaptiles')) simple(); });
+      map.on('sourcedata', e => { if (e.sourceId === 'openmaptiles' && e.tile && !tiles) { tiles = true; msg.classList.add('hidden'); } });
+      map.addControl(new maplibregl.NavigationControl({ visualizePitch: true }), 'top-left');
+      map.addControl(new maplibregl.FullscreenControl({ container: wrap }), 'top-left');
+      map.addControl(new maplibregl.ScaleControl({ maxWidth: 110 }), 'bottom-left');
+      pins = hotels.map((h, i) => { const e = document.createElement('div'); e.className = 'hm-pin' + (h.approx ? ' ap' : ''); e.style.setProperty('--c', HM_COLORS[i % HM_COLORS.length]);
+        e.innerHTML = `<button type="button" class="p" aria-label="Open details of ${esc(h.name)}"><i>${esc(h.no)}</i></button><button type="button" class="n" title="Open details">${esc(h.name)}</button>`;
+        e.addEventListener('click', ev => { ev.stopPropagation(); open(i); }); ['mousedown', 'dblclick', 'touchstart'].forEach(t => e.addEventListener(t, ev => ev.stopPropagation(), { passive: true }));
+        return { el: e, m: new maplibregl.Marker({ element: e, anchor: 'bottom' }).setLngLat([h.lon, h.lat]).addTo(map) }; });
+      pins.lines = lines.map(l => { const e = document.createElement('div'); e.className = 'hm-dist'; e.textContent = l.text; new maplibregl.Marker({ element: e }).setLngLat([(hotels[l.a].lon + hotels[l.b].lon) / 2, (hotels[l.a].lat + hotels[l.b].lat) / 2]).addTo(map); return { ...l, el: e }; });
+      map.on('move', arrange); map.on('resize', arrange); arrange();
+      map.on('style.load', () => { ready = true;
+        map.addSource('hm-bld', { type: 'geojson', data: { type: 'FeatureCollection', features: [] } });
+        const top = (map.getStyle().layers.find(x => x.type === 'symbol') || {}).id;
+        map.addLayer({ id: 'hm-bld', type: 'fill-extrusion', source: 'hm-bld', minzoom: 14, paint: { 'fill-extrusion-color': ['get', 'c'], 'fill-extrusion-height': ['get', 'h'], 'fill-extrusion-base': ['get', 'b'], 'fill-extrusion-opacity': .75 } });
+        map.addSource('hm-lines', { type: 'geojson', data: { type: 'FeatureCollection', features: lines.map(l => ({ type: 'Feature', properties: { d: l.dash ? 1 : 0 }, geometry: { type: 'LineString', coordinates: [l.a, l.b].map(i => [hotels[i].lon, hotels[i].lat]) } })) } });
+        [0, 1].forEach(d => map.addLayer({ id: 'hm-lines' + d, type: 'line', source: 'hm-lines', filter: ['==', ['get', 'd'], d], paint: { 'line-color': '#2563eb', 'line-width': 3, ...(d ? { 'line-dasharray': [2, 2] } : {}) } }, top));
+        overview(1200); });
+      map.on('idle', paintBuildings);
+    } catch (e) { simple(); }
+  })();
+  return self;
+}
+function pairHotelHtml(p, x) {   // what the portal already knows about this hotel of the pair
+  const m = String(x.masterId), mine = l => l && l.url && (!l.forMaster || String(l.forMaster) === 'both' || String(l.forMaster).replace(/^M/i, '') === m), seen = new Set();
+  const chips = l => l.filter(mine).filter(y => !seen.has(y.url) && seen.add(y.url)).map(y => hmLink(y.url, y.site || 'Link', [y.name || y.nameShown, y.address || y.addressShown].filter(Boolean).join(' · ') || y.url)).join(' ');
+  return hmPhotos((p.photos || []).filter(f => String(f.forMaster).replace(/^M/i, '') === m)) + hmRow('Master ID', `M${esc(m)}`) + hmRow('Supplier', esc(x.supplier || '')) + hmRow('Mapped by', esc(x.mapper || ''))
+    + hmRow('Excel row', x.row != null ? esc(x.row) : '') + hmRow('Booking sites', chips(p.listings || [])) + hmRow('Also known as', chips(p.aka || [])) + hmRow('Other proof', chips(p.links || []));
+}
 async function showMap(p) {
   const [A, B] = twoHotels(p), d = A && B ? havM(A, B) : null; if (d == null) return;
-  modal({ title: `Map - ${p.unitId}`, body: `<div class="sub">Distance between the two hotels (supplier coordinates): <b>${fmtDist(d)}</b></div><div id="lmap" class="lmap"></div><div class="sub">Map © OpenStreetMap contributors</div>`, buttons: [{ label: 'Close', value: null }] });
-  document.querySelector('.modal').classList.add('wide');
-  try { await loadLeaflet(); } catch (e) { $('lmap').innerHTML = '<div class="empty">The map could not be loaded (no internet or the map site is blocked).</div>'; return; }
-  const LF = window.L, m = LF.map('lmap'); LF.tileLayer('https://tile.openstreetmap.org/{z}/{x}/{y}.png', { maxZoom: 19, attribution: '© OpenStreetMap' }).addTo(m);
-  const pts = [A, B].map((x, i) => { const ll = [+x.lat, +x.long]; LF.marker(ll).addTo(m).bindTooltip(`${i ? 'B' : 'A'}: ${x.hotelName}`, { permanent: true }); return ll; });
-  LF.polyline(pts).addTo(m); m.fitBounds(pts, { padding: [40, 40], maxZoom: 17 });
+  const closed = modal({ title: `Map - ${p.unitId}`, body: `<div class="sub">Distance between the two hotels (supplier coordinates): <b>${fmtDist(d)}</b>. Click a hotel to open its details.</div><div id="lmap"></div><div class="sub">${HM_HELP}</div>`, buttons: [{ label: 'Close', value: null }] });
+  $('modalRoot').querySelector('.modal').classList.add('wide', 'mapw');
+  const hm = hotelMap($('lmap'), [A, B].map((x, i) => ({ no: i + 1, name: x.hotelName || `Hotel ${i + 1}`, addr: x.address, lat: +x.lat, lon: +x.long, html: pairHotelHtml(p, x) })), [{ a: 0, b: 1, text: fmtDist(d) }]);
+  await closed; hm.remove();
 }
+const HM_HELP = 'Scroll to zoom, drag to move, hold the right mouse button (or Ctrl) and drag to tilt and turn. On a phone, use two fingers. The hotel building is coloured when the pin is on it. Map © OpenStreetMap contributors, OpenFreeMap.';
 // ---------- undo (last 10 actions of this browser) ----------
 const UNDO_KEY = 'auditUndo' + (cfg.suffix || '');
 const undoList = () => { try { return JSON.parse(localStorage.getItem(UNDO_KEY) || '[]'); } catch (e) { return []; } };
@@ -5002,15 +5163,17 @@ async function cmpMap() {
   $('cmpmapinfo').innerHTML = lines.join('');
   const have = pts.filter(Boolean);
   if (!have.length) { if (cmpLmap) { cmpLmap.remove(); cmpLmap = null; } $('cmpmap').innerHTML = `<div class="empty" style="padding:30px;text-align:center">${W ? (CMP.running ? 'Locating the hotels…' : 'Location not found for any hotel') : 'Locating the hotels…'}</div>`; return; }
-  try { await loadLeaflet(); } catch (e) { $('cmpmap').innerHTML = '<div class="empty">The map could not be loaded.</div>'; return; }
-  const LF = window.L;
-  if (cmpLmap) { cmpLmap.remove(); cmpLmap = null; }
-  $('cmpmap').innerHTML = '';
-  cmpLmap = LF.map('cmpmap'); LF.tileLayer('https://tile.openstreetmap.org/{z}/{x}/{y}.png', { maxZoom: 19, attribution: '© OpenStreetMap contributors' }).addTo(cmpLmap);
-  have.forEach(x => LF.marker([x.lat, x.lon]).addTo(cmpLmap).bindTooltip(`${x.i + 1}: ${R.hs[x.i].HotelName}${x.level === 'city' ? ' (approximate, city level)' : ''}`, { permanent: true }));
-  R.pairs.forEach(p => { const a = pts[p.i], b = pts[p.j]; if (a && b) LF.polyline([[a.lat, a.lon], [b.lat, b.lon]], { color: '#2563eb', weight: 2, dashArray: a.level === 'city' || b.level === 'city' ? '6 6' : null }).addTo(cmpLmap).bindTooltip(cmpKm(cmpDist(a, b))); });
-  if (have.length === 1) cmpLmap.setView([have[0].lat, have[0].lon], have[0].level === 'city' ? 11 : 16);
-  else cmpLmap.fitBounds(have.map(x => [x.lat, x.lon]), { padding: [40, 40], maxZoom: 17 });
+  $('cmpmaphelp').textContent = `Click a hotel to open its details. ${HM_HELP} Dashed line = at least one pin is only approximate (city level).`;
+  const at = new Map(have.map((x, k) => [x.i, k])), L2 = R.pairs.filter(p => pts[p.i] && pts[p.j]).map(p => { const a = pts[p.i], b = pts[p.j]; return { a: at.get(p.i), b: at.get(p.j), text: cmpKm(cmpDist(a, b)), dash: a.level === 'city' || b.level === 'city' }; });
+  const hs = have.map(x => { const h = R.hs[x.i]; return { no: x.i + 1, name: h.HotelName || `Hotel ${x.i + 1}`, addr: [h.Line1, h.Line2, h.CityName, h.StateName, h.ZipCode, h.CountryName].filter(Boolean).join(', '), lat: +x.lat, lon: +x.lon, approx: x.level === 'city', html: cmpHotelHtml(x.i) }; });
+  const key = JSON.stringify([hs, L2]); if (cmpLmap && cmpLmap.key === key && $('cmpmap').firstElementChild) return;   // nothing changed: keep the view the user is looking at
+  cmpLmap = hotelMap($('cmpmap'), hs, L2); cmpLmap.key = key;
+}
+function cmpHotelHtml(i) {   // details of one hotel for the map, from the audit result and the web check
+  const w = (CMP.web && CMP.web[i]) || {}, ef = cmpEff(i), D = CMP_AUD.rows.map(r => r.data || {}), seen = new Set(), of = m => String(m) === 'both' ? CMP.res.hs.length === 2 : String(m || '').replace(/^M/i, '') === cmpAudMaster(i);
+  const chips = l => l.filter(y => y && y.url && of(y.forMaster) && !seen.has(y.url) && seen.add(y.url)).map(y => hmLink(y.url, y.site || cmpHost(y.url), y.name || y.nameShown || y.url)).join(' ');
+  return hmPhotos(D.flatMap(d => d.photos || []).filter(f => of(f.forMaster))) + hmRow('Phone', esc(w.phone || '')) + hmRow('Other names', esc(ef.aka.slice(0, 5).map(n => n.name).join(', '))) + hmRow('Website', ef.webs.slice(0, 3).map(y => hmLink(y.url, y.host || 'Website')).join(' '))
+    + hmRow('Booking sites', chips(D.flatMap(d => d.listings || []))) + hmRow('Other proof', chips(D.flatMap(d => d.links || []))) + hmRow('Map entry', hmLink(w.url, 'OpenStreetMap'));
 }
 function cmpText() { return cmpAudText(); }   // 22-12: the full audit result only
 function cmpText0() {
