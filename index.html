@@ -7,7 +7,7 @@
 <meta name="description" content="Internal tool for auditing hotel duplicate-review and manual-mapping files.">
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='8' fill='%231e40af'/%3E%3Cpath d='M9 23V11l7-4 7 4v12' fill='none' stroke='white' stroke-width='2.2' stroke-linejoin='round'/%3E%3Cpath d='M12.5 17.5l2.5 2.5 4.5-5' fill='none' stroke='%2393c5fd' stroke-width='2.4' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E">
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
-<script src="https://cdn.jsdelivr.net/npm/xlsx@0.18.5/dist/xlsx.full.min.js"></script>
+<script async src="https://cdn.jsdelivr.net/npm/xlsx@0.18.5/dist/xlsx.full.min.js" id="xlsxjs" onerror="this.dataset.failed=1"></script>
 <script src="config.js"></script>
 <style>
   :root {
@@ -855,7 +855,7 @@ body.mode-rej .uico:hover { border-color: #dc2626; color: #b91c1c; background: #
       <div class="card-b" id="legendBox">
         <div class="legend">
           <div class="lg"><div class="bar" style="background:#d92d20"></div><div><b>Error</b><span>The merge was wrong: Booking.com, Expedia or Hotels.com has 2+ listings of the hotel whose name or address differs in any way (even capitals, a hyphen or a space), or the photos / buildings don't match.</span></div></div>
-          <div class="lg"><div class="bar" style="background:#12b76a"></div><div><b>Not an Error</b><span>The merge was correct: same name and address with no separate listing, a proven also-known-as / formerly-known-as, or 2 listings with exactly identical name and address ("OTA has duplicate listing").</span></div></div>
+          <div class="lg"><div class="bar" style="background:#12b76a"></div><div><b>Not an Error</b><span>The merge was correct: same name and address with no separate listing, or a proven also-known-as / formerly-known-as.</span></div></div>
           <div class="lg"><div class="bar" style="background:#f79009"></div><div><b>Needs Manual Check</b><span>Evidence missing or conflicting, the online check could not finish, or the pair is similar to one you corrected before.</span></div></div>
         </div>
         <div class="note"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M12 8v5M12 16h.01" stroke-linecap="round"/></svg><span>Only Booking.com, Expedia and Hotels.com count for a double web; other sites are extra proof. Your corrections only flag similar pairs for manual check - the final decision stays with you.</span></div>
@@ -1052,11 +1052,11 @@ const MODES = {
     verdicts: ['Different', 'Same', 'Needs Manual Check'], sub: 'One decision per pair of merged master IDs' },
   rej: { types: ['rejected_duplicate', 'add_new'], options: [['rejected_duplicate', 'Rejected Duplicate Report'], ['add_new', 'Add New']],
     title: 'Rejected and Add New audit',
-    text: "Upload the day's Rejected Duplicate Report or Add New file. Every pair the reviewer kept separate is first checked for double listings on Booking.com, Expedia and Hotels.com; if the two are really the same hotel, the pair is marked as an Error.",
+    text: "Upload the day's Rejected Duplicate Report or Add New file. Every pair the reviewer kept separate is first checked for double listings on Booking.com, Expedia and Hotels.com; a pair with a double web, or a pair that is really the same hotel, is marked as an Error.",
     verdicts: ['Error', 'Not an Error', 'Needs Manual Check'], sub: 'One decision per pair the reviewer kept separate',
     legend: `<div class="legend">
-      <div class="lg"><div class="bar" style="background:#12b76a"></div><div><b>Not an Error</b><span>Double web found: Booking.com, Expedia or Hotels.com has 2 separate listings. The hotels are different, so the rejection was correct. The listing links are given.</span></div></div>
-      <div class="lg"><div class="bar" style="background:#d92d20"></div><div><b>Error</b><span>No double web, and the name and address are exactly the same. Or the name or address differs, but a website shows "Also Known As" / "Formerly Known As"; the proof link is given.</span></div></div>
+      <div class="lg"><div class="bar" style="background:#12b76a"></div><div><b>Not an Error</b><span>No double web, and the websites confirm two separate properties or units. The rejection was correct.</span></div></div>
+      <div class="lg"><div class="bar" style="background:#d92d20"></div><div><b>Error</b><span>Double web found: Booking.com, Expedia or Hotels.com has 2 listings. Both links are given; open them and check. Or no double web, and the name and address are exactly the same. Or the name or address differs, but a website shows "Also Known As" / "Formerly Known As"; the proof link is given.</span></div></div>
       <div class="lg"><div class="bar" style="background:#f79009"></div><div><b>Needs Manual Check</b><span>Everything else, including sites that could not be checked and pairs similar to a past correction. A suggested decision is shown; you accept or change it.</span></div></div>
     </div>
     <div class="note"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M12 8v5M12 16h.01" stroke-linecap="round"/></svg><span>Same rules for Rejected Duplicate and Add New. Every pair is checked on all three sites first, even when name and address look the same. Any small difference in a listing's name or address (capitals, a hyphen, a missing word, the country added) makes it a separate listing. Other sites are extra proof only.</span></div>` } };
@@ -1144,7 +1144,7 @@ const confirmBox = (title, text, yes = 'Yes', no = 'No', danger) => modal({ titl
 // ---------- file inspection (pairs, hash, date checks) ----------
 let inspected = null;
 async function inspectFile(f) {
-  const buf = await f.arrayBuffer();
+  const buf = await f.arrayBuffer(); await xlsxReady().catch(() => {});
   const hashBuf = await crypto.subtle.digest('SHA-256', buf);
   const hash = [...new Uint8Array(hashBuf)].map(b => b.toString(16).padStart(2, '0')).join('');
   let pairs = null, rows = 0, cols = [];
@@ -1168,7 +1168,8 @@ async function inspectFile(f) {
       const pc = pairCheck(H, off, data, rowNo);   // one pair = exactly two Excel rows, never grouped by name / master ID / UniqueId
       pairs = pc.pairs.length;
       const ui = H.indexOf('UserName'), mapDiff = ui < 0 ? null : pc.pairs.filter(([a, b]) => { const x = normMapper(data[a][ui + off]), y = normMapper(data[b][ui + off]); return x && y && x !== y; }).length;
-      return { hash, pairs, rows, cols, mapDiff, mapCol: ui >= 0, headerRow: r0 + hi + 1, skippedAbove: hi, gaps, reviews: pairs, odd: rows % 2 === 1, pairErr: pc.problems, sigs: fileSigs(H, data, off, mi, ids, pc.pairs) };
+      const mapOf = ui < 0 ? [] : pc.pairs.map(ix => [...new Map(ix.map(i => [mapKey(data[i][ui + off]), String(data[i][ui + off] ?? '').trim().split('@')[0].trim()]).filter(([k]) => k))]);   // mappers of each pair: [[key, name as written], ...]
+      return { hash, pairs, rows, cols, mapOf, mapDiff, mapCol: ui >= 0, headerRow: r0 + hi + 1, skippedAbove: hi, gaps, reviews: pairs, odd: rows % 2 === 1, pairErr: pc.problems, sigs: fileSigs(H, data, off, mi, ids, pc.pairs) };
     }
   } catch (e) { /* unreadable here - the audit will report the format problem */ }
   return { hash, pairs, rows, cols };
@@ -1388,7 +1389,56 @@ $('calref').onclick = () => calLoad(true);
 $('spfolder').innerHTML = `· from the <b>${SP_LABEL}</b>`;
 $('spdate').value = ymd(new Date()); $('spdate').addEventListener('change', spReset);
 
+// The Excel library loads beside the page, so it does not hold up the first screen; everything that reads or writes Excel waits for it here.
+let XLSXP = null;
+function xlsxReady() {
+  if (window.XLSX) return Promise.resolve();
+  if (!XLSXP) { const s = $('xlsxjs'); XLSXP = (s.dataset.failed ? loadScript(s.src) : new Promise((ok, no) => { s.addEventListener('load', ok); s.addEventListener('error', no); })).catch(() => { XLSXP = null; throw new Error('The Excel reader could not be loaded. Check the internet connection and try again.'); }); }
+  return XLSXP;
+}
+// Uploaded files never change after the upload, so the last few are kept in memory and not downloaded again for every Excel download. Same answer as storage.download: { data, error }.
+const ORIG = new Map();
+async function origFile(path) {
+  const h = ORIG.get(path); if (h) { ORIG.delete(path); ORIG.set(path, h); return { data: h, error: null }; }
+  const r = await sb.storage.from(BUCKET).download(path); if (!r.error && r.data) { ORIG.set(path, r.data); if (ORIG.size > 4) ORIG.delete(ORIG.keys().next().value); }
+  return r;
+}
 async function signedUrl(path) { const { data, error } = await sb.storage.from(BUCKET).createSignedUrl(path, 3600); if (error) throw error; return data.signedUrl; }
+
+// ---------- mapper audit warning ----------
+// portal_settings 'mapper_warning_ticked' = mappers set to "Ask me" in Settings; 'mapper_dont_audit' = mappers set to "Don't audit"; every other mapper = "Audit"; 'mapper_names' = every mapper name found in an uploaded file so far;
+// 'skip_mappers_<file id>' = mappers answered "No", or set to "Don't audit", when that file was uploaded (prep.py / prep_rej.py leave their pairs out). A mapper = the UserName before the @, in small letters.
+const mapKey = m => normMapper(m).trim(), skipKey = id => 'skip_mappers_' + id;
+async function readSettings(keys) {   // always from the database; an error is thrown, never taken as "nothing saved"
+  const m = new Map();
+  for (let i = 0; i < keys.length; i += 50) { const { data, error } = await sb.from(T('portal_settings')).select('key,value').in('key', keys.slice(i, i + 50)); if (error) throw error; data.forEach(x => m.set(x.key, x.value)); }
+  return m;
+}
+const nameList = v => { v = jsonSet(v); return Array.isArray(v) ? v.map(String) : null; };
+const pctOf = (n, t) => { const x = n / t * 100; return x < 1 ? 'less than 1%' : x > 99 && n < t ? 'more than 99%' : Math.round(x) + '%'; };
+async function askMappers(info) {   // asks Yes / No for each "Ask me" or new mapper of the file, before anything is queued; { skip: [keys], pairs: number of pairs left out }
+  const by = new Map(); (info.mapOf || []).forEach(o => o.forEach(([k, name]) => { const x = by.get(k) || { name, n: 0 }; x.n++; by.set(k, x); }));
+  if (!by.size) return { skip: [], pairs: 0 };
+  let m; try { m = await readSettings(['mapper_warning_ticked', 'mapper_dont_audit', 'mapper_names']); } catch (e) { throw new Error('The mapper audit warning could not be checked, so the file was not uploaded. Please try again. ' + (e.message || e)); }
+  const ticked = new Set(nameList(m.get('mapper_warning_ticked')) || []), dont = new Set(nameList(m.get('mapper_dont_audit')) || []), known = nameList(m.get('mapper_names')), seen = known && new Set(known), num = n => n.toLocaleString('en-US'), skip = [];
+  for (const [k, x] of [...by].sort((a, b) => b[1].n - a[1].n)) {
+    if (dont.has(k) && !ticked.has(k)) { skip.push(k); continue; }
+    const isNew = !!seen && !seen.has(k); if (!ticked.has(k) && !isNew) continue;
+    let yes = null; while (yes === null) yes = await confirmBox(ticked.has(k) ? 'Mapper audit warning' : 'Mapper audit warning: new mapper', `<b>${esc(x.name)}: ${num(x.n)} of ${num(info.pairs)} pairs (${pctOf(x.n, info.pairs)}).</b> Audit them?`);   // only Yes or No closes the question
+    if (!yes) skip.push(k);
+  }
+  return { skip, pairs: skip.length ? info.mapOf.filter(o => o.length && o.every(([k]) => skip.includes(k))).length : 0 };
+}
+async function rememberMappers(info) {   // after the upload: the names of this file are no longer new
+  const names = [...new Set((info.mapOf || []).flat().map(x => x[0]))]; if (!names.length) return;
+  try {
+    const known = nameList((await readSettings(['mapper_names'])).get('mapper_names')) || [], all = [...new Set([...known, ...names])].sort(); if (all.length === known.length) return;
+    const { error } = await sb.from(T('portal_settings')).upsert({ key: 'mapper_names', value: all, updated_by: myName() || 'upload', updated_at: new Date().toISOString() }); if (error) throw error;
+  } catch (e) { toast('The new mapper names could not be saved, so you may be asked about them again: ' + (e.message || e)); }
+}
+// A pair left out by a "No": not audited yet, every mapper of the pair is on the file's list, and nobody asked for a re-audit of a saved result (checkedAt), same rule as prep.py
+const NOT_AUD = 'Not audited';
+const isSkipped = (prov, reviewers, checkedAt, list) => !!prov && !checkedAt && !!list && !!(reviewers || []).length && reviewers.every(x => list.includes(mapKey(x)));
 
 // ---------- upload ----------
 async function doUpload(f, ftype, rdate, opts = {}) {
@@ -1414,16 +1464,19 @@ async function doUpload(f, ftype, rdate, opts = {}) {
     if (!ch) return 'skipped';
     if (ch === 'changed') { reuse = await planReuse(dup, info); if (!reuse) return 'skipped'; base = dup.id; }
   }
+  const mw = await askMappers(info);
   const id = crypto.randomUUID();
   const safeName = f.name.replace(/[^\w.\- ()]+/g, '_');
   const path = `${cfg.storagePrefix || ''}uploads/${id}/${safeName}`;
   const up = await sb.storage.from(BUCKET).upload(path, f, { contentType: MIME[ext] });
   if (up.error) throw up.error;
   const npairs = info.pairs;
-  const todo = reuse ? reuse.changed + reuse.added : npairs;
+  const todo = reuse ? reuse.changed + reuse.added : npairs - mw.pairs;
+  if (mw.skip.length) { const { error } = await sb.from(T('portal_settings')).upsert({ key: skipKey(id), value: mw.skip, updated_by: myName() || 'upload', updated_at: new Date().toISOString() }); if (error) throw error; }   // saved before the file is queued, so no run can take these pairs
   const row = { id, file_name: f.name, file_type: ftype, report_date: rdate || null, storage_path: path, status: 'queued', env: ENV, file_hash: info.hash, pairs_total: npairs, rows_total: info.rows || null, dup_rows: 'all', est_minutes: estMinutes(todo || 1), replaces_id: opts.replacing || null, duplicate_of: dup ? dup.id : null, base_job_id: base, reuse, uploaded_by: ME ? (ME.name || ME.email) : null, uploaded_by_email: ME ? ME.email : null };
   const ins = await sb.from(T('audit_jobs')).insert(row);
   if (ins.error) throw ins.error;
+  await rememberMappers(info);
   return row;
 }
 async function planReuse(dup, info) {   // which pairs changed since the earlier audit of this file
@@ -1925,21 +1978,25 @@ async function loadPairs(job) {
       props: (p.properties || []).map(x => ({ ...x, city: '' })) }));
   }
   // Less data: a small list (unit, verdict, updated_at) is read first, and the full data only for the pairs that are new or changed since the last load of this file.
-  const PSEL = 'unit_id,verdict,provisional,data,updated_at', full = () => fetchAll(() => sb.from(T('audit_pairs')).select(PSEL).eq('job_id', job.id).order('pair_no'));
-  const out = r => ({ ...pairClone(r.data), verdict: r.verdict, provisional: r.provisional });
-  const light = await fetchAll(() => sb.from(T('audit_pairs')).select('unit_id,verdict,provisional,updated_at').eq('job_id', job.id).order('pair_no'));
-  if (new Set(light.map(r => r.unit_id)).size !== light.length) { PAIRC = { job: null, rows: new Map() }; return (await full()).map(out); }
-  const have = PAIRC.job === job.id ? PAIRC.rows : new Map(), rows = new Map(), need = [];
-  light.forEach(r => { const h = have.get(r.unit_id); if (h && h.updated_at === r.updated_at) rows.set(r.unit_id, h); else need.push(r.unit_id); });
+  const skipL = nameList((await readSettings([skipKey(job.id)])).get(skipKey(job.id)));
+  const PSEL = 'unit_id,verdict,provisional,data,updated_at', full = () => fetchAll(() => sb.from(T('audit_pairs')).select(PSEL).eq('job_id', job.id).order('pair_no').order('unit_id'));
+  const out = r => { const p = { ...pairClone(r.data), verdict: r.verdict, provisional: r.provisional }; return isSkipped(r.provisional, p.reviewers, p.checkedAt, skipL) ? { ...p, verdict: NOT_AUD, notAudited: true, scenario: '', reasonShort: NOT_AUD, reasonDetail: 'Not audited: the pairs of this mapper were left out when the file was uploaded.' } : p; };
+  const same = l => new Set(l.map(r => r.unit_id)).size === l.length, old = PAIRC.get(job.id);
+  if (!old) { const l = await full(); if (same(l)) keepPairs(job.id, new Map(l.map(r => [r.unit_id, r]))); return l.map(out); }   // first time: everything in one go
+  const light = await fetchAll(() => sb.from(T('audit_pairs')).select('unit_id,verdict,provisional,updated_at').eq('job_id', job.id).order('pair_no').order('unit_id'));
+  if (!same(light)) { PAIRC.delete(job.id); return (await full()).map(out); }
+  const rows = new Map(), need = [];
+  light.forEach(r => { const h = old.get(r.unit_id); if (h && h.updated_at === r.updated_at && h.verdict === r.verdict && h.provisional === r.provisional) rows.set(r.unit_id, h); else need.push(r.unit_id); });
   if (need.length > 200 || need.length > light.length / 2) (await full()).forEach(r => rows.set(r.unit_id, r));
   else for (let i = 0; i < need.length; i += 50) { const { data, error } = await sb.from(T('audit_pairs')).select(PSEL).eq('job_id', job.id).in('unit_id', need.slice(i, i + 50)); if (error) throw error; data.forEach(r => rows.set(r.unit_id, r)); }
-  PAIRC = { job: job.id, rows };
+  keepPairs(job.id, rows);
   return light.map(r => rows.get(r.unit_id)).filter(Boolean).map(out);
 }
-let PAIRC = { job: null, rows: new Map() };   // pairs of the open file as downloaded: unit id -> row
+const PAIRC = new Map();   // pairs of the last files opened, as downloaded: job id -> Map(unit id -> row)
+function keepPairs(id, rows) { PAIRC.delete(id); PAIRC.set(id, rows); if (PAIRC.size > 4) PAIRC.delete(PAIRC.keys().next().value); }
 const pairClone = x => typeof structuredClone === 'function' ? structuredClone(x) : JSON.parse(JSON.stringify(x));
 // The open file is reloaded by the timers only when its status / progress changed (or once a minute while it runs), and never in a background tab.
-let RES_SIG = '', RES_AT = 0;
+let RES_SIG = '', RES_AT = 0, RES_JOB = null;   // RES_JOB: the file whose pairs are in `current`
 const resSig = j => j ? [j.id, j.status, j.progress_done, j.pairs_total, j.attempt].join('|') : '';
 function autoRefreshResults(busy) {
   if (!currentJob || document.hidden) return;
@@ -1957,15 +2014,18 @@ async function viewJob(job) {
   saveResume();
   showPage('files');
   $('results').classList.remove('hidden');
-  $('rtitle').textContent = job.file_name; $('rsub').textContent = 'Loading…'; $('rbarName').textContent = job.file_name; setTimeout(paintRbarH, 0); loadCases().then(() => { if (current && currentJob && currentJob.id === job.id) render(); });
+  $('rtitle').textContent = job.file_name; $('rsub').textContent = 'Loading…'; $('rbarName').textContent = job.file_name; setTimeout(paintRbarH, 0); loadCases().then(() => { if (current && currentJob && currentJob.id === job.id && RES_JOB === job.id) render(); });
   await refreshResults();
   $('results').scrollIntoView({ behavior: 'smooth' });
 }
 async function refreshResults() {
   const job = jobsData.find(j => j.id === currentJob.id) || currentJob; currentJob = job;
   RES_SIG = resSig(job); RES_AT = Date.now();
-  try { current = await loadPairs(job); corrections = await loadCorrections(job); decisions = await loadDecisions(job); await loadExtras(job); }
-  catch (e) { RES_AT = 0; $('rsub').textContent = 'Could not load results: ' + (e.message || e); return; }
+  try {   // all parts are read at the same time and shown together
+    const pr = loadPairs(job), [l, c, d, put] = await Promise.all([pr, loadCorrections(job), loadDecisions(job), readExtras(job, pr)]);
+    if (!currentJob || currentJob.id !== job.id) return;   // another file was opened (or this one closed) in the meantime
+    current = l; corrections = c; decisions = d; put(); RES_JOB = job.id;
+  } catch (e) { if (!currentJob || currentJob.id !== job.id) return; RES_AT = 0; $('rsub').textContent = 'Could not load results: ' + (e.message || e); return; }
   const s = job.summary || {};
   const inproc = job.status !== 'done';
   paintRsub();
@@ -1975,7 +2035,8 @@ async function refreshResults() {
   $('reaudit1').classList.toggle('hidden', !(job.status === 'done' && oldRules(job)));
   fillReviewers(); paintViewbar(); render(); loadHistory(job); loadSheetUsers(job);
 }
-$('search').oninput = () => render();
+let searchT = null; $('search').oninput = () => { clearTimeout(searchT); searchT = setTimeout(() => render(), 200); };   // after a short pause in typing, not for every letter
+const PTXT = new WeakMap(), pairText = p => { let t = PTXT.get(p); if (t === undefined) PTXT.set(p, t = JSON.stringify(p).toLowerCase()); return t; };   // text of a pair for the search box, worked out once
 $('reaudit1').onclick = () => { if (currentJob) reauditJobs([currentJob]); };
 const corrOf = p => corrections.filter(c => c.unit_id === p.unitId || unitNum(c.unit_id) === unitNum(p.unitId)).slice(-1)[0];
 const decOf = p => decisions.filter(d => d.unit_id === p.unitId).slice(-1)[0];
@@ -2012,7 +2073,15 @@ function paintRsub() {   // results header: counts, file upload date, who manual
   paintMstat();
   $('rsub').textContent = `${inproc ? `Audit in process · ${job.progress_done || 0}/${job.pairs_total || '?'} pairs checked online · ` : ''}${countsLine(job)}${` · file uploaded ${fmtDT(job.created_at)} IST`}${(n => n.length ? ` · manually reviewed by ${n.join(', ')}` : ' · not manually reviewed yet')(manualReviewers(job))}${job.processed_at ? ` · audited ${fmtDT(job.processed_at)} IST` : ''}`;
 }
-async function fetchAll(make) { let all = [], from = 0; for (;;) { const { data, error } = await make().range(from, from + 999); if (error) throw error; all = all.concat(data); if (data.length < 1000) return all; from += 1000; } }
+async function fetchAll(make) {   // pages of 1,000 rows, in order. A long list is read several pages at a time, not one after another.
+  const page = async from => { const { data, error } = await make().range(from, from + 999); if (error) throw error; return data; };
+  let all = await page(0), from = 1000, n = 2; if (all.length < 1000) return all;
+  for (;;) {
+    const l = await Promise.all(Array.from({ length: n }, (_, i) => page(from + i * 1000)));
+    for (const d of l) { all = all.concat(d); if (d.length < 1000) return all; }
+    from += n * 1000; n = 4;
+  }
+}
 const ENVF = q => ENV === 'live' ? q.eq('env', 'live') : q;
 async function loadHistory(job) {
   try {
@@ -2029,8 +2098,9 @@ async function loadHistory(job) {
 async function finalFixes(jobIds) {   // latest human decision per pair: corrections + accepted suggestions
   const m = new Map(), put = (k, t, v) => { const o = m.get(k); if (!o || o.t < t) m.set(k, { t, v }); };
   const q = (t, col) => fetchAll(() => { let x = sb.from(T(t)).select('job_id,unit_id,created_at,' + col).is('removed_at', null); if (jobIds) x = x.in('job_id', jobIds); return x.order('created_at').order('id'); });
-  (await q('corrections', 'corrected_verdict')).forEach(c => put(c.job_id + '|' + unitNum(c.unit_id), +ts(c.created_at), c.corrected_verdict));
-  (await q('pair_decisions', 'verdict')).forEach(c => put(c.job_id + '|' + unitNum(c.unit_id), +ts(c.created_at), c.verdict));
+  const [cs, ds] = await Promise.all([q('corrections', 'corrected_verdict'), q('pair_decisions', 'verdict')]);
+  cs.forEach(c => put(c.job_id + '|' + unitNum(c.unit_id), +ts(c.created_at), c.corrected_verdict));
+  ds.forEach(c => put(c.job_id + '|' + unitNum(c.unit_id), +ts(c.created_at), c.verdict));
   return new Map([...m].map(([k, o]) => [k, o.v]));
 }
 function seenNote(p) { const h = history_.get(keyOf(p)); return h ? `<div class="seen"><b>Already audited on ${fmtDate(h.audited_at)}</b><br>Earlier decision: <b>${esc(h.verdict)}</b><br>${esc(h.file_name)}</div>` : ''; }
@@ -2111,9 +2181,9 @@ function setReviewer(k) { $('rrev').value = k; render(); }
 const plur = (n, w) => `${n} ${w}${n === 1 ? '' : 's'}`;
 const pct = (a, b) => b ? (a / b * 100).toFixed(1) + '%' : '–';
 function reviewerSummary(pairs) {   // rows per mapper; the totals are worked out from the pairs on their own, so the two can be compared
-  const V = MODES[modeOf(currentJob)].verdicts, zero = () => ({ total: 0, err: 0, ok: 0, man: 0, ver: 0, unver: 0, other: 0 }), by = new Map(), tot = zero(), pn = zero(), uses = new Map(); let odd = 0, unknown = 0;
+  const V = MODES[modeOf(currentJob)].verdicts, zero = () => ({ total: 0, err: 0, ok: 0, man: 0, ver: 0, unver: 0, other: 0, na: 0 }), by = new Map(), tot = zero(), pn = zero(), uses = new Map(); let odd = 0, unknown = 0;
   pairs.forEach(p => {
-    const v = finalVerdict(p), k = v === V[0] ? 'err' : v === V[1] ? 'ok' : v === V[2] ? 'man' : 'other', w = verifOf(p) ? 'ver' : 'unver', own = ownersOf(p), n = own.length;
+    const v = finalVerdict(p), k = v === V[0] ? 'err' : v === V[1] ? 'ok' : v === V[2] ? 'man' : v === NOT_AUD ? 'na' : 'other', w = verifOf(p) ? 'ver' : 'unver', own = ownersOf(p), n = own.length;
     if (n !== 2) odd++;
     [[tot, n], [pn, 1]].forEach(([o, c]) => { o.total += c; o[k] += c; o[w] += c; });
     own.forEach(o => {
@@ -2136,6 +2206,7 @@ function revChecks(s, job) {   // { ok, notes }: do the reviewers add up to the 
     const d = fileRows - s.tot.total, miss = filePairs - s.pairs.total;
     bad.push(`the reviewers add up to ${s.tot.total} rows, but the file has ${fileRows}. ${[s.twice ? `${plur(s.twice, 'row')} counted in more than one pair` : '', miss > 0 ? `${plur(miss, 'pair')} not loaded yet (the audit is still running, so ${miss === 1 ? 'it has' : 'they have'} no result to count)` : '', d > 0 && miss <= 0 ? `${plur(d + s.twice, 'row')} of the file ${d + s.twice === 1 ? 'is' : 'are'} not in any audited pair` : ''].filter(Boolean).join('; ') || 'The reason is not known'}`);
   } else if (s.twice) bad.push(`${plur(s.twice, 'row')} counted in more than one pair`);
+  if (s.tot.na) notes.push(`${plur(s.tot.na, 'row')} not audited, counted in the Total only.`);
   if (fileRows == null) notes.push('The number of rows of the uploaded file was not saved, so the total could not be compared with it.');
   const x = SHEETU.get(job.id) || {};
   if (x.loading) notes.push('Reading the mapper of each row from the uploaded Excel…');
@@ -2184,13 +2255,13 @@ function paintRevHead() {
 let FNAME = 'All pairs', PGS = [], posT = 0;
 function paintPos() {
   posT = 0; const el = $('rpos'); if (!current || $('results').classList.contains('hidden')) return;
-  let i = 0; const n = PGS.length, h = window.innerHeight;
+  let i = 0; const n = PGS.length, tot = PGS.total || n, h = window.innerHeight;
   if (n) {
     const line = $('rbar').offsetHeight + (h - $('rbar').offsetHeight) * .3, at = PGS[n - 1].getBoundingClientRect();   // the pair that crosses a line in the upper part of the screen
     let lo = 0, hi = n - 1; while (lo < hi) { const m = (lo + hi) >> 1; if (PGS[m].getBoundingClientRect().bottom > line) hi = m; else lo = m + 1; } i = lo;
-    if (at.top < h && window.scrollY > 0 && window.innerHeight + window.scrollY >= document.documentElement.scrollHeight - 2) i = n - 1;   // end of the page: the last pair
+    if (at.top < h && window.scrollY > 0 && window.innerHeight + window.scrollY >= document.documentElement.scrollHeight - 2 && n === tot) i = n - 1;   // end of the page: the last pair
   }
-  const t = `${revKey() ? revName(revKey()) + ' · ' : ''}${FNAME}: ${n ? `${i + 1} / ${n}` : '0 pairs'}`;
+  const t = `${revKey() ? revName(revKey()) + ' · ' : ''}${FNAME}: ${n ? `${i + 1} / ${tot}` : '0 pairs'}`;
   if (el.textContent !== t) { el.textContent = t; paintRbarH(); }
 }
 const posSoon = () => { if (!posT) posT = requestAnimationFrame(paintPos); };
@@ -2200,7 +2271,7 @@ function photoRow(p) {   // only real photos, in a compact strip; nothing at all
   if (p.verdict !== 'Needs Manual Check' || p.provisional) return '';
   const byM = new Map(); (p.props || []).forEach(x => { if (!byM.has(String(x.masterId))) byM.set(String(x.masterId), x); });
   const imgs = [...byM.entries()].slice(0, 2).flatMap(([m, x]) => (p.photos || []).filter(f => String(f.forMaster) === m && /^https:\/\//.test(f.url)).slice(0, 3)
-    .map(f => `<a href="${esc(/^https?:/.test(f.pageUrl) ? f.pageUrl : f.url)}" target="_blank" rel="noopener" title="${esc(x.hotelName)}"><img src="${esc(f.url)}" loading="lazy" referrerpolicy="no-referrer" alt="Photo of ${esc(x.hotelName)}"></a>`));
+    .map(f => `<a href="${esc(/^https?:/.test(f.pageUrl) ? f.pageUrl : f.url)}" target="_blank" rel="noopener" title="${esc(x.hotelName)}"><img src="${esc(f.url)}" loading="lazy" decoding="async" referrerpolicy="no-referrer" alt="Photo of ${esc(x.hotelName)}"></a>`));
   return imgs.length ? `<tr class="phrow"><td colspan="8"><div class="phstrip">${imgs.join('')}</div></td></tr>` : '';
 }
 const gq = s => encodeURIComponent(s);
@@ -2302,7 +2373,7 @@ const badLink = (root, id) => [...root.querySelectorAll(`#${id} input`)].map(i =
 const readLinks = (root, id) => [...new Set([...root.querySelectorAll(`#${id} input`)].map(i => i.value.trim()).filter(Boolean))].slice(0, 30).map(url => ({ url, site: siteOfUrl(url) }));
 const rowsTxt = r => { r = (r || []).map(Number).sort((a, b) => a - b); return !r.length ? '' : r.length === 2 && r[1] === r[0] + 1 ? `Rows ${r[0]}-${r[1]}` : `Excel rows ${r.join(', ')}`; };   // Excel row numbers of the pair (header row not counted)
 const pairBad = p => !p.provisional && Array.isArray(p.excelRows) && p.excelRows.length > 0 && p.excelRows.length !== 2;
-const BUILD = '2026-12-29-error-manual-1';
+const BUILD = '2026-12-30-speed-1';
 async function checkBuild() { try { const h = await fetch(location.pathname + '?v=' + Date.now(), { cache: 'no-store' }).then(r => r.text()); const m = h.match(/const BUILD = '([^']+)'/); if (m && m[1] !== BUILD && !document.getElementById('newver')) document.body.insertAdjacentHTML('afterbegin', `<div id="newver" style="position:fixed;top:8px;left:50%;transform:translateX(-50%);z-index:9999;background:#1d4ed8;color:#fff;padding:8px 14px;border-radius:10px;font-size:13px;box-shadow:0 6px 18px rgba(0,0,0,.2)">A newer version of the portal is available. <button type="button" onclick="location.reload()" style="margin-left:8px;background:#fff;color:#1d4ed8;border:0;border-radius:7px;padding:3px 10px;font-weight:700;cursor:pointer">Reload</button></div>`); } catch (e) {} }
 setTimeout(checkBuild, 15000); setInterval(checkBuild, 10 * 60 * 1000);
 const unitNum = u => String(parseInt(String(u || '').replace(/\D/g, ''), 10));
@@ -2439,7 +2510,7 @@ const ssShow = v => v === 'blocked' ? 'no count' : String(v || 'not found').repl
 // Double web, one column: a line per website and the listings of the website that decided. Listings of the other websites open under "Read more".
 const openDw = new Set(), dwKey = p => `${currentJob ? currentJob.id : ''}:${p.unitId}`;
 function dwCell(p) {
-  if (p.provisional) return '<span class="sub">Online check running…</span>';
+  if (p.provisional) return `<span class="sub">${p.notAudited ? NOT_AUD : 'Online check running…'}</span>`;
   if (p.autoExact) return '<div class="dw">Double web not searched</div>';
   const ss = siteStatusOf(p), d = p.doubleWeb, all = p.doubleWebAll || (d ? [d] : []), noAddr = a => !a || /^not captured/i.test(a);
   const listOf = s => { const own = (p.listings || []).filter(l => l.site === s && l.linkStatus !== 'closed'), x = all.find(w => w.site === s); return own.length > 1 ? own : x ? x.listings : []; };
@@ -2526,8 +2597,8 @@ function paintViewbar() {
 function paintCols() { COLS.forEach(([k]) => $('rtable').classList.toggle('hide-' + k, VIEW.hideCols.includes(k))); }
 let flags = [], notes = new Map(), allHuman = [], verifs = new Map(), esTicks = new Map();
 let RA = { units: new Map(), last: null, ignored: new Set() };   // latest re-audit batch of the open file
-async function loadReaudit(job) {
-  RA = { units: new Map(), last: null, ignored: new Set() };
+async function readReaudit(job) {
+  const RA = { units: new Map(), last: null, ignored: new Set() };
   try {
     const { data } = await sb.from(T('audit_log')).select('unit_id,actor,created_at,details,action').eq('job_id', job.id).in('action', ['Rows re-audit requested', 'Re-audit suggestion ignored']).order('created_at', { ascending: false }).limit(5000);
     const l = data || [], first = l.find(x => x.action === 'Rows re-audit requested' && x.details && x.details.batch);
@@ -2535,6 +2606,7 @@ async function loadReaudit(job) {
     l.filter(x => x.action === 'Re-audit suggestion ignored').forEach(x => { const u = RA.units.get(x.unit_id); if (u && x.created_at > u.at) RA.ignored.add(x.unit_id); });
     if (first) RA.last = { batch: first.details.batch, at: first.created_at, by: first.actor };
   } catch (e) {}
+  return RA;
 }
 function reauditBanner(pairs) {
   if (!RA.last) return '';
@@ -2573,22 +2645,26 @@ async function toggleTick(p, on) {
   } catch (e) { alert('Could not save the error sheet tick: ' + (e.message || e)); }
   if (currentJob && currentJob.id === job.id) render();
 }
-async function loadExtras(job) {
-  await loadReaudit(job);
-  const [f, n, vr] = await Promise.all([
+async function loadExtras(job) { (await readExtras(job))(); }
+async function readExtras(job, pairs) {   // reads everything at the same time; the function it returns puts it on the page. pairs: the pairs being loaded, when they are not on the page yet
+  const bad = {}, human = (t, col) => fetchAll(() => sb.from(T(t)).select(col).is('removed_at', null).order('created_at').order('id'));
+  const [ra, f, n, vr, tk, hum] = await Promise.all([readReaudit(job),
     sb.from(T('pair_flags')).select('*').eq('job_id', job.id).is('removed_at', null).order('created_at'),
     sb.from(T('audit_log')).select('unit_id,reason,actor,actor_email,created_at').eq('job_id', job.id).eq('action', 'Pair note').order('created_at'),
-    sb.from(T('pair_verify')).select('*').eq('job_id', job.id).is('removed_at', null).order('created_at')]);
-  try { esTicks = await loadTicks(job); } catch (e) { esTicks = new Map(); toast('The error sheet ticks could not be loaded: ' + (e.message || e)); }
-  verifs = new Map(); ((vr && vr.data) || []).forEach(x => verifs.set(x.unit_id, x));
-  flags = f.data || []; notes = new Map(); (n.data || []).forEach(x => notes.set(x.unit_id, x));
-  try {   // every human decision with master IDs, all files: used for conflicts and "Apply to similar"
-    const c = await fetchAll(() => sb.from(T('corrections')).select('id,job_id,unit_id,file_name,masters,corrected_verdict,corrected_by,created_at').is('removed_at', null).order('created_at').order('id'));
-    const d = await fetchAll(() => sb.from(T('pair_decisions')).select('id,job_id,unit_id,file_name,masters,verdict,decided_by,created_at').is('removed_at', null).order('created_at').order('id'));
-    const keyU = new Map((current || []).map(p => [p.unitId, keyOf(p)]));
-    allHuman = [...c.map(x => ({ ...x, v: x.corrected_verdict, who: x.corrected_by })), ...d.map(x => ({ ...x, v: x.verdict, who: x.decided_by }))]
-      .map(x => ({ ...x, key: x.masters && x.masters.length > 1 ? x.masters.map(String).sort().join('|') : x.job_id === job.id ? keyU.get(x.unit_id) : null })).filter(x => x.key);
-  } catch (e) { allHuman = []; }
+    sb.from(T('pair_verify')).select('*').eq('job_id', job.id).is('removed_at', null).order('created_at'),
+    loadTicks(job).catch(e => { bad.ticks = e; return new Map(); }),
+    // every human decision with master IDs, all files: used for conflicts and "Apply to similar"
+    Promise.all([human('corrections', 'id,job_id,unit_id,file_name,masters,corrected_verdict,corrected_by,created_at'), human('pair_decisions', 'id,job_id,unit_id,file_name,masters,verdict,decided_by,created_at'), pairs]).catch(() => null)]);
+  return () => {
+    RA = ra; esTicks = tk; if (bad.ticks) toast('The error sheet ticks could not be loaded: ' + (bad.ticks.message || bad.ticks));
+    verifs = new Map(); ((vr && vr.data) || []).forEach(x => verifs.set(x.unit_id, x));
+    flags = f.data || []; notes = new Map(); (n.data || []).forEach(x => notes.set(x.unit_id, x));
+    try {
+      const [c, d, l] = hum, keyU = new Map((l || current || []).map(p => [p.unitId, keyOf(p)]));
+      allHuman = [...c.map(x => ({ ...x, v: x.corrected_verdict, who: x.corrected_by })), ...d.map(x => ({ ...x, v: x.verdict, who: x.decided_by }))]
+        .map(x => ({ ...x, key: x.masters && x.masters.length > 1 ? x.masters.map(String).sort().join('|') : x.job_id === job.id ? keyU.get(x.unit_id) : null })).filter(x => x.key);
+    } catch (e) { allHuman = []; }
+  };
 }
 const flagOf = p => flags.find(f => f.unit_id === p.unitId);
 const verifOf = p => verifs.get(p.unitId);
@@ -2606,8 +2682,7 @@ async function toggleVerify(p, on) {
     pushUndo(`Removed verified tick ${p.unitId}`, [{ t: 'unsoftdel', table: 'pair_verify', ids: [x.id] }]);
     await logAct('Pair verified tick removed', { job_id: job.id, file_name: job.file_name, unit_id: p.unitId, details: { hotels: hotelsOf(p) } });
   }
-  await loadExtras(job); render(); if (repTab === 'man') showRep('man'); loadManualReviewers(true).then(() => { renderJobs(); paintMstat(); }).catch(() => {});
-  loadManualReviewers(true).then(() => { renderJobs(); paintRsub(); }).catch(() => {});
+  await loadExtras(job); render(); if (repTab === 'man') showRep('man'); loadManualReviewers(true).then(() => { renderJobs(); paintRsub(); }).catch(() => {});
 }
 function conflictOf(p) {
   const k = keyOf(p); if (!k) return null;
@@ -2656,17 +2731,71 @@ function exactXlsx(pairs) {   // one row per hotel record: 2 rows per pair, in E
 }
 // ---------- the results table: one bordered block per pair ----------
 let shown = [], focusU = null;
+// Only what changed is drawn again: the block of a pair is kept while its content stays the same. In a long list the blocks around the screen come first and the rest follows right after, without freezing the page.
+const ROWS = { job: null, map: new Map(), run: 0, step: null }; let PICK = [];   // map: pair -> { h: content, tb: block }
+const parseRows = h => { const t = document.createElement('table'); t.innerHTML = h; return t.tBodies[0]; };
+function paintRows(rows, none) {
+  const tbl = $('rtable'), run = ++ROWS.run, jid = currentJob && currentJob.id, n = rows.length, cnt = new Map(); ROWS.step = null; PGS = []; PGS.total = n;
+  if (ROWS.job !== jid) { ROWS.job = jid; ROWS.map.clear(); }
+  const keys = rows.map(p => { const u = String(p.unitId), c = cnt.get(u) || 0; cnt.set(u, c + 1); return c ? u + '\u0001' + c : u; }), want = new Set(keys);
+  [...tbl.tBodies].forEach(tb => { const e = ROWS.map.get(tb._k); if (!e || e.tb !== tb || !want.has(tb._k)) tb.remove(); });
+  if (!n) { tbl.append(parseRows(none)); return; }
+  const live = new Set(current.map(p => String(p.unitId))); for (const k of ROWS.map.keys()) if (!live.has(k.split('\u0001')[0])) ROWS.map.delete(k);
+  let i = 0, cur = tbl.tBodies[0] || null, made = 0;   // made: blocks added to the page
+  const put = () => {
+    const p = rows[i], k = keys[i], h = pairBlock(p); let e = ROWS.map.get(k), tb = e && e.tb;
+    if (!e || e.h !== h) { const nb = parseRows(h); nb._k = k; if (tb && tb.parentNode === tbl) { if (cur === tb) cur = nb; tb.replaceWith(nb); } tb = nb; e = { h, tb }; ROWS.map.set(k, e); }
+    tb.classList.toggle('focus', focusU === p.unitId);
+    const sr = tb.querySelector('.serial'), t = `${i + 1} / ${n}`; if (sr.textContent !== t) { sr.innerHTML = `<b>${i + 1}</b> / ${n}`; sr.title = `Number ${i + 1} of the ${n} pairs shown with the current filter`; }
+    if (tb === cur) cur = cur.nextElementSibling; else { tbl.insertBefore(tb, cur); made++; }
+    PGS.push(tb); i++;
+  };
+  // until: a pair that must be on the page now; true = all; otherwise a short piece of work
+  const step = until => {
+    const t0 = performance.now(); let hit = false;
+    while (i < n && !hit) { hit = until !== true && until != null && rows[i].unitId === until; put(); if (until == null && performance.now() - t0 > 25) break; }
+    if (i >= n) ROWS.step = null;
+  };
+  while (i < n && made < 40) put();
+  while (i < n && PGS[i - 1].getBoundingClientRect().bottom < window.innerHeight * 2) for (let k = 0; k < 40 && i < n; k++) put();   // a place further down the list stays filled
+  if (i < n) { ROWS.step = step; const next = () => { if (run !== ROWS.run || !ROWS.step) return; if (!current || !currentJob || currentJob.id !== jid) { ROWS.step = null; return; } step(); posSoon(); if (ROWS.step) setTimeout(next, 0); }; setTimeout(next, 0); }
+}
+const rowNow = u => { if (ROWS.step && shown.some(p => p.unitId === u)) ROWS.step(u); };   // makes sure that the block of this pair is on the page
+(() => {   // one listener for the whole table, for the buttons and ticks of every pair
+  const P = u => current.find(p => p.unitId === u), rowOf = (t, all) => (t === 'corrections' ? corrections : t === 'pair_decisions' || !all ? decisions : [...verifs.values()]);
+  const act = {
+    more: u => { openMore.has(u) ? openMore.delete(u) : openMore.add(u); render(); },
+    rm: k => { const y = window.scrollY; openRm.has(k) ? openRm.delete(k) : openRm.add(k); render(); window.scrollTo(0, y); },
+    edit: v => { const [t, id] = v.split(':'), row = rowOf(t, true).find(x => x.id === id); if (row) editEntry(t, row); },
+    raacc: (v, b) => { const [t, id] = v.split(':'), row = rowOf(t).find(x => x.id === id); if (row) editEntry(t, row, { preset: b.dataset.v }); },
+    raign: async u => { const p = P(u); await logAct('Re-audit suggestion ignored', { job_id: currentJob.id, file_name: currentJob.file_name, unit_id: p.unitId, details: { suggested: p.verdict } }); RA.ignored.add(p.unitId); render(); },
+    hist: v => { const [t, id] = v.split(':'); showHistory(t, id); }, lpat: v => showPatternRecords(v),
+    corr: u => correctPair(P(u)), uncorr: id => undoRows('corrections', [id]), undec: id => undoRows('pair_decisions', [id]), acc: (u, b) => acceptSuggestion(P(u), b.dataset.v),
+    disagree: u => disagree(P(u)), simapply: u => applySimilar(P(u)), flag: u => toggleFlag(P(u)), note: u => addNote(P(u)), map: u => showMap(P(u)), case: u => linkPairToCase(P(u)) };
+  const tbl = $('rtable'), names = Object.keys(act), sel = names.map(k => `[data-${k}]`).join(',');
+  tbl.addEventListener('click', e => {
+    const b = e.target.closest(sel); if (b && tbl.contains(b)) { const k = names.find(x => x in b.dataset); act[k](b.dataset[k], b); return; }
+    const tb = e.target.closest('tbody.pg'); if (tb && !e.target.closest('button,a,input,select,textarea')) setFocus(tb.dataset.u, false);
+  });
+  tbl.addEventListener('change', e => {
+    const b = e.target, tb = b.closest('tbody.pg'); if (!tb) return; const x = ROWS.map.get(tb._k); if (x) x.h = null;   // ticked by hand: draw this block again next time
+    if (b.dataset.rsel) { b.checked ? selRows.add(b.dataset.rsel) : selRows.delete(b.dataset.rsel); b.closest('tr').classList.toggle('sel', b.checked); paintRowbar(PICK); }
+    else if (b.dataset.estick) { b.disabled = true; toggleTick(P(b.dataset.estick), b.checked); }
+    else if (b.dataset.verify) toggleVerify(P(b.dataset.verify), b.checked);
+  });
+  tbl.addEventListener('error', e => { const i = e.target; if (!i.closest || !i.closest('.phstrip')) return; const st = i.closest('.phstrip'), tr = i.closest('tr'); i.closest('a').remove(); if (st && !st.querySelector('img') && tr) tr.remove(); }, true);   // a photo that cannot be loaded is left out
+})();
 function render() {
   if (!current) return;
   const pairs = current, scope = scopePairs(), rk = revKey(), brand = brandName();   // scope = the file, or the selected reviewer's pairs, or only the pairs of the brand filters of these
   const V = MODES[modeOf(currentJob)].verdicts;
   paintRevSum(); paintRevHead();
-  const q = $('search').value.trim().toLowerCase(), seen = p => !VIEW.hideV.includes(finalVerdict(p)) && (!q || JSON.stringify(p).toLowerCase().includes(q));
+  const q = $('search').value.trim().toLowerCase(), seen = p => !VIEW.hideV.includes(finalVerdict(p)) && (!q || pairText(p).includes(q));
   const inView = rk ? scope.filter(seen) : scope;   // inside a reviewer the chips and cards also follow search, Show and the error type; without a reviewer they stay the file's counts
   paintErrType(inView, pairs);
   const live = rk ? inView.filter(errMatch) : scope;
   BRANDS.forEach(b => { const n = revPairs().filter(p => brandOf(b, p)).length, e = $(b.id); e.textContent = `${b.label} (${n})`; e.setAttribute('aria-pressed', b.on); e.disabled = !n && !b.on; });
-  const inErrSheet = scope.filter(p => onErrSheet(p) && (!rk || (errMatch(p) && (!q || JSON.stringify(p).toLowerCase().includes(q)))));   // the Show checkboxes do not hide pairs of the error sheet
+  const inErrSheet = scope.filter(p => onErrSheet(p) && (!rk || (errMatch(p) && (!q || pairText(p).includes(q)))));   // the Show checkboxes do not hide pairs of the error sheet
   $('eschip').textContent = `Error sheet (${inErrSheet.length})`; $('eschip').setAttribute('aria-pressed', filter === 'errsheet');
   const counts = {}; V.forEach(v => counts[v] = 0);
   live.forEach(p => counts[finalVerdict(p)] = (counts[finalVerdict(p)] || 0) + 1);
@@ -2680,7 +2809,7 @@ function render() {
   $('stats').innerHTML = cards.map(([k, v, f, c]) => `<button class="stat ${filter === f ? 'active' : ''}" style="--c:${c}" data-f="${f ?? ''}"><div class="v">${v}</div><div class="l">${k}</div></button>`).join('');
   document.querySelectorAll('.stat').forEach(el => el.onclick = () => { filter = el.dataset.f || null; if (filter === 'exact' && !revKey()) exactClear(); saveResume(); render(); });
   const ok = p => !filter || (filter === 'corrected' ? !!corrOf(p) : filter === 'similar' ? (p.similar || []).length : filter === 'conflict' ? !!conflictOf(p) : filter === 'flagged' ? !!flagOf(p) : filter === 'verified' ? !!verifOf(p) : filter === 'unverified' ? !verifOf(p) : filter === 'mapper' ? mapperDiff(p) : filter === 'exact' ? exactOf(p) : finalVerdict(p) === filter);
-  const rows = filter === 'errsheet' ? inErrSheet.filter(p => errMatch(p) && (!q || JSON.stringify(p).toLowerCase().includes(q))) : (rk ? live : scope.filter(p => errMatch(p) && seen(p))).filter(ok);
+  const rows = filter === 'errsheet' ? inErrSheet.filter(p => errMatch(p) && (!q || pairText(p).includes(q))) : (rk ? live : scope.filter(p => errMatch(p) && seen(p))).filter(ok);
   shown = rows;
   const hidV = filter === 'errsheet' ? [] : V.filter(v => VIEW.hideV.includes(v)), extra = [ERRTYPES.find(t => t.toLowerCase() === errQ()) || $('errq').value.trim(), $('search').value.trim()].filter(Boolean).map(t => `"${t}"`).join(' + ');
   const card = filter === 'errsheet' ? 'Error sheet' : (cards.find(c => c[2] === filter) || cards[0])[0];
@@ -2691,41 +2820,18 @@ function render() {
     const allEx = scope.filter(exactOf), hidN = allEx.length - rows.length;
     $('pairchk').insertAdjacentHTML('beforeend', `<div class="msg" style="margin-bottom:10px;display:flex;gap:10px;align-items:center;flex-wrap:wrap"><span><b>100% same:</b> name and address identical in both hotels of the pair (only leading, trailing and double spaces ignored). <b>${allEx.length}</b> pair${allEx.length === 1 ? '' : 's'} ${brand ? `with ${brand} ` : ''}${rk ? 'of this reviewer' : 'in this file'}, each shown separately${hidN ? ` - <b class="mis">${hidN} hidden</b> by the Error filter, search or Show checkboxes` : ''}.</span>${hidN ? '<button type="button" class="sm" id="exactAll">Show all</button>' : ''}<button type="button" class="sm" id="exactDl"${allEx.length ? '' : ' disabled'}>Download all ${allEx.length} pairs (Excel, 2 rows per pair)</button><button type="button" class="sm ghost" id="exactErr"${rows.some(p => finalVerdict(p) !== V[0] && !p.provisional && !corrOf(p)) ? '' : ' disabled'}>Mark as Error (add to Errors sheet)…</button><span class="sub">Mark as Error works on the pairs shown below that are not Error yet; you choose the reason. Every pair with the decision Error goes to the Errors sheet automatically (it refreshes every hour).</span></div>`);
     if ($('exactAll')) $('exactAll').onclick = () => { exactClear(); VIEW.hideV = []; try { document.querySelectorAll('[data-vv]').forEach(c => c.checked = true); saveView(); } catch (e) {} render(); };
-    $('exactDl').onclick = () => exactXlsx(allEx);
+    $('exactDl').onclick = () => xlsxReady().then(() => exactXlsx(allEx)).catch(e => alert(e.message));
     $('exactErr').onclick = () => correctPairs(rows.filter(p => finalVerdict(p) !== V[0]), V[0]);
   }
   const hid = scope.filter(p => VIEW.hideV.includes(finalVerdict(p))).length;
-  const tbl = $('rtable'); tbl.querySelectorAll('tbody').forEach(t => t.remove());
-  tbl.insertAdjacentHTML('beforeend', rows.length ? rows.map((p, i) => pairBlock(p, i, rows.length)).join('') : `<tbody id="rbody"><tr><td colspan="8" class="empty">No pairs match.${hid ? ` ${hid} pair(s) are hidden by the Show checkboxes.` : ''}</td></tr></tbody>`);
-  document.querySelectorAll('[data-more]').forEach(b => b.onclick = () => { const u = b.dataset.more; openMore.has(u) ? openMore.delete(u) : openMore.add(u); render(); });
-  document.querySelectorAll('[data-rm]').forEach(b => b.onclick = e => { e.stopPropagation(); const k = b.dataset.rm, y = window.scrollY; openRm.has(k) ? openRm.delete(k) : openRm.add(k); render(); window.scrollTo(0, y); });
-  document.querySelectorAll('[data-edit]').forEach(b => b.onclick = () => { const [t, id] = b.dataset.edit.split(':'), row = (t === 'corrections' ? corrections : t === 'pair_decisions' ? decisions : [...verifs.values()]).find(x => x.id === id); if (row) editEntry(t, row); });
-  document.querySelectorAll('[data-raacc]').forEach(b => b.onclick = () => { const [t, id] = b.dataset.raacc.split(':'), row = (t === 'corrections' ? corrections : decisions).find(x => x.id === id); if (row) editEntry(t, row, { preset: b.dataset.v }); });
-  document.querySelectorAll('[data-raign]').forEach(b => b.onclick = async () => { const p = current.find(x => x.unitId === b.dataset.raign); await logAct('Re-audit suggestion ignored', { job_id: currentJob.id, file_name: currentJob.file_name, unit_id: p.unitId, details: { suggested: p.verdict } }); RA.ignored.add(p.unitId); render(); });
-  document.querySelectorAll('[data-hist]').forEach(b => b.onclick = () => { const [t, id] = b.dataset.hist.split(':'); showHistory(t, id); });
-  document.querySelectorAll('[data-lpat]').forEach(b => b.onclick = () => showPatternRecords(b.dataset.lpat));
-  document.querySelectorAll('[data-corr]').forEach(b => b.onclick = () => correctPair(pairs.find(p => p.unitId === b.dataset.corr)));
-  document.querySelectorAll('[data-uncorr]').forEach(b => b.onclick = () => undoRows('corrections', [b.dataset.uncorr]));
-  document.querySelectorAll('[data-undec]').forEach(b => b.onclick = () => undoRows('pair_decisions', [b.dataset.undec]));
-  document.querySelectorAll('[data-acc]').forEach(b => b.onclick = () => acceptSuggestion(pairs.find(p => p.unitId === b.dataset.acc), b.dataset.v));
-  document.querySelectorAll('[data-disagree]').forEach(b => b.onclick = () => disagree(pairs.find(p => p.unitId === b.dataset.disagree)));
-  document.querySelectorAll('[data-simapply]').forEach(b => b.onclick = () => applySimilar(pairs.find(p => p.unitId === b.dataset.simapply)));
-  document.querySelectorAll('[data-flag]').forEach(b => b.onclick = () => toggleFlag(pairs.find(p => p.unitId === b.dataset.flag)));
-  document.querySelectorAll('[data-note]').forEach(b => b.onclick = () => addNote(pairs.find(p => p.unitId === b.dataset.note)));
-  document.querySelectorAll('[data-estick]').forEach(b => b.onchange = () => { b.disabled = true; toggleTick(pairs.find(p => p.unitId === b.dataset.estick), b.checked); });
-  document.querySelectorAll('[data-verify]').forEach(b => b.onchange = () => toggleVerify(pairs.find(p => p.unitId === b.dataset.verify), b.checked));
-  document.querySelectorAll('[data-map]').forEach(b => b.onclick = () => showMap(pairs.find(p => p.unitId === b.dataset.map)));
-  document.querySelectorAll('[data-case]').forEach(b => b.onclick = () => linkPairToCase(pairs.find(p => p.unitId === b.dataset.case)));
-  document.querySelectorAll('#rtable tbody.pg').forEach(tb => tb.onclick = e => { if (!e.target.closest('button,a,input,select,textarea')) setFocus(tb.dataset.u, false); });
-  document.querySelectorAll('.phstrip img').forEach(i => i.onerror = () => { const st = i.closest('.phstrip'), tr = i.closest('tr'); i.closest('a').remove(); if (st && !st.querySelector('img') && tr) tr.remove(); });
+  paintRows(rows, `<tbody id="rbody"><tr><td colspan="8" class="empty">No pairs match.${hid ? ` ${hid} pair(s) are hidden by the Show checkboxes.` : ''}</td></tr></tbody>`);
   const pick = rows.filter(p => !p.provisional);
-  document.querySelectorAll('[data-rsel]').forEach(b => b.onchange = () => { b.checked ? selRows.add(b.dataset.rsel) : selRows.delete(b.dataset.rsel); b.closest('tr').classList.toggle('sel', b.checked); paintRowbar(pick); });
   $('rchkall').onchange = () => { pick.forEach(p => $('rchkall').checked ? selRows.add(p.unitId) : selRows.delete(p.unitId)); render(); };
-  paintRowbar(pick); paintCols();
+  PICK = pick; paintRowbar(pick); paintCols();
   if (focusU && rows.some(p => p.unitId === focusU)) setFocus(focusU, false, true);
-  PGS = [...tbl.querySelectorAll('tbody.pg')]; paintPos();
+  paintPos();
 }
-function pairBlock(p, i, n) {   // i, n = place in the filtered list; Pair no. = place in the file
+function pairBlock(p) {   // Pair no. = place in the file; paintRows adds the place in the filtered list and the focus mark
   const c = corrOf(p), d = decOf(p), v = finalVerdict(p), s = c || d ? null : suggOf(p), V2 = MODES[modeOf(currentJob)].verdicts;
   const other = s ? V2.slice(0, 2).find(x => x !== s.v) : '';
   const cf = conflictOf(p), fl = flagOf(p), nt = notes.get(p.unitId), who = c ? c.corrected_by : d ? d.decided_by : '';
@@ -2741,19 +2847,19 @@ function pairBlock(p, i, n) {   // i, n = place in the filtered list; Pair no. =
     p.reusedFrom ? '<span class="tagx tag-reuse">Unchanged - earlier result kept</span>' : '',
     exactOf(p) ? `<span class="tagx tag-exact" title="Name and address identical in both records">${p.autoExact ? '100% same - auto' : '100% same'}</span>` : ''].join('');
   const vf = verifOf(p), et = tickOf(p);
-  return `<tbody class="pg${focusU === p.unitId ? ' focus' : ''}${vf ? ' verified' : ''}" data-u="${esc(p.unitId)}"><tr class="pglabel"><td colspan="8"><span class="serial" title="Number ${i + 1} of the ${n} pairs shown with the current filter"><b>${i + 1}</b> / ${n}</span><span class="fileno" title="Place of the pair in the file">Pair ${p.pairNo || current.indexOf(p) + 1}</span><span class="sub">in the file · ${esc(p.unitId)} · ${esc(L(v))}</span>${revKey() ? `<span class="sub cfor">Counts for: ${esc(ownersOf(p).map((o, k) => `${o.name} (row ${k + 1})`).join(', '))}</span>` : ''}</td></tr><tr class="prow${selRows.has(p.unitId) ? ' sel' : ''}">
+  return `<tbody class="pg${vf ? ' verified' : ''}" data-u="${esc(p.unitId)}"><tr class="pglabel"><td colspan="8"><span class="serial"></span><span class="fileno" title="Place of the pair in the file">Pair ${p.pairNo || current.indexOf(p) + 1}</span><span class="sub">in the file · ${esc(p.unitId)} · ${esc(L(v))}</span>${revKey() ? `<span class="sub cfor">Counts for: ${esc(ownersOf(p).map((o, k) => `${o.name} (row ${k + 1})`).join(', '))}</span>` : ''}</td></tr><tr class="prow${selRows.has(p.unitId) ? ' sel' : ''}">
     <td class="c-chk"><input type="checkbox" class="rowchk" data-rsel="${esc(p.unitId)}" ${selRows.has(p.unitId) ? 'checked' : ''} ${p.provisional ? 'disabled' : ''} aria-label="Select ${esc(p.unitId)}"></td>
     <td class="c-pair"><div class="pair">Pair ${p.pairNo || current.indexOf(p) + 1}</div><div class="sub">${esc(p.unitId)}</div><div class="sub">Masters ${esc((p.masters || []).join(' / '))}</div><div class="sub">${esc(rowsTxt(p.excelRows))}</div><div class="sub">${esc((p.reviewers || []).join(', '))}</div>${pairFolders(p).length ? `<div class="sub">📁 ${esc(pairFolders(p).map(folderPath).join(', '))}</div>` : ''}</td>
     <td class="names">${hotelCell(p)}</td>
-    <td class="c-dec"><div class="dflow"><div class="dstat"><span class="pill ${VCLS[v] || 'p-neutral'}">${esc(L(v))}</span>${vf ? `<br><span class="donetag" title="Manually verified by ${esc(vf.verified_by || '')} on ${fmtDT(vf.created_at)} IST">✓ Done <span class="sub">· ${esc(shortWho(vf.verified_by))}</span></span> <button type="button" class="link" data-edit="pair_verify:${esc(vf.id)}" title="Change the decision, manual reason, proof links or verified status">${vf.decision_id && d && vf.decision_id === d.id ? 'Change decision' : 'Edit'}</button>${vf.reason && !(d && vf.decision_id === d.id) ? `<div class="sub">${moreTxt('v' + vf.id, vf.reason, decLinks(vf))}</div>` : ''}` : ''}<br>${p.provisional ? '<div class="sub" style="margin-top:6px">Provisional - online check running</div>' : c || d ? `<div class="sub" style="margin-top:6px" title="What the audit decided before the person's decision">Audit: ${esc(shortV(p.verdict))}</div><span class="conf High" title="Checked by a person">Confidence: <i>High</i></span>` : `<span class="conf ${confOf(p)}">Confidence: <i>${confOf(p)}</i></span>`}${bothProofs(p) ? '<div class="both">Both proofs found, please review</div>' : ''}${tags ? `<div>${tags}</div>` : ''}</div>${d && !c ? `<div class="corr"><b>Decided: ${esc(L(d.verdict))}</b> <span class="sub" title="${esc(d.decided_by || '')} · ${fmtDT(d.created_at)} IST">· ${esc(shortWho(d.decided_by))}</span><div>${moreTxt('d' + d.id, d.no_reason ? 'No reason (monthly error / not an error)' : d.reason || '', `<div class="sub">by ${esc(d.decided_by || '')} · ${fmtDT(d.created_at)} IST</div>${decLinks(d)}${d.edited_at ? `<div class="sub">Edited by ${esc(d.edited_by || '')} (${fmtDT(d.edited_at)}) · <button type="button" class="link" data-hist="pair_decisions:${esc(d.id)}">History</button></div>` : ''}`, 7)}</div><div class="edrow"><button type="button" class="sm" data-edit="pair_decisions:${esc(d.id)}" title="Switch the decision (either way), change the reason and proof links">Change decision</button></div></div>` : ''}${c ? raNote(p, c.corrected_verdict, 'corrections', c.id) : d ? raNote(p, d.verdict, 'pair_decisions', d.id) : ''}${!c && !d && (p.similar || []).length ? learnBox(p) : ''}${s ? `<div class="sugg"><div>Suggested: <b>${esc(shortV(s.v))}</b></div><div class="sub" style="margin-top:2px">${moreTxt('s' + p.unitId, s.why, '', 7)}</div><div class="b"><button class="sm" data-acc="${esc(p.unitId)}" data-v="${esc(s.v)}">Accept</button><button class="sm ghost" data-acc="${esc(p.unitId)}" data-v="${esc(other)}">Change to ${esc(L(other))}</button></div></div>` : ''}${seenNote(p)}${nt ? `<div class="pnote"><b>Note</b> (${esc(nt.actor_email || nt.actor || '')}, ${esc(fmtDT(nt.created_at))}): ${esc(nt.reason)}</div>` : ''}</div></td>
+    <td class="c-dec"><div class="dflow"><div class="dstat"><span class="pill ${VCLS[v] || 'p-neutral'}">${esc(L(v))}</span>${vf ? `<br><span class="donetag" title="Manually verified by ${esc(vf.verified_by || '')} on ${fmtDT(vf.created_at)} IST">✓ Done <span class="sub">· ${esc(shortWho(vf.verified_by))}</span></span> <button type="button" class="link" data-edit="pair_verify:${esc(vf.id)}" title="Change the decision, manual reason, proof links or verified status">${vf.decision_id && d && vf.decision_id === d.id ? 'Change decision' : 'Edit'}</button>${vf.reason && !(d && vf.decision_id === d.id) ? `<div class="sub">${moreTxt('v' + vf.id, vf.reason, decLinks(vf))}</div>` : ''}` : ''}<br>${p.provisional && !p.notAudited ? '<div class="sub" style="margin-top:6px">Provisional - online check running</div>' : c || d ? `<div class="sub" style="margin-top:6px" title="What the audit decided before the person's decision">Audit: ${esc(shortV(p.verdict))}</div><span class="conf High" title="Checked by a person">Confidence: <i>High</i></span>` : `<span class="conf ${confOf(p)}">Confidence: <i>${confOf(p)}</i></span>`}${bothProofs(p) ? '<div class="both">Both proofs found, please review</div>' : ''}${tags ? `<div>${tags}</div>` : ''}</div>${d && !c ? `<div class="corr"><b>Decided: ${esc(L(d.verdict))}</b> <span class="sub" title="${esc(d.decided_by || '')} · ${fmtDT(d.created_at)} IST">· ${esc(shortWho(d.decided_by))}</span><div>${moreTxt('d' + d.id, d.no_reason ? 'No reason (monthly error / not an error)' : d.reason || '', `<div class="sub">by ${esc(d.decided_by || '')} · ${fmtDT(d.created_at)} IST</div>${decLinks(d)}${d.edited_at ? `<div class="sub">Edited by ${esc(d.edited_by || '')} (${fmtDT(d.edited_at)}) · <button type="button" class="link" data-hist="pair_decisions:${esc(d.id)}">History</button></div>` : ''}`, 7)}</div><div class="edrow"><button type="button" class="sm" data-edit="pair_decisions:${esc(d.id)}" title="Switch the decision (either way), change the reason and proof links">Change decision</button></div></div>` : ''}${c ? raNote(p, c.corrected_verdict, 'corrections', c.id) : d ? raNote(p, d.verdict, 'pair_decisions', d.id) : ''}${!c && !d && (p.similar || []).length ? learnBox(p) : ''}${s ? `<div class="sugg"><div>Suggested: <b>${esc(shortV(s.v))}</b></div><div class="sub" style="margin-top:2px">${moreTxt('s' + p.unitId, s.why, '', 7)}</div><div class="b"><button class="sm" data-acc="${esc(p.unitId)}" data-v="${esc(s.v)}">Accept</button><button class="sm ghost" data-acc="${esc(p.unitId)}" data-v="${esc(other)}">Change to ${esc(L(other))}</button></div></div>` : ''}${seenNote(p)}${nt ? `<div class="pnote"><b>Note</b> (${esc(nt.actor_email || nt.actor || '')}, ${esc(fmtDT(nt.created_at))}): ${esc(nt.reason)}</div>` : ''}</div></td>
     <td class="c-rs">${reasonCell(p)}</td>
     <td class="c-dw">${dwCell(p)}</td>
     <td class="c-lk">${linksCell(p)}</td>
-    <td class="nowrap c-act"><div class="pacts"><div class="vcol"><label class="vchk${vf ? ' on' : ''}" title="Tick when you have checked this pair yourself. It is then marked Done."><input type="checkbox" data-verify="${esc(p.unitId)}" ${vf ? 'checked' : ''} ${p.provisional ? 'disabled' : ''}> Manually verified</label><label class="vchk es${et ? ' on' : ''}" title="Tick to put this pair on the error sheet for a later check. The audit result does not change."><input type="checkbox" data-estick="${esc(p.unitId)}" ${et ? 'checked' : ''} ${p.provisional ? 'disabled' : ''}> Add to error sheet</label>${et ? `<div class="sub esby">Ticked by ${esc(et.marked_by || '')}<br>${fmtDT(et.created_at)} IST</div>` : ''}</div>${c ? `<button class="sm" data-edit="corrections:${esc(c.id)}" title="Switch the decision (either way), change the reason and proof links">Change decision</button><button class="sm ghost" data-uncorr="${esc(c.id)}">Undo</button>` : d ? `<button class="sm ghost" data-undec="${esc(d.id)}">Undo</button>` : `<button class="sm ghost" data-corr="${esc(p.unitId)}" ${p.provisional ? 'disabled title="Wait for the online check"' : ''}>Mark wrong</button>`}${c || d ? `<button class="sm ghost" data-simapply="${esc(p.unitId)}" title="Give the same decision to similar pairs that are not decided yet">Apply to similar pairs</button>${mine ? '' : `<button class="sm ghost" data-disagree="${esc(p.unitId)}" title="Record a different decision (marked as a Conflict for the admin)">I disagree</button>`}` : ''}<button class="sm ghost" data-flag="${esc(p.unitId)}">${fl ? 'Remove flag' : 'Flag for senior'}</button><button class="sm ghost" data-note="${esc(p.unitId)}">${nt ? 'Edit note' : 'Add note'}</button><button class="sm ghost" data-case="${esc(p.unitId)}" title="Add this pair to a folder in the File folder">Add to folder</button></div></td>
+    <td class="nowrap c-act"><div class="pacts"><div class="vcol"><label class="vchk${vf ? ' on' : ''}" title="Tick when you have checked this pair yourself. It is then marked Done."><input type="checkbox" data-verify="${esc(p.unitId)}" ${vf ? 'checked' : ''} ${p.provisional ? 'disabled' : ''}> Manually verified</label><label class="vchk es${et ? ' on' : ''}" title="Tick to put this pair on the error sheet for a later check. The audit result does not change."><input type="checkbox" data-estick="${esc(p.unitId)}" ${et ? 'checked' : ''} ${p.provisional ? 'disabled' : ''}> Add to error sheet</label>${et ? `<div class="sub esby">Ticked by ${esc(et.marked_by || '')}<br>${fmtDT(et.created_at)} IST</div>` : ''}</div>${c ? `<button class="sm" data-edit="corrections:${esc(c.id)}" title="Switch the decision (either way), change the reason and proof links">Change decision</button><button class="sm ghost" data-uncorr="${esc(c.id)}">Undo</button>` : d ? `<button class="sm ghost" data-undec="${esc(d.id)}">Undo</button>` : `<button class="sm ghost" data-corr="${esc(p.unitId)}" ${p.provisional ? `disabled title="${p.notAudited ? NOT_AUD : 'Wait for the online check'}"` : ''}>Mark wrong</button>`}${c || d ? `<button class="sm ghost" data-simapply="${esc(p.unitId)}" title="Give the same decision to similar pairs that are not decided yet">Apply to similar pairs</button>${mine ? '' : `<button class="sm ghost" data-disagree="${esc(p.unitId)}" title="Record a different decision (marked as a Conflict for the admin)">I disagree</button>`}` : ''}<button class="sm ghost" data-flag="${esc(p.unitId)}">${fl ? 'Remove flag' : 'Flag for senior'}</button><button class="sm ghost" data-note="${esc(p.unitId)}">${nt ? 'Edit note' : 'Add note'}</button><button class="sm ghost" data-case="${esc(p.unitId)}" title="Add this pair to a folder in the File folder">Add to folder</button></div></td>
   </tr>${c || d ? '' : photoRow(p)}</tbody>`;
 }
 function setFocus(u, scroll = true, quiet) {
-  focusU = u; document.querySelectorAll('#rtable tbody.pg').forEach(tb => tb.classList.toggle('focus', tb.dataset.u === u));
+  rowNow(u); focusU = u; document.querySelectorAll('#rtable tbody.pg').forEach(tb => tb.classList.toggle('focus', tb.dataset.u === u));
   if (scroll) { const tb = document.querySelector(`#rtable tbody.pg[data-u="${CSS.escape(u)}"]`); if (tb) tb.scrollIntoView({ block: 'nearest', behavior: 'smooth' }); }
   if (!quiet) saveResume();
 }
@@ -2846,7 +2952,7 @@ async function correctPairs(list, pre) {   // pre: decision to show first (e.g. 
   const sk = list.length - todo.length;
   toast(`${todo.length} row${todo.length > 1 ? 's' : ''} marked wrong.${sk ? ` ${sk} skipped (already ${res.v}).` : ''}`, todo.length === 1 ? 'Apply to similar pairs' : 'Undo', () => todo.length === 1 ? applySimilar(current.find(p => p.unitId === todo[0].unitId)) : undoRows('corrections', data.map(d => d.id)));
 }
-async function reloadHuman() { if (!currentJob) return; loadManualReviewers(true).then(() => renderJobs()).catch(() => {}); loadManualReviewers(true).then(() => { renderJobs(); paintRsub(); }).catch(() => {}); corrections = await loadCorrections(currentJob); decisions = await loadDecisions(currentJob); await loadExtras(currentJob); render(); repData = null; if (repTab) showRep(repTab); }
+async function reloadHuman() { if (!currentJob) return; loadManualReviewers(true).then(() => { renderJobs(); paintRsub(); }).catch(() => {}); const job = currentJob, [c, d, put] = await Promise.all([loadCorrections(job), loadDecisions(job), readExtras(job)]); if (currentJob && currentJob.id === job.id) { corrections = c; decisions = d; put(); render(); } repData = null; if (repTab) showRep(repTab); }
 async function undoRows(table, ids) {
   const src = (table === 'corrections' ? corrections : decisions).filter(c => ids.includes(c.id));
   const name = await needName('Undo?', 'The audit decision will show again.'); if (!name) return; saveName(name);
@@ -3163,7 +3269,7 @@ function hdfLoad() {   // reads the files not read yet, 16 at a time; starts whe
   const todo = hdfJobs().filter(j => !(HDF.files.get(j.storage_path) || {}).rows); if (!todo.length) return Promise.resolve();
   HDF.n = 0; HDF.total = todo.length;
   const work = async () => { for (let j; (j = todo.shift());) {
-    try { const { data, error } = await sb.storage.from(BUCKET).download(j.storage_path); if (error) throw error; HDF.files.set(j.storage_path, { rows: hdfRows(await data.arrayBuffer()) }); }
+    try { const { data, error } = await sb.storage.from(BUCKET).download(j.storage_path); if (error) throw error; await xlsxReady(); HDF.files.set(j.storage_path, { rows: hdfRows(await data.arrayBuffer()) }); }
     catch (e) { HDF.files.set(j.storage_path, { err: e.message || String(e) }); }
     HDF.n++; if (HDF.tick) HDF.tick(); await new Promise(z => setTimeout(z));
   } };
@@ -3215,18 +3321,18 @@ async function hdfResults(ids) {
   const need = ids.filter(id => !HDF.res.has(id) || Date.now() - HDF.res.get(id).at > 60000); if (!need.length) return;
   const q = (t, sel) => fetchAll(() => { const x = sb.from(T(t)).select(sel).in('job_id', need); return (t === 'audit_pairs' ? x : x.is('removed_at', null)).order('job_id').order(t === 'audit_pairs' ? 'unit_id' : 'id'); });
   try {
-    const [ps, cs, ds] = await Promise.all([q('audit_pairs', 'job_id,unit_id,pair_no,verdict,provisional,rows:data->excelRows,reason:data->reasonShort'), q('corrections', 'id,job_id,unit_id,corrected_verdict,created_at'), q('pair_decisions', 'id,job_id,unit_id,verdict,created_at')]);
-    const last = new Map(), k = x => x.job_id + ':' + unitNum(x.unit_id);
+    const [ps, cs, ds] = await Promise.all([q('audit_pairs', 'job_id,unit_id,pair_no,verdict,provisional,rows:data->excelRows,reason:data->reasonShort,reviewers:data->reviewers,chk:data->>checkedAt'), q('corrections', 'id,job_id,unit_id,corrected_verdict,created_at'), q('pair_decisions', 'id,job_id,unit_id,verdict,created_at')]);
+    const last = new Map(), k = x => x.job_id + ':' + unitNum(x.unit_id), skips = await readSettings(need.map(skipKey));
     [...cs.map(c => ({ ...c, v: c.corrected_verdict })), ...ds.map(d => ({ ...d, v: d.verdict }))].sort((a, b) => ts(a.created_at) - ts(b.created_at)).forEach(e => last.set(k(e), e.v));
     need.forEach(id => HDF.res.set(id, { at: Date.now(), by: new Map() }));
-    ps.forEach(p => { const v = last.get(k(p)) || p.verdict; (Array.isArray(p.rows) ? p.rows : []).forEach(n => HDF.res.get(p.job_id).by.set(Number(n), { unit: p.unit_id, no: p.pair_no, v, prov: p.provisional, reason: v === p.verdict && typeof p.reason === 'string' ? p.reason : '' })); });
+    ps.forEach(p => { const v = last.get(k(p)) || p.verdict; (Array.isArray(p.rows) ? p.rows : []).forEach(n => HDF.res.get(p.job_id).by.set(Number(n), { unit: p.unit_id, no: p.pair_no, v, prov: p.provisional, na: isSkipped(p.provisional, p.reviewers, p.chk, nameList(skips.get(skipKey(p.job_id)))), reason: v === p.verdict && typeof p.reason === 'string' ? p.reason : '' })); });
   } catch (e) { need.forEach(id => HDF.res.set(id, { at: 0, by: new Map(), err: true })); }
 }
 function hdfFill(out) {
   out.querySelectorAll('[data-hres]').forEach(td => {
     const f = HDF.res.get(td.dataset.hres), x = f && f.by.get(+td.dataset.hrow); if (!f) return;
     td.innerHTML = f.err ? '<span class="sub">Could not load the result</span>' : !x ? '<span class="sub">Not audited yet</span>'
-      : `${x.prov ? '<span class="sub">Audit in process</span>' : `<span class="pill ${VCLS[x.v] || ''}">${esc(L(x.v))}</span>${x.reason ? `<div class="sub">${esc(x.reason)}</div>` : ''}`}<div><button type="button" class="ghost sm hdf-go" data-hopen="${esc(td.dataset.hres)}" data-hunit="${esc(x.unit)}" title="Open this pair in its file">Go to pair ${esc(x.no || x.unit)}</button></div>`;
+      : `${x.na ? `<span class="pill p-neutral">${NOT_AUD}</span>` : x.prov ? '<span class="sub">Audit in process</span>' : `<span class="pill ${VCLS[x.v] || ''}">${esc(L(x.v))}</span>${x.reason ? `<div class="sub">${esc(x.reason)}</div>` : ''}`}<div><button type="button" class="ghost sm hdf-go" data-hopen="${esc(td.dataset.hres)}" data-hunit="${esc(x.unit)}" title="Open this pair in its file">Go to pair ${esc(x.no || x.unit)}</button></div>`;
   });
 }
 function openHotelFinder() {
@@ -3290,8 +3396,8 @@ function showHelp() {
   modal({ title: 'How it works', body: `<div class="help">
   <p>The portal checks every pair in a file online and suggests a decision. You review, accept or change it. All times are India time (IST), 24-hour, DD-MM-YYYY.</p>
   <h3>Two tabs</h3><ul><li><b>Duplicate and Mapping</b> (Duplicate Review and Manual Mapping files): the reviewer <i>merged</i> two master IDs. Decisions: <b>Error</b> (the merge was wrong: two different hotels), <b>Not an Error</b> (correct: same hotel), <b>Needs Manual Check</b>.</li>
-  <li><b>Rejected and Add New</b>: the reviewer kept two hotels <i>separate</i>. Decisions: <b>Error</b> (they are really the same hotel), <b>Not an Error</b> (correctly kept separate), <b>Needs Manual Check</b>.</li></ul>
-  <h3>Double Web</h3><p>Booking.com, Expedia and Hotels.com are searched for every pair. If one of these sites has <b>2 separate listings</b> (two different property pages), the hotels are different. Any difference in the listing name or address (even a capital, a hyphen or a space) counts. Two listings with exactly the same name and address are an "OTA duplicate listing", not two hotels. Other sites (Trip.com, Agoda…) are only extra proof.</p>
+  <li><b>Rejected and Add New</b>: the reviewer kept two hotels <i>separate</i>. Decisions: <b>Error</b> (a double web was found, or they are really the same hotel), <b>Not an Error</b> (correctly kept separate), <b>Needs Manual Check</b>.</li></ul>
+  <h3>Double Web</h3><p>Booking.com, Expedia and Hotels.com are searched for every pair. If one of these sites has <b>2 separate listings</b> (two different property pages), the pair is marked <b>Error</b> in every file type, also when a page did not open. Each link is marked "opened" or "not opened, please check"; open the links and change the decision if it is not an Error. Any difference in the listing name or address (even a capital, a hyphen or a space) counts. Two listings with exactly the same name and address are noted as an "OTA duplicate listing" and are marked Error too. Other sites (Trip.com, Agoda…) are only extra proof.</p>
   <h3>Also / Formerly Known As</h3><p>If a website shows the hotel under another or older name (rebranding, renamed), the two names are one hotel. The proof link is shown under "Also / formerly known as".</p>
   <h3>Building number (Rejected and Add New only)</h3><ul><li>Name differs <b>and</b> building number differs → <b>Not an Error</b> (correctly rejected).</li><li>Name same <b>but</b> building number differs → <b>Manual Check</b>. Each hotel's building number is shown in bold under its address; the differing number is red.</li><li>A number counts as a building number <b>only when that is clear</b>: written after No. / Nr / N° / Building, the first number before the street name ("123 Main Street"), or the number right after the street name ("Via Roma 12", "Rua Barata Ribeiro, 194"). Floor, unit, apartment, room, shop, plot, lot, block, km, highway, route, district, sector, Soi / Moo, PO box and "#" numbers, numbered streets ("Calle 50", "5th Avenue") and postcodes are never used. If there is any doubt, no building number is used and the pair keeps its normal decision. "18" vs "18C" or "25" vs "25-27" is not counted as different.</li></ul>
   <h3>Needs Manual Check</h3><p>Used when the evidence is missing or conflicting, a site could not be checked, or the pair is similar to one the team corrected before. A <b>suggested decision</b> is shown. Press <b>Accept</b> or <b>Change</b> and choose a reason: a preset reason, your own words, or "No reason (monthly error / not an error)".</p>
@@ -3358,7 +3464,9 @@ const isAdmin = () => !!(ME && ME.admin);
 $('setbtn').onclick = async () => {
   await loadSettings();   // another admin may have changed them since this page was opened
   const pr = await loadPresets(true), on = pr.filter(x => x.active !== false).length, sa0 = saTasks(), num0 = saNum(), n0 = saNotice(), mode0 = amNow();
-  const SECS = [['gen', 'General', `Archive after ${esc(SETTINGS.archive_days ?? 30)} days`], ['sa', 'Search account', saLine(sa0)], ['pr', 'Preset reasons', `${on} shown of ${pr.length}`], ['es', 'Error sheets', esSheets().length ? esSheets().map(x => x.year).join(', ') : 'Not set up'], ['notif', 'Notifications', 'Teams / Slack']];
+  const mwAsk = nameList(SETTINGS.mapper_warning_ticked) || [], mwNo = (nameList(SETTINGS.mapper_dont_audit) || []).filter(k => !mwAsk.includes(k)), mwOf = k => mwAsk.includes(k) ? 'ask' : mwNo.includes(k) ? 'no' : 'yes';
+  const mwAll = [...new Set([...(nameList(SETTINGS.mapper_names) || []), ...mwAsk, ...mwNo])].sort((a, b) => (mwOf(a) === 'yes') - (mwOf(b) === 'yes') || a.localeCompare(b)), mw0 = { ask: mwAsk.slice().sort(), no: mwNo.slice().sort() };   // mappers with another choice than Audit first
+  const SECS = [['gen', 'General', `Archive after ${esc(SETTINGS.archive_days ?? 30)} days`], ['sa', 'Search account', saLine(sa0)], ['mw', 'Mapper audit warning', [mwAsk.length ? `Ask me: ${mwAsk.length}` : '', mwNo.length ? `Don't audit: ${mwNo.length}` : ''].filter(Boolean).join(' · ') || 'Audit everyone'], ['pr', 'Preset reasons', `${on} shown of ${pr.length}`], ['es', 'Error sheets', esSheets().length ? esSheets().map(x => x.year).join(', ') : 'Not set up'], ['notif', 'Notifications', 'Teams / Slack']];
   const esRow = (y, pa, u) => `<div class="esrow"><input type="text" inputmode="numeric" data-ey value="${esc(y)}" placeholder="Year" aria-label="Year"><input type="text" data-ep value="${esc(pa)}" placeholder="Path in your OneDrive, e.g. /Error sheets/Errors ${esc(y || 2026)}.xlsx" aria-label="Path of the file in OneDrive"><input type="text" data-eu value="${esc(u)}" placeholder="Link to open it (optional)" aria-label="OneDrive link to open the file"><button type="button" class="sm ghost" data-ex>Remove</button></div>`;
   const ask = modal({ title: 'Settings (admin)', body: `<div class="setw"><nav class="setnav" aria-label="Settings sections">${SECS.map(([k, l, d], i) => `<button type="button" data-sp="${k}" aria-current="${i ? 'false' : 'true'}"><b>${l}</b><small>${d}</small></button>`).join('')}</nav>
     <div class="setp">
@@ -3374,6 +3482,9 @@ $('setbtn').onclick = async () => {
         <label class="f" id="amh">Audit mode (both accounts)</label>
         <div class="simlist" role="radiogroup" aria-labelledby="amh">${AMODES.map(([k, l, d]) => `<label><input type="radio" name="amode" value="${k}" ${amNow() === k ? 'checked' : ''}><span><b>${l}</b><br><span class="sub">${d}</span></span></label>`).join('')}</div>
         <div class="sub">All verification rules are the same in both. A change applies to the next file an account takes. Saved pairs are not changed.</div></section>
+      <section data-spp="mw" hidden><h3>Mapper audit warning</h3><div class="sub"><b>Audit:</b> pairs are audited without a question. <b>Don't audit:</b> pairs are left out without a question and show "Not audited". <b>Ask me:</b> you choose Yes or No at each upload. A mapper never seen before is asked about once. A change applies to files uploaded after you save.</div>
+        <input type="text" id="mwq" placeholder="Search mapper name" aria-label="Search mapper name" autocomplete="off">
+        <div class="simlist" id="mwlist">${mwAll.map(k => `<label style="align-items:center;justify-content:space-between"><span>${esc(k)}</span><select data-mw="${esc(k)}" aria-label="Choice for ${esc(k)}" style="width:130px;height:32px;padding:0 8px">${[['yes', 'Audit'], ['no', "Don't audit"], ['ask', 'Ask me']].map(([v, l]) => `<option value="${v}" ${mwOf(k) === v ? 'selected' : ''}>${l}</option>`).join('')}</select></label>`).join('')}</div><div class="sub hidden" id="mwnone">No mapper name matches.</div></section>
       <section data-spp="pr" hidden><h3>Preset reasons</h3><div class="sub">The reasons offered when a decision is marked wrong or changed. Untick to hide; order = number.</div>
         <div class="simlist">${pr.map((x, i) => `<label style="align-items:center"><input type="checkbox" data-pa="${i}" ${x.active !== false ? 'checked' : ''}><input type="text" data-pl="${i}" value="${esc(x.label)}" style="flex:1;height:32px"><input type="text" data-ps="${i}" value="${esc(x.sort ?? i + 1)}" style="width:56px;height:32px"></label>`).join('')}</div>
         <label class="f">Add a preset reason <input type="text" id="snew" placeholder="e.g. Different floor / tower"></label></section>
@@ -3388,12 +3499,13 @@ $('setbtn').onclick = async () => {
       <section data-spp="notif" hidden><h3>Notifications</h3><div class="sub">Weekly summary to Teams / Slack: <b>Not connected</b> (coming later).</div></section>
     </div></div><div class="msg bad merr"></div>`,
     buttons: [{ label: 'Cancel', cls: 'ghost', value: null }, { label: 'Save', validate: m => { const ok = /^\d{1,4}$/.test(m.querySelector('#sday').value.trim()) && +m.querySelector('#sday').value > 0; if (!ok) { setSec('gen'); return 'Days must be a whole number above 0.'; } const none = SA_TASKS.filter(([t]) => !saRead(m)[t].length); if (none.length) { setSec('sa'); return `Tick at least one account for ${none.map(x => x[1]).join(', ')}.`; } const nv = m.querySelector('#sanum').value.trim(); if (!/^\d{1,2}$/.test(nv) || +nv < 1 || +nv > SA_MAX) { setSec('sa'); return `Files at the same time must be a whole number from 1 to ${SA_MAX}.`; } const e = esCheck(m) || esTabCheck(m); if (e) setSec('es'); return e; },
-      value: m => ({ days: +m.querySelector('#sday').value.trim(), rows: pr.map((x, i) => ({ id: x.id, label: m.querySelector(`[data-pl="${i}"]`).value.trim() || x.label, active: m.querySelector(`[data-pa="${i}"]`).checked, sort: +m.querySelector(`[data-ps="${i}"]`).value || 0 })), add: m.querySelector('#snew').value.trim(), sheets: esRead(m), tabs: esTabRead(m), acc: saRead(m), num: +m.querySelector('#sanum').value.trim(), mode: m.querySelector('[name=amode]:checked').value }) }] });
+      value: m => ({ days: +m.querySelector('#sday').value.trim(), rows: pr.map((x, i) => ({ id: x.id, label: m.querySelector(`[data-pl="${i}"]`).value.trim() || x.label, active: m.querySelector(`[data-pa="${i}"]`).checked, sort: +m.querySelector(`[data-ps="${i}"]`).value || 0 })), add: m.querySelector('#snew').value.trim(), sheets: esRead(m), tabs: esTabRead(m), acc: saRead(m), num: +m.querySelector('#sanum').value.trim(), mode: m.querySelector('[name=amode]:checked').value, mw: Object.fromEntries(['ask', 'no'].map(v => [v, [...m.querySelectorAll('[data-mw]')].filter(i => i.value === v).map(i => i.dataset.mw).sort()])) }) }] });
   const box = document.querySelector('.modal'); box.classList.add('wide', 'setm');
   const setSec = k => { box.querySelectorAll('[data-sp]').forEach(b => b.setAttribute('aria-current', b.dataset.sp === k ? 'true' : 'false')); box.querySelectorAll('[data-spp]').forEach(x => x.hidden = x.dataset.spp !== k); };
   box.querySelectorAll('[data-sp]').forEach(b => b.onclick = () => setSec(b.dataset.sp));
   const esWire = () => box.querySelectorAll('[data-ex]').forEach(b => b.onclick = () => b.closest('.esrow').remove());
   box.querySelectorAll('[data-sat]').forEach(i => i.onchange = () => { const t = saRead(box), w = box.querySelector('#sawarn'), bad = SEARCH_ACCOUNTS.filter(([k]) => saOut(k) && SA_TASKS.some(([x]) => t[x].includes(k) && !sa0[x].includes(k))).map(x => x[1]); w.textContent = bad.map(l => `${l}'s account has not checked in for ${SA_OUT} minutes. You are asked before the other account takes its files.`).join(' '); w.classList.toggle('hidden', !bad.length); });
+  box.querySelector('#mwq').oninput = e => { const t = e.target.value.trim().toLowerCase(); let n = 0; box.querySelectorAll('[data-mw]').forEach(i => { const hit = i.dataset.mw.includes(t); i.closest('label').classList.toggle('hidden', !hit); n += hit; }); box.querySelector('#mwnone').classList.toggle('hidden', !!n); };
   paintEsConn(box.querySelector('#esconn'));
   const esEx = () => box.querySelectorAll('[data-et]').forEach(i => { const x = box.querySelector(`[data-etx="${i.dataset.et}"]`), d = ymd(new Date()); x.textContent = i.value.trim() ? '→ ' + esFill(i.value, d) : ''; });
   box.querySelectorAll('[data-et]').forEach(i => i.oninput = esEx); esEx();
@@ -3417,6 +3529,10 @@ $('setbtn').onclick = async () => {
   if (r.mode !== mode0) {
     const e6 = (await sb.from(T('portal_settings')).upsert({ key: 'audit_mode', value: r.mode, updated_by: who, updated_at: new Date().toISOString() })).error;
     if (e6) alert('Could not save the audit mode: ' + e6.message); else await logAct('Audit mode changed', { details: { from: amName(mode0), to: amName(r.mode) } });
+  }
+  if (JSON.stringify(r.mw) !== JSON.stringify(mw0)) {
+    const e7 = (await sb.from(T('portal_settings')).upsert([['mapper_warning_ticked', r.mw.ask], ['mapper_dont_audit', r.mw.no]].map(([key, value]) => ({ key, value, updated_by: who, updated_at: new Date().toISOString() })))).error;
+    if (e7) alert('Could not save the mapper audit warning: ' + e7.message); else await logAct('Mapper audit warning changed', { details: { from: `Ask me: ${mw0.ask.join(', ') || '-'}; Don't audit: ${mw0.no.join(', ') || '-'}`, to: `Ask me: ${r.mw.ask.join(', ') || '-'}; Don't audit: ${r.mw.no.join(', ') || '-'}` } });
   }
   if (r.add) await sb.from(T('reason_presets')).insert({ label: r.add, sort: Math.max(0, ...r.rows.map(x => x.sort)) + 1, created_by: who });
   if (a.error) alert('Could not save: ' + a.error.message); else { await logAct('Settings changed', { details: { archive_days: r.days, preset_added: r.add || null } }); toast('Settings saved.'); }
@@ -3449,11 +3565,14 @@ function esTabCheck(m) {
 }
 const esWhen = j => { const d = dateInName(j.file_name || '') || j.report_date || ymd(j.created_at); return { y: d.slice(0, 4), tab: esFill(esTabs()[j.file_type] || `${taskName(j.file_type)} {Mon}-{YYYY}`, d) }; };
 // the websites the audit found for a pair, one per line: the double web listings first (with the name each shows), then the other listings and proof links
+// Mark on a double web link (30-12-2026): the audit opened the page, or a person has to open it. No mark on audits made before link checks.
+const dwMark = l => !l.linkStatus ? '' : l.linkStatus === 'open' ? 'opened' : 'not opened, please check';
+const dwLinksTxt = p => { const d = p.doubleWeb, l = d && (d.kind !== 'identical' || p.verdict === 'Different' || p.verdict === 'Error') ? (d.listings || []).filter(x => x && x.url && isPropertyPage(x.url)) : []; return l.length > 1 ? l.map(x => `${d.site}: ${x.url}${dwMark(x) ? ` (${dwMark(x)})` : ''}`).join('\n') : ''; };
 function esLinks(p) {
   const real = l => l && l.url && isPropertyPage(l.url), seen = new Set(), out = [];
   const add = (site, l, name, any) => { if (!(any ? l && l.url : real(l)) || seen.has(l.url)) return; seen.add(l.url); out.push(`${site || 'Other'}: ${l.url}${name && l.name ? ` (${l.name})` : ''}`); };
   const d = p.doubleWeb, dl = d ? (d.listings || []).filter(real) : [];
-  if (dl.length >= 2) { out.push(`Double web on ${d.site}: ${dl.length} listings`); dl.forEach(l => add(d.site, l, true)); }
+  if (dl.length >= 2) { out.push(`Double web on ${d.site}: ${dl.length} listings`); dl.forEach(l => { const n = out.length; add(d.site, l, true); if (out.length > n && dwMark(l)) out[n] += ` - ${dwMark(l)}`; }); }
   (p.listings || []).forEach(l => add(l.site, l));
   (p.links || []).forEach(l => add(l.site, l, false, true));   // proof pages (official site, AKA pages) as in the audit's Excel download
   return out.join('\n').slice(0, 8000);
@@ -3477,7 +3596,8 @@ async function esRows(job, pairs, withMan) {
   const errV = MODES[modeOf(job)].verdicts.find(v => v === 'Error' || v === 'Different');
   const take = pairs.filter(p => !p.provisional).filter(p => { const v = finalVerdict(p); return v === errV || (withMan && v === 'Needs Manual Check'); });
   if (!take.length) return { take, rows: [] };
-  const { data, error } = await sb.storage.from(BUCKET).download(job.storage_path); if (error) throw error;
+  await xlsxReady();
+  const { data, error } = await origFile(job.storage_path); if (error) throw error;
   const wb = XLSX.read(await data.arrayBuffer(), { type: 'array' });
   const aoa = XLSX.utils.sheet_to_json(wb.Sheets[wb.SheetNames[0]], { header: 1, defval: '', blankrows: true, raw: false });
   const H = (aoa[0] || []).map(h => String(h).trim().toLowerCase()), rows = [];
@@ -3684,8 +3804,8 @@ function exReviewer(p, c = corrOf(p), d = decOf(p)) {   // the person's latest d
 }
 async function errSheetRows(kind, job, take, step, of) {   // kind err: Error pairs and ticked pairs, with four columns about the tick at the end. kind both: Status on every row. of: { verdict, review } of a pair when the file is not the open one
   const verdictOf = of ? of.verdict : finalVerdict, reviewOf = of ? of.review : p => exReviewer(p);
-  await step('Loading original file…');
-  const { data, error } = await sb.storage.from(BUCKET).download(job.storage_path); if (error) throw error;
+  await step('Loading original file…'); await xlsxReady();
+  const { data, error } = await origFile(job.storage_path); if (error) throw error;
   await step('Reading rows…');
   const wb = XLSX.read(await data.arrayBuffer(), { type: 'array', cellDates: false, cellNF: true }), sn = wb.SheetNames[0], ws = wb.Sheets[sn];
   const cell = (r, c) => ws[XLSX.utils.encode_cell({ r, c })], rg = ws['!ref'] ? XLSX.utils.decode_range(ws['!ref']) : { s: { r: 0, c: 0 }, e: { r: 0, c: 0 } };
@@ -3715,12 +3835,12 @@ async function errSheetRows(kind, job, take, step, of) {   // kind err: Error pa
     const rows = (p.excelRows || []).slice().sort((a, b) => a - b).map(n => n - 1);
     const last = rows.reduce((a, b) => mod(b) > mod(a) ? b : a, rows[0]), who = user(last);   // the user who made the error = the one who saved the pair last
     const rv = reviewOf(p), rl = [rv.dbl && `Double link: ${rv.dbl}`, rv.proof && `Proof link: ${rv.proof}`].filter(Boolean).join('\n');
-    info.set(p, { who, rv, rl, audLinks: cLink < 0 ? exOtaLink(p) : '' });
+    info.set(p, { who, rv, rl, audLinks: cLink < 0 ? exOtaLink(p) : '', dwl: verdictOf(p) === V[0] ? dwLinksTxt(p) : '' });
     }
-    const { who, rv, rl, audLinks } = info.get(p), r0 = r;
+    const { who, rv, rl, audLinks, dwl } = info.get(p), r0 = r;
     {
       const mine = !who || user(r0) === who, orig = cCom < 0 ? '' : String((cell(r0, cCom) || {}).v ?? '');
-      const lk = cLink < 0 ? audLinks : String((cell(r0, cLink) || {}).v ?? '');
+      const own = cLink < 0 ? '' : String((cell(r0, cLink) || {}).v ?? ''), lk = dwl ? [own, dwl].filter(Boolean).join('\n') : cLink < 0 ? audLinks : own;   // a double web pair: every double web link with its mark
       const line = [{ v: mine && rv.comment ? rv.comment : orig, ...S }, { v: mine || kind === 'both' ? statusOf(p) : cSt < 0 ? '' : String((cell(r0, cSt) || {}).v ?? ''), ...S },
         { v: lk, st: exUrl(lk) ? 'link' : 'text', link: exUrl(lk) }, { v: mine ? rl : '', st: mine && rl ? 'link' : 'text', link: mine ? (rv.dbl || rv.proof) : '' }];
       ES_COLS.forEach(h => { const k = h.toLowerCase(), c = at(k); line.push(c < 0 ? { v: '', ...S } : val(k, cell(r0, c))); });
@@ -3784,8 +3904,8 @@ async function downloadExcel(kind, btn) {
       const x = await downloadErrSheet(kind, job, take, step), total = Math.max(job.pairs_total || 0, pairs.length);
       saveBytes(x.bytes, job.file_name.replace(/\.[^.]+$/, '') + (kind === 'err' ? ' - ERROR ROWS' : ' - MANUAL CHECK ROWS') + fileTag(rk) + (job.status !== 'done' ? ` - PARTIAL ${fin.length} of ${total}` : '') + '.xlsx');
     } else {
-    await step('Loading original file…');
-    const { data, error } = await sb.storage.from(BUCKET).download(job.storage_path);
+    await step('Loading original file…'); await xlsxReady();
+    const { data, error } = await origFile(job.storage_path);
     if (error) throw error;
     await step('Reading rows…');
     const wb = XLSX.read(await data.arrayBuffer(), { type: 'array', cellDates: true });
@@ -3795,7 +3915,7 @@ async function downloadExcel(kind, btn) {
     const pageText = l => { const o = shownOn(l); return o.name ? `\nName: ${o.name}\nAddress: ${o.address || 'not shown'}` : ''; };
     const linkText = p => { const isA = l => (p.aka || []).some(a => a.url === l.url), o = (p.listings || []).filter(real).map(l => `${l.site}: ${l.url}`), a = (p.aka || []).filter(l => l && l.url).map(l => `${l.site || 'Other'}: ${l.url}${pageText(l) || (l.whatItShows ? `\nShows: ${l.whatItShows}` : '')}`), e = (p.links || []).filter(l => !isA(l)).map(l => `${l.site || 'Other'}: ${l.url}${pageText(l)}`);
       return cut([...(o.length ? ['Double web links:', ...o] : []), ...((p.hotelProof || []).length ? ['Live hotel pages:', ...p.hotelProof.map(l => `${l.site}: ${l.url}\nName: ${l.name}\nAddress: ${l.address}`)] : []), ...(a.length ? ['Also known as proof:', ...a, ...(akaFew(p) ? [akaFew(p)] : [])] : akaNote(p) ? ['Also known as proof: ' + akaNote(p)] : []), ...(e.length ? ['Extra proof:', ...e] : [])].join('\n')); };
-    const dwText = p => { const d = p.doubleWeb, ls = d ? d.listings.filter(real) : []; return ls.length < 2 ? 'No double web' : cut(`${d.site}: ${ls.length} listings (${d.kind})\n` + ls.map(l => `${l.url}\nName: ${l.name}\nAddress: ${l.address || 'not captured'}`).join('\n') + (p.note ? `\n${p.note}` : '')); };
+    const dwText = p => { const d = p.doubleWeb, ls = d ? d.listings.filter(real) : []; return ls.length < 2 ? 'No double web' : cut(`${d.site}: ${ls.length} listings (${d.kind})\n` + ls.map(l => `${l.url}${dwMark(l) ? ` (${dwMark(l)})` : ''}\nName: ${l.name}\nAddress: ${l.address || 'not captured'}`).join('\n') + (p.note ? `\n${p.note}` : '')); };
     const ssText = p => { const ss = siteStatusOf(p); return OTAS.map(s => `${OTA_SHORT[s]}: ${ssShow(ss[s])}`).join(' | '); };
     const inproc = job.status !== 'done', head = ['Decision', 'Links', 'Double Web', 'Reason', 'Double Web found', 'AKA found', 'Photos match'];
     const yn = b => b ? 'Y' : 'N', dwFound = p => !!(p.doubleWeb && /differs|not captured/.test(p.doubleWeb.kind)), akaFound = p => !!((p.aka || []).length || (p.links || []).some(l => AKA_RX.test(l.whatItShows || '')));
@@ -3833,7 +3953,8 @@ document.querySelectorAll('[data-dlx]').forEach(b => b.onclick = () => downloadE
 const CATS = ['Error', 'Not an Error', 'Manual Check'];
 const catOf = v => { const x = L(v); return x === 'Needs Manual Check' ? 'Manual Check' : x; };
 async function sheetOf(job) {   // original rows of the uploaded file, keyed by real Excel row number
-  const { data, error } = await sb.storage.from(BUCKET).download(job.storage_path); if (error) throw error;
+  await xlsxReady();
+  const { data, error } = await origFile(job.storage_path); if (error) throw error;
   const wb = XLSX.read(await data.arrayBuffer(), { type: 'array', cellDates: true }), ws = wb.Sheets[wb.SheetNames[0]];
   const r0 = ws['!ref'] ? XLSX.utils.decode_range(ws['!ref']).s.r : 0;
   const aoa = XLSX.utils.sheet_to_json(ws, { header: 1, defval: null, blankrows: true, raw: true });
@@ -3854,7 +3975,7 @@ function exportLine(p, cs, ds) {
   const v = who === 'c' ? c.corrected_verdict : who === 'd' ? d.verdict : p.verdict, x = who === 'c' ? c : who === 'd' ? d : null;
   const real = l => l && l.url && /^https?:\/\//i.test(l.url);
   const pl = ((x && x.links) || []).filter(real).map(l => `${l.site || l.label || 'Link'}: ${l.url}`);
-  const al = [...(p.listings || []).filter(l => real(l) && isPropertyPage(l.url)).map(l => `${l.site}: ${l.url}`), ...(p.links || []).filter(real).map(l => `${l.site || 'Other'}: ${l.url}`)];
+  const dwu = new Set(((p.doubleWeb && (p.doubleWeb.kind !== 'identical' || p.verdict === 'Different' || p.verdict === 'Error') && p.doubleWeb.listings) || []).map(l => l.url)), al = [...(p.listings || []).filter(l => real(l) && isPropertyPage(l.url)).map(l => `${l.site}: ${l.url}${dwu.has(l.url) && dwMark(l) ? ` (${dwMark(l)})` : ''}`), ...(p.links || []).filter(real).map(l => `${l.site || 'Other'}: ${l.url}`)];
   const links = [...new Set([...pl, ...al])].join('\n').slice(0, 32000);
   const reason = x ? (x.reason || (x.no_reason ? 'No reason (monthly error / not an error)' : '')) : shortReason(p.reasonShort || p.reasonDetail || '');
   return { cat: catOf(v), decision: catOf(v), reason: String(reason || '').slice(0, 32000), links, by: x ? (who === 'c' ? x.corrected_by : x.decided_by) || '' : 'Audit (automatic)', at: x ? fmtDT(x.created_at) : p.checkedAt ? fmtDT(p.checkedAt) : '' };
@@ -3968,8 +4089,9 @@ function ranges() {   // calendar days in India time; weeks start on Monday
 // nothing else (no audit date, no upload date).
 function fileDay(r) { return dateInName(r.file_name || '') || ''; }   // only the date written in the file name; a file without a date in its name shows only under All dates
 async function loadRep() {
+  const fixes = finalFixes(null); fixes.catch(() => {});
   const types = myTasks().map(x => x[0]), rows = await fetchAll(() => ENVF(sb.from(T('pair_index')).select('job_id,unit_id,verdict,master_key,reviewers,audited_at,file_name,file_type').in('file_type', types).eq('provisional', false)).order('audited_at', { ascending: false }).order('job_id').order('unit_id'));
-  const fix = await finalFixes(null), seen = new Set(), out = [];
+  const fix = await fixes, seen = new Set(), out = [];
   for (const r of rows) {   // the same file uploaded or audited twice counts once (latest audit)
     const k = r.file_name + '|' + unitNum(r.unit_id); if (seen.has(k)) continue; seen.add(k);   // every pair of the file counts; the same file uploaded twice counts once (latest audit)
     out.push({ t: r.file_type, file: r.file_name, day: fileDay(r), auditDay: ymd(r.audited_at), v: fix.get(r.job_id + '|' + unitNum(r.unit_id)) || r.verdict, who: r.reviewers && r.reviewers.length ? r.reviewers : ['(no name)'] });
@@ -4016,8 +4138,9 @@ async function showRep(t) {
 let manData = [];
 async function drawMan() {
   const jobsById = new Map(jobsData.map(j => [j.id, j]));
+  const lgp = fetchAll(() => sb.from(T('audit_log')).select('job_id,unit_id,details,created_at').eq('action', 'Pair manually verified (Done)').order('created_at', { ascending: false }).order('id')); lgp.catch(() => {});
   const v = await fetchAll(() => sb.from(T('pair_verify')).select('*').is('removed_at', null).order('created_at', { ascending: false }).order('id'));
-  const lg = await fetchAll(() => sb.from(T('audit_log')).select('job_id,unit_id,details,created_at').eq('action', 'Pair manually verified (Done)').order('created_at', { ascending: false }).order('id'));
+  const lg = await lgp;
   const det = new Map(); lg.forEach(x => { const k = x.job_id + '|' + x.unit_id; if (!det.has(k)) det.set(k, x.details || {}); });
   manData = v.filter(x => { const j = jobsById.get(x.job_id); return j && !j.removed_at && inTask(j.file_type); })
     .map(x => { const d = det.get(x.job_id + '|' + x.unit_id) || {}; return { id: x.id, job: x.job_id, unit: x.unit_id, file: x.file_name || (jobsById.get(x.job_id) || {}).file_name, who: x.verified_by || x.verified_by_email || 'unknown', at: x.created_at, day: ymd(x.created_at), hotels: d.hotels || '', decision: d.decision || '' }; });
@@ -4039,7 +4162,7 @@ function paintMan() {
   $('manRows').querySelectorAll('[data-mo]').forEach(b => b.onclick = () => { const x = manData.find(y => y.id === b.dataset.mo), j = x && jobsData.find(y => y.id === x.job); if (!j) { alert('That file is not in the list any more (removed or archived).'); return; } viewJob(j).then(() => setTimeout(() => { if (shown.some(p => p.unitId === x.unit)) setFocus(x.unit); }, 300)); });
 }
 ['manq', 'manp', 'manf', 'mant'].forEach(id => $(id).addEventListener(id === 'manq' ? 'input' : 'change', () => paintMan()));
-$('manxls').onclick = () => { const l = manRowsNow(); const wb = XLSX.utils.book_new();
+$('manxls').onclick = async () => { try { await xlsxReady(); } catch (e) { alert(e.message); return; } const l = manRowsNow(); const wb = XLSX.utils.book_new();
   XLSX.utils.book_append_sheet(wb, XLSX.utils.aoa_to_sheet([['Verified (IST)', 'Manually audited by', 'File', 'Pair', 'Hotels', 'Decision when verified'], ...l.map(x => [fmtDT(x.at), x.who, x.file || '', x.unit, x.hotels, x.decision ? L(x.decision) : ''])]), 'Manually audited');
   XLSX.writeFile(wb, `Manually audited - ${taskName(RTASK)} - ${ymd(new Date())}.xlsx`, { compression: true }); logAct('Manually audited list downloaded', { details: { rows: l.length } }); };
 // ---------- learned corrections: list, edit, delete ----------
@@ -4105,7 +4228,7 @@ async function deleteLearn(x) {
 $('repXls').onclick = async () => {
   const b = $('repXls'), lab = b.textContent; b.disabled = true; b.textContent = 'Preparing Excel…';
   try {
-    if (!repData) await loadRep();
+    await xlsxReady(); if (!repData) await loadRep();
     const data = repData.filter(x => inTask(x.t)), tasks = RTASK ? myTasks().filter(x => x[0] === RTASK) : myTasks();
     const R = ranges(), a = $('rfrom').value, z = $('rto').value, who = $('rwho').value, inR = (x, f, t) => (!f || x.day >= f) && (!t || x.day <= t);
     const E = ['Error', 'Not an Error'];
@@ -4731,6 +4854,7 @@ setInterval(() => { const c = document.getElementById('audclk'); if (c && CMP_AU
 async function cmpAudStart(R) {
   const gen = CMP_AUD.gen; CMP_AUD.R = R;
   try {
+    await xlsxReady();
     // coordinates from OpenStreetMap when the quick look already found the hotel itself (approximate); never wait more than 4 s for them
     for (let k = 0; k < 8 && CMP_AUD.gen === gen && !(CMP.web && CMP.web.length === R.hs.length && CMP.web.every(o => !['waiting', 'checking'].includes(o.state))); k++) await new Promise(r => setTimeout(r, 500));
     if (CMP_AUD.gen !== gen) return;
@@ -5552,7 +5676,7 @@ $('cclose').onclick = closeCases;
 document.addEventListener('keydown', e => { if (e.key === 'Escape' && !$('cases').classList.contains('hidden') && !$('modalRoot').innerHTML) closeCases(); });
 $('cq').addEventListener('input', () => drawCases()); $('cshowrem').onchange = () => drawCases();
 $('cnewf').onclick = () => newFolder(null);
-$('cxls').onclick = () => folderExcel();
+$('cxls').onclick = () => xlsxReady().then(() => folderExcel()).catch(e => alert(e.message));
 function treeHtml(parent, depth, rem) {
   const kids = CASES.folders.filter(f => (f.parent_id || null) === parent && (rem || !f.removed_at)).sort((a, b) => (b.pinned - a.pinned) || a.name.localeCompare(b.name));
   return kids.map(f => { const n = CASES.notes.filter(x => x.folder_id === f.id && !x.removed_at && !x.version_of).length;
@@ -5702,13 +5826,13 @@ function xhrUpload(path, file, type, onp) {   // direct upload with a progress b
   });
 }
 async function sheetText(file) {   // searchable text from Excel / CSV (first 30,000 characters), read in this browser
-  try { const wb = XLSX.read(await file.arrayBuffer(), { type: 'array', sheetRows: 2000 }); let t = ''; for (const n of wb.SheetNames) { t += n + '\n' + XLSX.utils.sheet_to_csv(wb.Sheets[n]) + '\n'; if (t.length > 30000) break; } return t.slice(0, 30000); } catch (e) { return null; }
+  try { await xlsxReady(); const wb = XLSX.read(await file.arrayBuffer(), { type: 'array', sheetRows: 2000 }); let t = ''; for (const n of wb.SheetNames) { t += n + '\n' + XLSX.utils.sheet_to_csv(wb.Sheets[n]) + '\n'; if (t.length > 30000) break; } return t.slice(0, 30000); } catch (e) { return null; }
 }
 async function previewSheet(n) {
   if (!n) return;
   modal({ title: `Preview: ${itemName(n)}`, body: '<div class="sub">Loading…</div>', buttons: [{ label: 'Close', value: null }] }); $('modalRoot').querySelector('.modal').classList.add('wide');
   try {
-    const buf = await (await fetch(await signedUrl(n.file_path))).arrayBuffer(), wb = XLSX.read(buf, { type: 'array', sheetRows: 31 });
+    await xlsxReady(); const buf = await (await fetch(await signedUrl(n.file_path))).arrayBuffer(), wb = XLSX.read(buf, { type: 'array', sheetRows: 31 });
     const tab = i => { const ws = wb.Sheets[wb.SheetNames[i]], rows = XLSX.utils.sheet_to_json(ws, { header: 1, defval: '', raw: false }).slice(0, 31), w = Math.min(30, Math.max(0, ...rows.map(r => r.length)));
       return `<div class="tbl-wrap prev"><table><tbody>${rows.map((r, ri) => `<tr>${Array.from({ length: w }, (_, c) => `<${ri ? 'td' : 'th'}>${esc(String(r[c] ?? '').slice(0, 80))}</${ri ? 'td' : 'th'}>`).join('')}</tr>`).join('') || '<tr><td class="empty">This sheet is empty.</td></tr>'}</tbody></table></div><div class="sub">First 30 rows and 30 columns, read-only.</div>`; };
     const mb = $('modalRoot').querySelector('.mb'); if (!mb) return;
@@ -5880,6 +6004,7 @@ async function editPerms(u) {
 }
 // ---------- history per account: files uploaded and every action, saved under the account ----------
 async function openHistory(email) {
+  await xlsxReady().catch(() => {});
   let users = null;
   if (isAdmin()) { const { data } = await sb.rpc('portal_admin', { p_token: TOKEN(), p_action: 'list' }); users = ((data && data.users) || []).filter(x => x.status !== 'removed' && (isWorkEmail(x.email) || x.email === email)); }
   else email = ME.email;   // others see only their own history
