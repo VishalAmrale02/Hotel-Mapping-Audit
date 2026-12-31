@@ -3252,9 +3252,33 @@ function hmStyle(base, id, country) {
     st.sources['hm-shade'] = hmDem(); const k = st.layers.findIndex(l => l['source-layer'] === 'transportation');
     st.layers.splice(k < 0 ? st.layers.length : k, 0, { id: 'hm-shade', type: 'hillshade', source: 'hm-shade', paint: { 'hillshade-exaggeration': .7, 'hillshade-shadow-color': '#5b4a3a' } });
   }
+  if (id === 'city') hmRealCity(st, country);
   if (P.sky) st.sky = { 'sky-color': P.sky, 'horizon-color': P.hor, 'fog-color': P.hor, 'sky-horizon-blend': .6, 'horizon-fog-blend': .5, 'fog-ground-blend': .9 };
   st.light = { anchor: 'map', position: [1.3, 215, 35], intensity: id === 'model' ? .5 : .3, color: id === 'night' ? '#9db8ff' : '#ffffff' };
   return st;
+}
+// Realistic city: drawn window fronts (not photos), flat roofs and shadows on the free building shapes
+const HM_WALLS = [['#d9c7ad', '#5f7386'], ['#c9a88b', '#4d5d6c'], ['#d6d3cc', '#5b7894'], ['#bfa08c', '#46535f'], ['#a9b8c4', '#3f5f7d']];
+function hmWallImage(id) {   // 'hm-w-<colour>-<zoom>': one floor is about 3.2 m high at that zoom
+  const m = /^hm-w-(\d)-(\d+)$/.exec(id); if (!m) return null; const [wall, glass] = HM_WALLS[+m[1]], f = { 17: 16, 18: 32, 19: 64, 20: 128 }[+m[2]] || 16, tall = m[1] === '4';
+  const n = 4, c = document.createElement('canvas'); c.width = c.height = f * n; const g = c.getContext('2d'), sh = (k, a) => `rgba(${k},${a})`; g.fillStyle = wall; g.fillRect(0, 0, c.width, c.height);
+  for (let y = 0; y < n; y++) for (let x = 0; x < n; x++) { const X = x * f, Y = y * f, w = f * (tall ? .8 : .46), h = f * (tall ? .7 : .56), l = X + (f - w) / 2, t = Y + f * .2, k = (x * 7 + y * 5 + x * y) % 5;
+    g.fillStyle = glass; g.fillRect(l, t, w, h); g.fillStyle = sh('255,255,255', [.05, .22, .1, .3, .14][k]); g.fillRect(l, t, w, h * .55);
+    if (f >= 16) { g.fillStyle = sh('0,0,0', .28); g.fillRect(l, t, w, Math.max(1, f * .05)); g.fillStyle = sh('255,255,255', .5); g.fillRect(l - f * .03, t + h, w + f * .06, Math.max(1, f * .05)); if (!tall) { g.fillStyle = sh('255,255,255', .55); g.fillRect(l + w / 2 - f * .02, t, Math.max(1, f * .04), h); } } }
+  for (let y = 0; y < n; y++) { g.fillStyle = sh('0,0,0', .1); g.fillRect(0, y * f, c.width, Math.max(1, f * .04)); }
+  return g.getImageData(0, 0, c.width, c.height);
+}
+function hmRealCity(st, country) {
+  const i = st.layers.findIndex(l => l.id === 'building-3d'); if (i < 0) return; const b = st.layers[i], H = ['coalesce', ['get', 'render_height'], 5], B = ['coalesce', ['get', 'render_min_height'], 0];
+  const v = ['case', ['>', H, 45], 4, ['%', ['+', ['round', ['*', H, 3]], ['%', ['to-number', ['id'], 0], 7]], 4]], img = z => ['concat', 'hm-w-', ['to-string', v], '-' + z], base = { source: b.source, 'source-layer': b['source-layer'], filter: b.filter, minzoom: 14 };
+  const roof = ['match', v, 0, '#b9a48c', 1, '#ab8672', 2, '#b4b2ad', 3, '#9a7f72', '#8f9aa3'];
+  const far = { ...b, paint: { ...b.paint, 'fill-extrusion-color': ['match', v, 0, '#d9c7ad', 1, '#c9a88b', 2, '#d6d3cc', 3, '#bfa08c', '#a9b8c4'], 'fill-extrusion-opacity': ['step', ['zoom'], 1, 17, 0] } }, near = ['step', ['zoom'], 0, 17, 1];   // switched by opacity, not by layer zoom: a tile kept from another zoom would have no buildings
+  st.layers.splice(i, 1, { id: 'hm-shadow', type: 'fill', ...base, minzoom: 15, paint: { 'fill-color': '#1f2937', 'fill-opacity': .28, 'fill-translate-anchor': 'map', 'fill-translate': ['interpolate', ['exponential', 2], ['zoom'], 15, ['literal', [1, 1]], 20, ['literal', [30, 30]]] } }, far,
+    { id: 'hm-walls', type: 'fill-extrusion', ...base, paint: { 'fill-extrusion-pattern': ['step', ['zoom'], img(17), 18, img(18), 19, img(19), 20, img(20)], 'fill-extrusion-height': H, 'fill-extrusion-base': B, 'fill-extrusion-opacity': near } },
+    { id: 'hm-roofs', type: 'fill-extrusion', ...base, paint: { 'fill-extrusion-color': roof, 'fill-extrusion-height': ['+', H, .35], 'fill-extrusion-base': H, 'fill-extrusion-opacity': near } });
+  const a = hmAerial(country); if (a) {   // the real ground photo, where a public agency shares it for free
+    st.sources['hm-air'] = { type: 'raster', tileSize: 256, minzoom: 11, maxzoom: a[2], tiles: [a[1]], attribution: a[3] }; const k = st.layers.findIndex(l => l.id === 'hm-shadow');
+    st.layers.splice(k, 0, { id: 'hm-air', type: 'raster', source: 'hm-air', minzoom: 14, paint: { 'raster-opacity': ['interpolate', ['linear'], ['zoom'], 14, 0, 15, 1] } }); }
 }
 const hmDem = () => ({ type: 'raster-dem', encoding: 'terrarium', tileSize: 256, maxzoom: 13, tiles: ['https://s3.amazonaws.com/elevation-tiles-prod/terrarium/{z}/{x}/{y}.png'], attribution: '<a href="https://github.com/tilezen/joerd/blob/master/docs/attribution.md" target="_blank" rel="noopener">Terrain Tiles</a>' });
 // ---------- location check of one hotel (display only: it never changes a pair, a decision or an audit result) ----------
@@ -3475,6 +3499,7 @@ function hotelMap(box, hotels, lines, opt = {}) {
       [base] = await Promise.all([hmBase(), loadMapLibre()]); if (dead) return;
       let ready = false, tiles = false;
       map = new maplibregl.Map({ container: el, style: hmStyle(base, sty, country), center: [hotels[0].lon, hotels[0].lat], zoom: 14, pitch: 40, bearing: -20, maxZoom: 24, maxPitch: 85, attributionControl: { compact: true } });
+      map.on('styleimagemissing', e => { const d = hmWallImage(e.id); if (d && !map.hasImage(e.id)) map.addImage(e.id, d, { pixelRatio: 2 }); });
       timer = setTimeout(() => { if (!tiles) simple(); }, 20000);
       map.on('error', e => { if (!ready || (!tiles && e.sourceId === 'openmaptiles')) simple(); });
       map.on('sourcedata', e => { if (e.sourceId === 'openmaptiles' && e.tile && !tiles) { tiles = true; msg.classList.add('hidden'); } });
@@ -3522,7 +3547,7 @@ async function showMap(p) {
   const hm = hotelMap($('lmap'), [A, B].map((x, i) => ({ no: i + 1, name: x.hotelName || `Hotel ${i + 1}`, addr: x.address, street: x.street, city: x.city, country: x.country, lat: +x.lat, lon: +x.long, html: pairHotelHtml(p, x) })), [{ a: 0, b: 1, text: fmtDist(d) }], { check: true });
   await closed; hm.remove();
 }
-const HM_HELP = 'Scroll or double-click to zoom, drag to move, hold the right mouse button (or Ctrl) and drag to tilt and turn. On a phone, use two fingers. The hotel building is coloured when the pin is on it. Map © OpenStreetMap contributors, OpenFreeMap.';
+const HM_HELP = 'Scroll or double-click to zoom, drag to move, hold the right mouse button (or Ctrl) and drag to tilt and turn. On a phone, use two fingers. The hotel building is coloured when the pin is on it. In Realistic city the windows, colours and roofs are drawn, not photos. Map © OpenStreetMap contributors, OpenFreeMap.';
 // ---------- undo (last 10 actions of this browser) ----------
 const UNDO_KEY = 'auditUndo' + (cfg.suffix || '');
 const undoList = () => { try { return JSON.parse(localStorage.getItem(UNDO_KEY) || '[]'); } catch (e) { return []; } };
