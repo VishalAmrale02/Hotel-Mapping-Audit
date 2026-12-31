@@ -452,13 +452,23 @@
   .hm-pin button.p i { position: absolute; left: 0; right: 0; top: 7px; text-align: center; font-style: normal; font-weight: 700; font-size: 13px; line-height: 16px; color: #fff; transform: rotate(calc(var(--ang, 0deg) * -1)); }
   .hm-pin button.n { position: absolute; left: 40px; top: 4px; transform: translateY(var(--dy, 0px)); height: 24px; min-height: 0; padding: 0 8px; max-width: 190px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; display: block; line-height: 20px; font-size: 12px; font-weight: 700; color: #0f172a; background: #fff; border: 2px solid var(--c); border-radius: 7px; box-shadow: 0 1px 5px rgba(0,0,0,.3); }
   .hm-pin.lft button.n { left: auto; right: 40px; } .hm-pin button.n:hover, .hm-pin.on button.n { background: var(--c); color: #fff; }
+  .hm-map2 { position: absolute; top: 0; bottom: 0; right: 0; width: 50%; } .hm-stage .hm-map2 { position: absolute; border-left: 3px solid #fff; } .hm-map2.hidden { display: none; } .hm-stage.split .hm-map { right: 50%; }
+  .hm-styles { gap: 5px; } .hm-bar.hm-styles button.hm-b { height: 28px; padding: 0 10px 0 6px; font-size: 12px; } .hm-styles .sw { width: 18px; height: 18px; border-radius: 9px; border: 1px solid rgba(0,0,0,.18); flex: none; }
+  .sw.city { background: linear-gradient(135deg, #7dbbe0 45%, #d8b58d 46%); } .sw.sat { background: linear-gradient(135deg, #2f5d3a 50%, #8a7a5a 51%); } .sw.terrain { background: linear-gradient(135deg, #c9dfae 50%, #8b7355 51%); } .sw.model { background: linear-gradient(135deg, #ddd8d3 45%, #8ea3ba 46%); } .sw.abstract { background: linear-gradient(135deg, #ffd166 33%, #ef476f 34% 66%, #4d7cfe 67%); }
+  .sw.hybrid { background: linear-gradient(135deg, #2f5d3a 50%, #ffffff 51%); } .sw.street { background: linear-gradient(135deg, #f8f4f0 50%, #ffcc88 51%); } .sw.night { background: linear-gradient(135deg, #0b1220 60%, #e0a94a 61%); } .sw.blueprint { background: linear-gradient(135deg, #0a3a78 60%, #a9d1ff 61%); } .sw.focus { background: linear-gradient(135deg, #f1f3f6 60%, #2563eb 61%); }
+  .hm-note { position: absolute; left: 50%; top: 10px; transform: translateX(-50%); background: var(--card); color: var(--ink-2); border: 1px solid var(--line); border-radius: 10px; padding: 5px 10px; font-size: 12px; z-index: 1001; max-width: 70%; } .hm-note.hidden { display: none; }
+  .hm-dot { width: 24px; height: 24px; border-radius: 50%; border: 2px solid #fff; color: #fff; font-size: 12px; font-weight: 700; display: grid; place-items: center; box-shadow: 0 1px 5px rgba(0,0,0,.5); cursor: pointer; }
+  .hm-chk { display: grid; gap: 6px; padding: 9px 10px; border: 1px solid var(--line); border-radius: 10px; background: var(--line-2); } .hm-st { justify-self: start; display: inline-block; font-size: 12px; font-weight: 700; padding: 3px 9px; border-radius: 999px; border: 1px solid; }
+  .hm-st.ok { color: var(--ok); background: var(--ok-bg); border-color: var(--ok-line); } .hm-st.warn { color: var(--warn); background: var(--warn-bg); border-color: var(--warn-line); } .hm-st.bad { color: var(--err); background: var(--err-bg); border-color: var(--err-line); } .hm-st.unk { color: var(--neutral); background: var(--neutral-bg); border-color: var(--line); }
+  .hm-warn { color: var(--err); font-weight: 600; font-size: 12.5px; } .hm-warns { display: grid; gap: 4px; padding: 8px 10px; border: 1px solid var(--err-line); background: var(--err-bg); border-radius: 10px; }
+  .hm:has(.hm-cmp) .hm-stage { height: clamp(320px, 52vh, 640px); } .hm:fullscreen:has(.hm-cmp) .hm-stage { height: auto; } .hm-cmp { display: grid; gap: 8px; font-size: 13px; min-width: 0; overflow-x: auto; } .hm-cmp table { width: 100%; border-collapse: collapse; } .hm-cmp th, .hm-cmp td { text-align: left; vertical-align: top; padding: 6px 8px; border-bottom: 1px solid var(--line); overflow-wrap: anywhere; white-space: normal; } .hm-cmp tbody th { width: 130px; color: var(--muted); font-weight: 600; } .hm:fullscreen .hm-cmp { display: none; }
   .hm-dist { font-size: 11.5px; font-weight: 700; color: #1e40af; background: #fff; border: 1px solid #bfdbfe; border-radius: 999px; padding: 1px 8px; z-index: 1; pointer-events: none; }
-  .hm-panel { position: absolute; top: 10px; right: 10px; bottom: 34px; width: min(300px, calc(100% - 20px)); overflow: auto; background: var(--card); color: var(--ink); border: 1px solid var(--line); border-radius: 12px; box-shadow: 0 10px 30px rgba(0,0,0,.25); padding: 14px; z-index: 1002; font-size: 13px; display: grid; gap: 9px; align-content: start; } .hm-panel.hidden { display: none; }
+  .hm-panel { position: absolute; top: 10px; right: 10px; bottom: 34px; width: min(340px, calc(100% - 20px)); overflow: auto; background: var(--card); color: var(--ink); border: 1px solid var(--line); border-radius: 12px; box-shadow: 0 10px 30px rgba(0,0,0,.25); padding: 14px; z-index: 1002; font-size: 13px; display: grid; gap: 9px; align-content: start; } .hm-panel.hidden { display: none; }
   .hm-panel button.hm-x { position: absolute; top: 8px; right: 8px; width: 28px; height: 28px; min-height: 0; padding: 0; border: 0; border-radius: 8px; background: transparent; color: var(--muted); } .hm-panel button.hm-x:hover { background: var(--line-2); }
   .hm-h { display: flex; gap: 8px; align-items: flex-start; padding-right: 28px; font-size: 14.5px; overflow-wrap: anywhere; } .hm-ad { color: var(--ink-2); } .hm-ap { color: var(--warn); font-weight: 600; }
   .hm-row { display: grid; grid-template-columns: 92px 1fr; gap: 8px; } .hm-row > span { color: var(--muted); } .hm-row > div { min-width: 0; overflow-wrap: anywhere; display: flex; flex-wrap: wrap; gap: 4px; }
   .hm-ph { display: flex; gap: 6px; overflow-x: auto; } .hm-ph img { height: 86px; border-radius: 8px; display: block; }
-  @media (max-width: 640px) { .hm-stage { height: 56vh; } .hm-panel { top: auto; left: 8px; right: 8px; bottom: 8px; width: auto; max-height: 52%; } .hm-go span { max-width: 110px; } .hm-pin button.n { max-width: 110px; } .hm-sp { display: none; } }
+  @media (max-width: 640px) { .hm-stage { height: 56vh; } .hm-panel { top: auto; left: 8px; right: 8px; bottom: 8px; width: auto; max-height: 52%; } .hm-go span { max-width: 110px; } .hm-pin button.n { max-width: 110px; } .hm-sp { display: none; } .hm-bar.hm-styles { flex-wrap: nowrap; overflow-x: auto; padding-bottom: 4px; } .hm-styles .hm-b { flex: none; } }
   .rsel { display: grid; gap: 8px; } .rsel label.opt { display: flex; gap: 8px; align-items: flex-start; font-size: 13.5px; cursor: pointer; } .rsel input[type=radio] { margin-top: 4px; }
   .setw { display: grid; grid-template-columns: 210px minmax(0, 1fr); gap: 18px; min-height: 380px; }
   .setnav { display: flex; flex-direction: column; gap: 4px; border-right: 1px solid var(--line); padding-right: 12px; }
@@ -3193,14 +3203,148 @@ const HM_LIVE = new Set();   // open maps, so that a closed popup always frees i
 const hmLink = (u, t, tip) => /^https?:\/\//i.test(u || '') ? `<a class="lkchip" href="${esc(u)}" target="_blank" rel="noopener" title="${esc(tip || u)}">${esc(t)}</a>` : '';
 const hmPhotos = l => { const f = l.filter(x => x && /^https:\/\//.test(x.url)).slice(0, 6); return f.length ? `<div class="hm-ph">${f.map(x => `<a href="${esc(/^https?:/.test(x.pageUrl) ? x.pageUrl : x.url)}" target="_blank" rel="noopener"><img src="${esc(x.url)}" loading="lazy" decoding="async" referrerpolicy="no-referrer" alt="Hotel photo" onerror="this.parentNode.remove()"></a>`).join('')}</div>` : ''; };
 const hmRow = (k, v) => v ? `<div class="hm-row"><span>${k}</span><div>${v}</div></div>` : '';
+// ---------- 10 map styles, all made from the same free OpenFreeMap data (plus free public satellite / aerial photos) ----------
+const HM_STYLES = [['city', 'Realistic city'], ['sat', 'Satellite 3D'], ['terrain', 'Terrain 3D'], ['model', 'Building model'], ['abstract', 'Abstract 3D'], ['hybrid', 'Satellite + names'], ['street', 'Street map'], ['night', 'Night city'], ['blueprint', 'Blueprint'], ['focus', 'Hotel focus']];
+// detailed aerial photos that public agencies share for free; everywhere else only the 10 m Sentinel-2 picture is free
+const HM_AERIAL = [
+  [/^(united states|usa|us|united states of america)$/i, 'https://basemap.nationalmap.gov/arcgis/rest/services/USGSImageryOnly/MapServer/tile/{z}/{y}/{x}', 16, 'USDA, USGS The National Map'],
+  [/^(france|fr)$/i, 'https://data.geopf.fr/wmts?SERVICE=WMTS&REQUEST=GetTile&VERSION=1.0.0&LAYER=ORTHOIMAGERY.ORTHOPHOTOS&STYLE=normal&TILEMATRIXSET=PM&FORMAT=image/jpeg&TILEMATRIX={z}&TILEROW={y}&TILECOL={x}', 19, '© IGN France'],
+  [/^(spain|es|españa)$/i, 'https://www.ign.es/wmts/pnoa-ma?SERVICE=WMTS&REQUEST=GetTile&VERSION=1.0.0&LAYER=OI.OrthoimageCoverage&STYLE=default&TILEMATRIXSET=GoogleMapsCompatible&FORMAT=image/jpeg&TILEMATRIX={z}&TILEROW={y}&TILECOL={x}', 19, 'PNOA CC BY 4.0 scne.es'],
+  [/^((the )?netherlands|nl|holland)$/i, 'https://service.pdok.nl/hwh/luchtfotorgb/wmts/v1_0/Actueel_orthoHR/EPSG:3857/{z}/{x}/{y}.jpeg', 20, 'Beeldmateriaal.nl, PDOK CC BY 4.0'],
+  [/^(austria|at|österreich)$/i, 'https://mapsneu.wien.gv.at/basemap/bmaporthofoto30cm/normal/google3857/{z}/{y}/{x}.jpeg', 19, '<a href="https://basemap.at" target="_blank" rel="noopener">basemap.at</a>'],
+  [/^(switzerland|ch|schweiz|suisse)$/i, 'https://wmts.geo.admin.ch/1.0.0/ch.swisstopo.swissimage/default/current/3857/{z}/{x}/{y}.jpeg', 20, '© swisstopo'],
+  [/^(japan|jp)$/i, 'https://cyberjapandata.gsi.go.jp/xyz/seamlessphoto/{z}/{x}/{y}.jpg', 18, 'GSI Japan']];
+const hmAerial = c => HM_AERIAL.find(a => a[0].test(String(c || '').trim()));
+let hmBaseP = null;
+function hmBase() { return hmBaseP || (hmBaseP = fetch('https://tiles.openfreemap.org/styles/liberty').then(r => { if (!r.ok) throw new Error('HTTP ' + r.status); return r.json(); }).catch(e => { hmBaseP = null; throw e; })); }
+function hmStyle(base, id, country) {
+  const st = JSON.parse(JSON.stringify(base)), byH = (...c) => ['interpolate', ['linear'], ['coalesce', ['get', 'render_height'], 5], 0, c[0], 12, c[1], 35, c[2], 90, c[3]];
+  const P = { city: { bg: '#edeae0', land: '#e6e1d4', green: '#a9cf8f', water: '#7dbbe0', road: '#ffffff', edge: '#cfc7b8', b: byH('#e9d3b4', '#d8b58d', '#b9a79a', '#8fa6bd'), bo: 1, sky: '#7cc0f5', hor: '#dcefff' },
+    terrain: { sky: '#8ec9f7', hor: '#e8f3fb', bo: .9 }, street: {},
+    model: { bg: '#ddd8d3', land: '#d8d2cc', green: '#3f8a4a', water: '#7db0f7', road: '#ffffff', edge: '#f1d9c3', b: '#8ea3ba', bo: 1, names: 0, sky: '#e9edf2', hor: '#f6f4f1' },
+    abstract: { bg: '#fff4e0', land: '#ffe9c9', green: '#8bd8bd', water: '#4d7cfe', road: '#243665', edge: '#243665', b: byH('#ffd166', '#ff8c61', '#ef476f', '#7b2cbf'), bo: 1, names: 0, sky: '#ffd6e8', hor: '#fff4e0' },
+    night: { bg: '#0b1220', land: '#0f1a2e', green: '#12302b', water: '#0a2a4d', road: '#e0a94a', edge: '#5b4522', b: byH('#22304d', '#2e4270', '#4460a0', '#7da2f0'), bo: .95, text: '#dbe7ff', halo: '#0b1220', sky: '#050914', hor: '#1b2b4d' },
+    blueprint: { bg: '#0a3a78', land: '#0c4186', green: '#0d4a8f', water: '#072c5e', road: '#a9d1ff', edge: '#0a3a78', b: '#3f8ae0', bo: .75, text: '#e8f3ff', halo: '#0a3a78', sky: '#062552', hor: '#0a3a78' },
+    focus: { bg: '#f6f7f9', land: '#f1f3f6', green: '#e6ede6', water: '#dbe5ee', road: '#ffffff', edge: '#dfe3e8', b: '#dfe3e8', bo: .85, text: '#8a94a3', halo: '#ffffff', sky: '#eef2f7', hor: '#ffffff' },
+    sat: { photo: 1, names: 0, sky: '#7cb6ea', hor: '#dbeaf7', b: '#e8e4dc', bo: .4 }, hybrid: { photo: 1, text: '#ffffff', halo: '#101828', sky: '#7cb6ea', hor: '#dbeaf7', b: '#e8e4dc', bo: .35, thin: 1 } }[id] || {};
+  st.layers = st.layers.filter(l => {
+    const sl = l['source-layer'], pt = l.paint = l.paint || {}, casing = /casing/.test(l.id);
+    if (P.photo && l.type !== 'symbol' && l.id !== 'building-3d' && !(P.thin && sl === 'transportation' && l.type === 'line' && !casing && !/rail|path|hatching/.test(l.id))) return false;
+    if (P.names === 0 && l.type === 'symbol') return false;
+    if (P.bg) {
+      if (l.type === 'background') pt['background-color'] = P.bg;
+      if (l.type === 'raster' || l.id === 'road_area_pattern') return false;
+      if (l.type === 'fill') { const c = sl === 'water' ? P.water : /park|landcover/.test(sl || '') || /pitch|cemetery|track/.test(l.id) ? P.green : sl === 'building' ? P.edge : P.land; delete pt['fill-pattern']; delete pt['fill-outline-color']; pt['fill-color'] = c; }
+      if (l.type === 'line') pt['line-color'] = sl === 'waterway' ? P.water : sl === 'park' ? P.green : casing ? P.edge : P.road;
+    }
+    if (P.thin && l.type === 'line') { pt['line-color'] = '#ffffff'; pt['line-opacity'] = .3; }
+    if (l.type === 'symbol' && P.text) { pt['text-color'] = P.text; pt['text-halo-color'] = P.halo; pt['text-halo-width'] = 1.4; }
+    if (l.id === 'building-3d') { if (P.b) pt['fill-extrusion-color'] = P.b; if (P.bo) pt['fill-extrusion-opacity'] = P.bo; pt['fill-extrusion-vertical-gradient'] = true; }
+    return true;
+  });
+  if (P.photo) {
+    const a = hmAerial(country), add = [{ id: 'hm-bg', type: 'background', paint: { 'background-color': '#4a5a4a' } }, { id: 'hm-s2', type: 'raster', source: 'hm-s2' }];
+    st.sources['hm-s2'] = { type: 'raster', tileSize: 256, maxzoom: 14, tiles: ['https://tiles.maps.eox.at/wmts/1.0.0/s2cloudless_3857/default/g/{z}/{y}/{x}.jpg'], attribution: '<a href="https://cloudless.eox.at" target="_blank" rel="noopener">EOxCloudless</a> by <a href="https://eox.at" target="_blank" rel="noopener">EOX IT Services GmbH</a> (Contains modified Copernicus Sentinel data 2016 &amp; 2017)' };
+    if (a) { st.sources['hm-air'] = { type: 'raster', tileSize: 256, minzoom: 11, maxzoom: a[2], tiles: [a[1]], attribution: a[3] }; add.push({ id: 'hm-air', type: 'raster', source: 'hm-air' }); }
+    st.layers.unshift(...add);
+  }
+  if (id === 'terrain') {
+    st.sources['hm-shade'] = hmDem(); const k = st.layers.findIndex(l => l['source-layer'] === 'transportation');
+    st.layers.splice(k < 0 ? st.layers.length : k, 0, { id: 'hm-shade', type: 'hillshade', source: 'hm-shade', paint: { 'hillshade-exaggeration': .7, 'hillshade-shadow-color': '#5b4a3a' } });
+  }
+  if (P.sky) st.sky = { 'sky-color': P.sky, 'horizon-color': P.hor, 'fog-color': P.hor, 'sky-horizon-blend': .6, 'horizon-fog-blend': .5, 'fog-ground-blend': .9 };
+  st.light = { anchor: 'map', position: [1.3, 215, 35], intensity: id === 'model' ? .5 : .3, color: id === 'night' ? '#9db8ff' : '#ffffff' };
+  return st;
+}
+const hmDem = () => ({ type: 'raster-dem', encoding: 'terrarium', tileSize: 256, maxzoom: 13, tiles: ['https://s3.amazonaws.com/elevation-tiles-prod/terrarium/{z}/{x}/{y}.png'], attribution: '<a href="https://github.com/tilezen/joerd/blob/master/docs/attribution.md" target="_blank" rel="noopener">Terrain Tiles</a>' });
+// ---------- location check of one hotel (display only: it never changes a pair, a decision or an audit result) ----------
+// The pin of the supplier is compared with OpenStreetMap: the hotel's own entry, the address, and the building under the pin.
+const HM_ST = { ok: ['Exact location confirmed', 'ok'], near: ['Nearby, but the exact location is not confirmed', 'warn'], diff: ['The hotel seems to be at a different location', 'bad'], unk: ['Not confirmed: not enough evidence', 'unk'] };
+const HM_GENERIC = new Set('street st str road rd avenue ave av boulevard blvd lane ln drive dr square sq place pl way highway hwy rue strasse via viale piazza calle carrer avenida plaza rua caddesi cad caddessi sokagi sokak sok sk mahallesi mah jalan jl thanon soi de la le les du des del della di da do dos das el al the and no number old new east west north south upper lower km near opp opposite behind'.split(' '));
+const hmFold = t => cmpWords(String(t || '').replace(/[ıİ]/g, 'i').replace(/ß/g, 'ss').replace(/[øØ]/g, 'o').replace(/[łŁ]/g, 'l').replace(/[đĐ]/g, 'd').replace(/[æÆ]/g, 'ae')).split(' ').filter(Boolean);
+const hmDist = (a, b) => cmpDist({ lat: +a.lat, lon: +a.lon }, { lat: +b.lat, lon: +b.lon });
+function hmBoxDist(h, x) {   // metres from the pin to the mapped hotel: 0 when the pin is inside its outline box
+  const b = (x.boundingbox || []).map(Number); if (x.osm_type === 'node' || b.length !== 4 || b.some(v => !Number.isFinite(v))) return hmDist(h, x);
+  return hmDist(h, { lat: Math.min(b[1], Math.max(b[0], h.lat)), lon: Math.min(b[3], Math.max(b[2], h.lon)) });
+}
+function hmName(h, name) {   // 'same': the same distinctive words; 'like': one name contains the other; '' : another hotel
+  const skip = new Set([...hmFold(h.city), ...hmFold(h.country), 'by', 'at', 'in', 'of']), core = n => { const t = hmFold(String(n || '').replace(/\s+by\s+(wyndham|marriott|hilton|ihg|accor|radisson|hyatt|melia|choice).*$/i, '')).filter(w => !HM_GENERIC.has(w)), d = t.filter(w => !LSTOP.has(w) && !skip.has(w)); return new Set(d.length ? d : t.filter(w => !/^(hotel|the)$/.test(w))); };
+  const a = core(h.name), b = core(name); if (!a.size || !b.size) return '';
+  const inB = [...a].every(w => b.has(w)), inA = [...b].every(w => a.has(w)); return inA && inB ? 'same' : (inA || inB) && [...(inA ? b : a)].some(w => w.length > 3) ? 'like' : '';
+}
+function hmAddr(h, ad) {   // how well an OpenStreetMap address fits the address in the file
+  ad = ad || {}; const file = new Set(hmFold(h.addr)), road = hmFold(ad.road || ad.pedestrian || '').filter(w => !HM_GENERIC.has(w) && w.length > 1), hit = road.filter(w => file.has(w) || (w.length > 5 && [...file].some(f => f.length > 5 && (f.startsWith(w.slice(0, 6)) && Math.abs(f.length - w.length) < 3)))).length;
+  const roadOk = road.length > 0 && hit / road.length >= .6, fn = bnoOf(h.street || h.addr), on = String(ad.house_number || '').toLowerCase().replace(/^no\.?\s*/, '').replace(/\s+/g, ''), lead = v => (String(v || '').match(/\d+/) || [''])[0].replace(/^0+/, '');
+  const numOk = !!(fn && on && lead(fn) && lead(fn) === lead(on) && !bnoDiffer(String(fn), on)), numBad = !!(fn && on && bnoDiffer(String(fn), on)), pc = cmpFold(ad.postcode), zipOk = pc.length > 2 && (cmpFold(h.addr).includes(pc));
+  return { road: roadOk, num: numOk, numBad, zip: zipOk, k: roadOk && numOk ? 'full' : roadOk && numBad ? 'conflict' : roadOk ? 'street' : zipOk ? 'zip' : 'none' };
+}
+let hmOsmQ = Promise.resolve(); const HM_CACHE = new Map(), HM_NEAR = [];
+function hmOsm(path, signal) {   // one request at a time, at most one per second (rule of OpenStreetMap's free service); answers are kept while the page is open
+  const u = `https://nominatim.openstreetmap.org/${path}`; if (HM_CACHE.has(u)) return Promise.resolve(HM_CACHE.get(u));
+  const r = hmOsmQ.then(async () => { if (signal.aborted) throw new Error('stopped'); const d = await cmpFetch(u, signal, true); HM_CACHE.set(u, d); return d; }); hmOsmQ = r.catch(() => {}); return r;
+}
+const HM_Q = 'format=jsonv2&addressdetails=1&entrances=1';
+const hmBox = (h, m) => { const dy = m / 111320, dx = dy / Math.max(.1, Math.cos(h.lat * Math.PI / 180)); return `viewbox=${(h.lon - dx).toFixed(5)},${(h.lat + dy).toFixed(5)},${(h.lon + dx).toFixed(5)},${(h.lat - dy).toFixed(5)}&bounded=1`; };
+const hmLodging = x => (x.category || x.class) === 'tourism' && CMP_KIND.test(x.type);
+async function hmCheck(h, signal) {
+  const e = { near: [], hotel: null, rev: null, geo: null, far: null, failed: 0 }, ask = async path => { try { return await hmOsm(path, signal); } catch (x) { if (signal.aborted) throw x; e.failed++; return null; } };
+  let near = HM_NEAR.find(n => hmDist(n, h) < 60); if (!near) { const l = await ask(`search?${HM_Q}&limit=40&${hmBox(h, 300)}&q=hotel`); near = { lat: h.lat, lon: h.lon, list: l || [] }; if (l) HM_NEAR.push(near); }
+  const pick = l => l.filter(hmLodging).map(x => ({ x, m: hmName(h, x.name), d: hmBoxDist(h, x), a: hmAddr(h, x.address) })).filter(o => o.m).sort((a, b) => (a.m === 'same' ? 0 : 1) - (b.m === 'same' ? 0 : 1) || a.d - b.d)[0] || null;
+  e.near = near.list.filter(hmLodging); e.hotel = pick(e.near);
+  if (!e.hotel) { const w = hmFold(h.name).filter(t => !LSTOP.has(t) && !HM_GENERIC.has(t)).slice(0, 3).join(' '); if (w.length > 2) { const l = await ask(`search?${HM_Q}&limit=10&${hmBox(h, 500)}&q=${gq(w)}`); if (l) e.hotel = pick(l); } }
+  const rv = await ask(`reverse?${HM_Q}&zoom=18&lat=${h.lat}&lon=${h.lon}`); if (rv && rv.address) e.rev = { x: rv, a: hmAddr(h, rv.address), d: hmBoxDist(h, rv) };
+  const st = String(h.street || h.addr || '').trim(); if (st) {
+    const l = await ask(`search?${HM_Q}&limit=5&q=${gq([st, cmpFold(st).includes(cmpFold(h.city)) ? '' : h.city, h.country].filter(Boolean).join(', '))}`), city = cmpFold(h.city);
+    const o = (l || []).map(x => ({ x, a: hmAddr(h, x.address), d: hmDist(h, x) })).filter(o => o.a.road && (o.a.zip || (city && cmpFold(o.x.display_name).includes(city)))).map(o => ({ ...o, house: o.a.k === 'full' })).sort((a, b) => b.house - a.house || a.d - b.d); e.geo = o[0] || null; }
+  if (!e.hotel && !(e.geo && e.geo.house)) { const l = await ask(`search?${HM_Q}&limit=6&q=${gq([h.name, h.city, h.country].filter(Boolean).join(', '))}`); e.far = (l || []).filter(hmLodging).map(x => ({ x, m: hmName(h, x.name), a: hmAddr(h, x.address), d: hmDist(h, x) })).filter(o => o.m === 'same' && o.a.k === 'full').sort((a, b) => a.d - b.d)[0] || null; }
+  if (e.hotel) e.ent = (e.hotel.x.entrances || []).filter(n => !(n.extratags || {}).railway && !/exit|emergency|garage|service/.test(n.type)).map(n => ({ lat: +n.lat, lon: +n.lon, main: n.type === 'main', d: hmDist(h, n) })).sort((a, b) => b.main - a.main || a.d - b.d);
+  return { ...e, v: hmVerdict(h, e) };
+}
+// "Confirmed" needs two different proofs at the pin: the hotel's own entry with the same name, and the street with the building number of the file.
+function hmVerdict(h, e) {
+  const H = e.hotel, G = e.geo, F = e.far, other = !(H && H.d <= 25) && e.near.map(x => ({ x, d: hmBoxDist(h, x) })).filter(o => o.d <= 12 && !hmName(h, o.x.name) && o.x.name).sort((a, b) => a.d - b.d)[0];
+  const w = []; if (other) w.push(`The pin is on another hotel: ${other.x.name}`); if (H && H.a.k === 'conflict') w.push(`Building number differs: file ${bnoOf(h.street || h.addr)}, OpenStreetMap ${H.x.address.house_number}`);
+  if (h.approx) return { k: 'unk', w, why: 'The pin itself is only approximate (city level).' };
+  const addrAt = H && (H.a.k === 'full' || (e.rev && e.rev.d <= 25 && e.rev.a.k === 'full') || (G && G.house && G.d <= 40));
+  if (H && H.m === 'same' && H.d <= 25 && addrAt && H.a.k !== 'conflict' && !other) return { k: 'ok', w, why: 'OpenStreetMap has this hotel at the pin, with the same name, street and building number as the file.' };
+  if (G && G.house && G.d > 300 && !(H && H.d <= 100)) return { k: 'diff', w: [...w, `The address in the file is ${fmtDist(G.d)} away from the pin`], why: `The street and building number of the file are ${fmtDist(G.d)} away from the pin.` };
+  if (!H && F && F.d > 300) return { k: 'diff', w: [...w, `OpenStreetMap has this hotel ${fmtDist(F.d)} away from the pin`], why: `A hotel with the same name, street and building number is ${fmtDist(F.d)} away from the pin.` };
+  if (H && H.d <= 300) { if (G && G.house && G.d > 300) w.push(`The address in the file is ${fmtDist(G.d)} away from the pin`); return { k: 'near', w, why: `OpenStreetMap has ${H.m === 'same' ? 'a hotel with this name' : `a hotel with a similar name (${H.x.name})`} ${H.d <= 25 ? 'at the pin, but its street and building number could not be matched with the file' : `${fmtDist(H.d)} from the pin`}.` }; }
+  if (G && G.house) return { k: 'near', w, why: `The street and building number of the file are ${fmtDist(G.d)} from the pin, but the hotel itself was not found there.` };
+  return { k: 'unk', w, why: e.failed > 1 ? 'The free address service did not answer. Try again later.' : 'OpenStreetMap has no hotel with this name near the pin, and the building number was not found. That does not mean the location is wrong.' };
+}
+const hmBadge = (k, t) => `<span class="hm-st ${HM_ST[k][1]}">${esc(t || HM_ST[k][0])}</span>`;
+const hmGeoTxt = e => !e.geo ? 'Address not found on the map' : e.geo.house ? `${fmtDist(e.geo.d)} (street and building number found)` : `about ${fmtDist(e.geo.d)} (only the street was found, not the building)`;
+const hmBldTxt = e => { const H = e.hotel; return !H ? 'Hotel building not identified' : H.x.osm_type === 'node' ? `Hotel entry ${fmtDist(H.d)} from the pin (building outline not linked to the hotel)` : H.d === 0 ? 'The pin is on the hotel building or grounds' : `Hotel building or grounds ${fmtDist(H.d)} from the pin`; };
+const hmEntTxt = e => { const n = (e.ent || [])[0]; return n ? `${n.main ? 'Main entrance' : 'An entrance (not marked as main)'} mapped, ${fmtDist(n.d)} from the pin` : 'Not mapped, so not verified. Check it in Street View'; };
+const hmAdTxt = (h, e) => { const a = (e.hotel && e.hotel.a.k !== 'none' ? e.hotel.a : null) || (e.rev && e.rev.d <= 25 ? e.rev.a : null); if (!a) return 'Could not be compared at the pin';
+  const y = (v, bad) => v ? '✓' : bad ? '✕ different' : 'not confirmed'; return `Street ${y(a.road)} · Building number ${y(a.num, a.numBad)} · Postal code ${y(a.zip)}`; };
+function hmCheckHtml(h, e) {
+  if (h.noCheck) return `<div class="hm-chk">${hmBadge('unk', 'Not checked')}<div class="sub">This pin was itself placed from OpenStreetMap, so it cannot confirm where the hotel is.</div></div>`;
+  if (!e) return '<div class="hm-chk"><span class="hm-st unk">Checking the location…</span></div>';
+  const o = x => hmLink(`https://www.openstreetmap.org/${x.osm_type}/${x.osm_id}`, 'Proof: OpenStreetMap', x.display_name);
+  return `<div class="hm-chk">${hmBadge(e.v.k)}<div>${esc(e.v.why)}</div>${e.v.w.map(t => `<div class="hm-warn">⚠ ${esc(t)}</div>`).join('')}</div>` + hmRow('Address to pin', esc(hmGeoTxt(e))) + hmRow('Address match', esc(hmAdTxt(h, e))) + hmRow('At the pin', e.rev ? esc(String(e.rev.x.display_name || '').split(', ').slice(0, 4).join(', ')) : '') + hmRow('Building', esc(hmBldTxt(e))) + hmRow('Entrance', esc(hmEntTxt(e))) + (e.hotel ? hmRow('Found as', `${esc(e.hotel.x.name)} ${o(e.hotel.x)}`) : e.far ? hmRow('Found as', o(e.far.x)) : '');
+}
+function hmTable(hs, ck) {   // both hotels side by side, with warnings
+  const [a, b] = hs, d = hmDist(a, b), na = bnoOf(a.street || a.addr), nb = bnoOf(b.street || b.addr), W = [];
+  if (d > 300) W.push(`The two pins are ${fmtDist(d)} apart`); if (bnoDiffer(na, nb)) W.push(`The building numbers in the file differ: ${na} and ${nb}`);
+  hs.forEach((h, i) => ck[i] && ck[i].v.w.forEach(t => W.push(`Hotel ${h.no}: ${t}`)));
+  const row = (t, f) => `<tr><th>${t}</th>${hs.map((h, i) => `<td>${f(h, ck[i])}</td>`).join('')}</tr>`, wait = f => (h, e) => e ? f(h, e) : '<span class="sub">checking…</span>';
+  return `${W.length ? `<div class="hm-warns">${W.map(t => `<div class="hm-warn">⚠ ${esc(t)}</div>`).join('')}</div>` : ck.every(Boolean) ? '<div class="sub">No mismatch warning. See the location status of each hotel below.</div>' : ''}
+    <table><thead><tr><th></th>${hs.map(h => `<th>${esc(h.no)}. ${esc(h.name)}</th>`).join('')}</tr></thead><tbody>${row('Location', wait((h, e) => hmBadge(e.v.k)))}${row('Address in the file', h => esc(h.addr || '-'))}${row('Coordinates', h => `${h.lat.toFixed(6)}, ${h.lon.toFixed(6)}`)}${row('Address to pin', wait((h, e) => esc(hmGeoTxt(e))))}${row('Address match', wait((h, e) => esc(hmAdTxt(h, e))))}${row('Building', wait((h, e) => esc(hmBldTxt(e))))}${row('Entrance', wait((h, e) => esc(hmEntTxt(e))))}</tbody></table>
+    <div class="sub">Checked against OpenStreetMap, which can be incomplete or old. This check is for your information only: it does not change the pair or the audit result.</div>`;
+}
 function hmGoogle(h) {   // documented Google Maps links, no key needed
   const ll = `${h.lat}%2C${h.lon}`;
-  return hmRow('Look closer', [hmLink(`https://www.google.com/maps/@?api=1&map_action=map&center=${ll}&zoom=20&basemap=satellite`, 'Satellite view', 'Google Maps satellite view of this place'),
-    hmLink(`https://www.google.com/maps/@?api=1&map_action=pano&viewpoint=${ll}`, 'Street View', 'Google Street View at this place (where available)'),
-    hmLink(`https://www.google.com/maps/search/?api=1&query=${gq([h.name, h.addr].filter(Boolean).join(', '))}`, 'Google Maps', 'Google Maps: name + address')].join(' '));
+  return hmRow('Google Maps', [hmLink(`https://www.google.com/maps/search/?api=1&query=${ll}`, 'Exact pin', 'Open these exact coordinates in Google Maps'),
+    hmLink(`https://www.google.com/maps/search/?api=1&query=${gq([h.name, h.addr].filter(Boolean).join(', '))}`, 'Hotel listing', 'Search the hotel by name + address in Google Maps'),
+    hmLink(`https://www.google.com/maps/@?api=1&map_action=map&center=${ll}&zoom=20&basemap=satellite`, 'Satellite', 'Google satellite view of this place'),
+    hmLink(`https://www.google.com/maps/dir/?api=1&destination=${ll}`, 'Directions', 'Google Maps directions to this pin'),
+    hmLink(`https://www.google.com/maps/search/?api=1&query=${gq(`hotels near ${h.lat},${h.lon}`)}`, 'Nearby', 'Hotels near this pin in Google Maps')].join(' '))
+    + hmRow('Street View', `${hmLink(`https://www.google.com/maps/@?api=1&map_action=pano&viewpoint=${ll}`, 'Open 360° Street View', 'Google Street View nearest to this pin')}<span class="sub">Opens in a new tab; close it to come back to this map. Google shows the month and year of the picture there. This portal cannot tell in advance if a picture exists or how old it is.</span>`);
 }
 // hotels: [{ no, name, addr, lat, lon, approx, html }]; lines: [{ a, b, text, dash }] (a and b are places in hotels)
-function hotelMap(box, hotels, lines) {
+function hotelMap(box, hotels, lines, opt = {}) {
   HM_LIVE.forEach(x => { if (!x.box.isConnected || x.box === box) x.remove(); });
   box.innerHTML = `<div class="hm"><div class="hm-bar">
       ${hotels.map((h, i) => `<button type="button" class="hm-b hm-go" data-go="${i}" title="Go to ${esc(h.name)} and open its details"><i style="background:${HM_COLORS[i % HM_COLORS.length]}">${esc(h.no)}</i><span>${esc(h.name)}</span></button>`).join('')}
@@ -3209,28 +3353,32 @@ function hotelMap(box, hotels, lines) {
       <button type="button" class="hm-b hm-3" data-act="tilt" aria-pressed="true" title="Switch between the tilted 3D view and the flat view">3D</button>
       <button type="button" class="hm-b hm-3" data-act="spin" aria-pressed="false" title="Turn slowly around the hotels">Rotate</button>
       <button type="button" class="hm-b hm-3" data-act="hills" aria-pressed="false" title="Show the height of the ground (hills)">Hills</button>
-    </div><div class="hm-stage"><div class="hm-map"></div><div class="hm-msg" role="status">Loading the 3D map…</div><aside class="hm-panel hidden" aria-label="Hotel details"></aside></div></div>`;
+      <button type="button" class="hm-b hm-3" data-act="near" aria-pressed="true" title="Show other hotels around">Nearby hotels</button>
+      <button type="button" class="hm-b hm-3" data-act="split" aria-pressed="false" title="Show the normal map and the satellite map side by side">Compare with satellite</button>
+    </div><div class="hm-bar hm-3 hm-styles" role="group" aria-label="Map style">${HM_STYLES.map(([k, t], i) => `<button type="button" class="hm-b" data-sty="${k}" aria-pressed="${i ? 'false' : 'true'}"><i class="sw ${k}"></i>${t}</button>`).join('')}</div>
+    <div class="hm-stage"><div class="hm-map"></div><div class="hm-map2 hidden"></div><div class="hm-note hidden"></div><div class="hm-msg" role="status">Loading the 3D map…</div><aside class="hm-panel hidden" aria-label="Hotel details"></aside></div>${opt.check ? '<div class="hm-cmp"></div>' : ''}</div>`;
   const wrap = box.firstElementChild, q = s => wrap.querySelector(s), stage = q('.hm-stage'), panel = q('.hm-panel'), msg = q('.hm-msg'), el = q('.hm-map');
   const narrow = () => stage.clientWidth < 620, btn = a => q(`[data-act="${a}"]`), press = (a, v) => btn(a).setAttribute('aria-pressed', v ? 'true' : 'false');
-  let map = null, flat = null, dead = false, sel = -1, spinT = 0, spinAt = 0, tilt3 = true, hills = false, timer = 0, pins = [];
-  const self = { box, remove() { if (dead) return; dead = true; clearTimeout(timer); cancelAnimationFrame(spinT); HM_LIVE.delete(self); if (map) map.remove(); if (flat) flat.remove(); map = flat = null; },
+  let map = null, flat = null, dead = false, sel = -1, spinT = 0, spinAt = 0, tilt3 = true, hills = false, timer = 0, pins = [], sty = 'city', base = null, map2 = null, syncing = false, nearOn = true, first = true;
+  const stop = new AbortController(), checks = hotels.map(() => null), country = (hotels.find(h => h.country) || {}).country, note = q('.hm-note'), el2 = q('.hm-map2'), cmpEl = q('.hm-cmp');
+  const self = { box, remove() { if (dead) return; dead = true; clearTimeout(timer); cancelAnimationFrame(spinT); HM_LIVE.delete(self); stop.abort(); if (map2) map2.remove(); map2 = null; if (map) map.remove(); if (flat) flat.remove(); map = flat = null; },
     get map() { return map; } };
   HM_LIVE.add(self);
   const markSel = () => { wrap.querySelectorAll('[data-go]').forEach(b => b.classList.toggle('on', +b.dataset.go === sel)); pins.forEach((p, i) => p.el.classList.toggle('on', i === sel)); };
   function closePanel() { sel = -1; panel.classList.add('hidden'); markSel(); }
   function open(i, fly) {
     const h = hotels[i]; stopSpin(); sel = i; markSel();
-    panel.innerHTML = `<button type="button" class="hm-x" aria-label="Close details">✕</button><div class="hm-h"><i style="background:${HM_COLORS[i % HM_COLORS.length]}">${esc(h.no)}</i><b>${esc(h.name)}</b></div>${h.addr ? `<div class="hm-ad">${esc(h.addr)}</div>` : ''}${h.approx ? '<div class="hm-ap">This place is approximate (city level)</div>' : ''}${h.html || ''}${hmGoogle(h)}<div class="hm-row"><span>Coordinates</span><div>${(+h.lat).toFixed(6)}, ${(+h.lon).toFixed(6)}</div></div>`;
+    panel.innerHTML = `<button type="button" class="hm-x" aria-label="Close details">✕</button><div class="hm-h"><i style="background:${HM_COLORS[i % HM_COLORS.length]}">${esc(h.no)}</i><b>${esc(h.name)}</b></div>${h.addr ? `<div class="hm-ad">${esc(h.addr)}</div>` : ''}${h.approx ? '<div class="hm-ap">This place is approximate (city level)</div>' : ''}${opt.check || h.noCheck ? hmCheckHtml(h, checks[i]) : ''}${hmGoogle(h)}${h.html || ''}<div class="hm-row"><span>Coordinates</span><div>${(+h.lat).toFixed(6)}, ${(+h.lon).toFixed(6)}</div></div>`;
     panel.querySelector('.hm-x').onclick = closePanel; panel.classList.remove('hidden'); panel.scrollTop = 0;
     const off = narrow() ? [0, -stage.clientHeight * .22] : [-150, 0];
-    if (map) map.flyTo({ center: [h.lon, h.lat], zoom: h.approx ? Math.max(map.getZoom(), 13) : Math.max(map.getZoom(), 18.5), pitch: tilt3 ? 60 : 0, offset: off, duration: 1400 });
+    if (map) map.flyTo({ center: [h.lon, h.lat], zoom: h.approx ? Math.max(map.getZoom(), 13) : Math.max(map.getZoom(), 19.5), pitch: tilt3 ? 60 : 0, offset: off, duration: 1400 });
     else if (flat) flat.flyTo([h.lat, h.lon], h.approx ? 13 : Math.max(flat.getZoom(), 19), { duration: 1 });
   }
   function overview(ms) {
     if (flat) { hotels.length === 1 ? flat.setView([hotels[0].lat, hotels[0].lon], hotels[0].approx ? 12 : 18) : flat.fitBounds(hotels.map(h => [h.lat, h.lon]), { padding: [50, 50], maxZoom: 19 }); return; }
     if (!map) return;
     const b = new maplibregl.LngLatBounds(); hotels.forEach(h => b.extend([h.lon, h.lat]));
-    const px = Math.min(170, stage.clientWidth * .26), bearing = tilt3 ? -20 : 0, c = map.cameraForBounds(b, { padding: { left: px, right: px, top: 90, bottom: 60 }, maxZoom: hotels.some(h => !h.approx) ? 18.3 : 12, bearing });
+    const px = Math.min(170, stage.clientWidth * .26), bearing = tilt3 ? -20 : 0, c = map.cameraForBounds(b, { padding: { left: px, right: px, top: 90, bottom: 60 }, maxZoom: hotels.some(h => !h.approx) ? 18.8 : 12, bearing });
     if (c) map.easeTo({ center: c.center, zoom: c.zoom, bearing, pitch: tilt3 ? 55 : 0, duration: ms });
   }
   // pins at (almost) the same place fan out from the same point, and their names go to different sides, so both stay readable and clickable
@@ -3248,11 +3396,51 @@ function hotelMap(box, hotels, lines) {
   function spin(t) { if (!map || !el.isConnected) { spinT = 0; return; } if (spinAt) map.setBearing(map.getBearing() + Math.min(100, t - spinAt) * .012); spinAt = t; spinT = requestAnimationFrame(spin); }
   function setHills(v) {
     hills = v; press('hills', v);
-    if (v && !map.getSource('hm-dem')) {
-      map.addSource('hm-dem', { type: 'raster-dem', encoding: 'terrarium', tileSize: 256, maxzoom: 13, tiles: ['https://s3.amazonaws.com/elevation-tiles-prod/terrarium/{z}/{x}/{y}.png'], attribution: '<a href="https://github.com/tilezen/joerd/blob/master/docs/attribution.md" target="_blank" rel="noopener">Terrain Tiles</a>' });
-    }
-    map.setTerrain(v ? { source: 'hm-dem', exaggeration: 1.3 } : null);
+    if (v && !map.getSource('hm-dem')) map.addSource('hm-dem', hmDem());
+    map.setTerrain(v ? { source: 'hm-dem', exaggeration: sty === 'terrain' ? 1.6 : 1.2 } : null);
   }
+  function setStyle(k) {   // the camera, the chosen hotel and its details stay as they are
+    if (!map || !base || k === sty) return; const was = sty; sty = k; stopSpin(); wrap.querySelectorAll('[data-sty]').forEach(b => b.setAttribute('aria-pressed', b.dataset.sty === k ? 'true' : 'false'));
+    if (k === 'terrain') { hills = true; press('hills', true); } else if (was === 'terrain') { hills = false; press('hills', false); }
+    if (!tilt3 && k !== 'street') { tilt3 = true; press('tilt', true); map.easeTo({ pitch: 60, duration: 600 }); }
+    self.bld = ''; map.setTerrain(null); map.setStyle(hmStyle(base, k, country), { diff: false }); photoNote();
+  }
+  function photoNote() {
+    const p = !!map2 || sty === 'sat' || sty === 'hybrid', low = p && !hmAerial(country), h = hotels[Math.max(0, sel)]; note.classList.toggle('hidden', !low);
+    if (low) note.innerHTML = `No free close-up photo for this country (10 m per pixel). ${hmLink(`https://www.google.com/maps/@?api=1&map_action=map&center=${h.lat}%2C${h.lon}&zoom=20&basemap=satellite`, 'Open Google satellite')}`;
+  }
+  const cam = m => ({ center: m.getCenter(), zoom: m.getZoom(), bearing: m.getBearing(), pitch: m.getPitch() });
+  function follow(from, to) { if (syncing || !map || !map2) return; syncing = true; to().jumpTo(cam(from())); syncing = false; }
+  function setSplit(v) {
+    press('split', v); stage.classList.toggle('split', v); el2.classList.toggle('hidden', !v);
+    if (!v) { if (map2) map2.remove(); map2 = null; el2.innerHTML = ''; map.resize(); photoNote(); return; }
+    map.resize(); map2 = new maplibregl.Map({ container: el2, style: hmStyle(base, 'sat', country), ...cam(map), maxZoom: 24, maxPitch: 85, attributionControl: { compact: true } });
+    hotels.forEach((h, i) => { const e = document.createElement('div'); e.className = 'hm-dot'; e.style.background = HM_COLORS[i % HM_COLORS.length]; e.textContent = h.no; e.title = h.name; e.onclick = () => open(i); new maplibregl.Marker({ element: e }).setLngLat([h.lon, h.lat]).addTo(map2); });
+    map2.on('move', () => follow(() => map2, () => map)); photoNote();
+  }
+  function paintExtra() {   // other hotels around, mapped entrances, and the place of the address in the file
+    if (!map || !map.getSource('hm-near')) return;
+    const seen = [], N = []; if (nearOn) {
+      const add = (name, lat, lon, ad) => { const o = { lat, lon }; if (!name || hotels.some(h => hmName(h, name) && hmDist(h, o) < 60) || seen.some(s => s.name === name && hmDist(s, o) < 60)) return; seen.push({ name, lat, lon }); N.push({ type: 'Feature', properties: { name, ad: ad || '' }, geometry: { type: 'Point', coordinates: [lon, lat] } }); };
+      checks.forEach(e => e && e.near.forEach(x => add(x.name, +x.lat, +x.lon, String(x.display_name || '').split(', ').slice(1, 4).join(', '))));
+      if (map.getSource('openmaptiles')) map.querySourceFeatures('openmaptiles', { sourceLayer: 'poi', filter: ['==', ['get', 'class'], 'lodging'] }).forEach(f => f.geometry.type === 'Point' && add(f.properties.name_en || f.properties['name:latin'] || f.properties.name, f.geometry.coordinates[1], f.geometry.coordinates[0])); }
+    const X = []; checks.forEach((e, i) => { if (!e) return; const c = HM_COLORS[i % HM_COLORS.length], pt = (o, t) => X.push({ type: 'Feature', properties: { t, c }, geometry: { type: 'Point', coordinates: [+o.lon, +o.lat] } });
+      (e.ent || []).slice(0, 6).forEach(n => pt(n, n.main ? 'Main entrance' : 'Entrance'));
+      if (e.geo && e.geo.house && e.geo.d > 8) { pt(e.geo.x, `Address of ${hotels[i].no}`); X.push({ type: 'Feature', properties: { c }, geometry: { type: 'LineString', coordinates: [[hotels[i].lon, hotels[i].lat], [+e.geo.x.lon, +e.geo.x.lat]] } }); } });
+    const key = JSON.stringify([N, X]); if (key === self.ext) return; self.ext = key; self.nearN = N.length;
+    map.getSource('hm-near').setData({ type: 'FeatureCollection', features: N }); map.getSource('hm-x').setData({ type: 'FeatureCollection', features: X });
+  }
+  function openNear(f) {
+    const [lon, lat] = f.geometry.coordinates, h = { name: f.properties.name, addr: f.properties.ad, lat, lon }; stopSpin(); sel = -1; markSel();
+    panel.innerHTML = `<button type="button" class="hm-x" aria-label="Close details">✕</button><div class="hm-h"><i style="background:#475467">H</i><b>${esc(h.name)}</b></div>${h.addr ? `<div class="hm-ad">${esc(h.addr)}</div>` : ''}<div class="sub">Another hotel nearby on OpenStreetMap. It is not part of this pair.</div>${hotels.map(o => hmRow(`To hotel ${esc(o.no)}`, fmtDist(hmDist(o, h)))).join('')}${hmGoogle(h)}`;
+    panel.querySelector('.hm-x').onclick = closePanel; panel.classList.remove('hidden'); panel.scrollTop = 0;
+  }
+  async function runChecks() {
+    if (!opt.check || dead) return; if (cmpEl) cmpEl.innerHTML = hmTable(hotels, checks);
+    for (let i = 0; i < hotels.length; i++) { try { checks[i] = await hmCheck(hotels[i], stop.signal); } catch (e) { return; }
+      if (dead) return; if (cmpEl) cmpEl.innerHTML = hmTable(hotels, checks); const k = panel.querySelector('.hm-chk'); if (sel === i && k) { const t = document.createElement('div'); t.style.display = 'contents'; t.innerHTML = hmCheckHtml(hotels[i], checks[i]); k.replaceWith(t); } paintExtra(); }
+  }
+  self.checks = checks;
   function paintBuildings() {   // the building under each pin gets the colour of the pin
     if (!map || !map.getSource('hm-bld') || !map.getSource('openmaptiles')) return;
     const inRing = (x, y, r) => { let c = false; for (let i = 0, j = r.length - 1; i < r.length; j = i++) if ((r[i][1] > y) !== (r[j][1] > y) && x < (r[j][0] - r[i][0]) * (y - r[i][1]) / (r[j][1] - r[i][1]) + r[i][0]) c = !c; return c; };
@@ -3274,17 +3462,19 @@ function hotelMap(box, hotels, lines) {
     lines.forEach(l => LF.polyline([l.a, l.b].map(i => [hotels[i].lat, hotels[i].lon]), { color: '#2563eb', weight: 2, dashArray: l.dash ? '6 6' : null }).addTo(flat).bindTooltip(l.text));
     overview(0); msg.textContent = 'The 3D map is not available on this computer or network, so this is the flat map.'; setTimeout(() => msg.classList.add('hidden'), 6000);
   }
-  wrap.addEventListener('click', e => { const g = e.target.closest('[data-go]'), a = e.target.closest('[data-act]'); if (g) return open(+g.dataset.go); if (!a) return;
+  wrap.addEventListener('click', e => { const g = e.target.closest('[data-go]'), a = e.target.closest('[data-act]'), y = e.target.closest('[data-sty]'); if (g) return open(+g.dataset.go); if (y) return setStyle(y.dataset.sty); if (!a) return;
     if (a.dataset.act === 'all') { stopSpin(); closePanel(); return overview(1000); } if (!map) return;
     if (a.dataset.act === 'tilt') { tilt3 = !tilt3; press('tilt', tilt3); stopSpin(); map.easeTo({ pitch: tilt3 ? 60 : 0, bearing: tilt3 ? -20 : 0, duration: 900 }); }
     if (a.dataset.act === 'spin') { if (spinT) return stopSpin(); if (!tilt3) { tilt3 = true; press('tilt', true); map.jumpTo({ pitch: 55 }); } spinAt = 0; press('spin', true); spinT = requestAnimationFrame(spin); }
+    if (a.dataset.act === 'near') { nearOn = !nearOn; press('near', nearOn); paintExtra(); } if (a.dataset.act === 'split') setSplit(!map2);
     if (a.dataset.act === 'hills') setHills(!hills); });
+  runChecks();
   ['pointerdown', 'wheel', 'keydown', 'touchstart'].forEach(t => el.addEventListener(t, stopSpin, { passive: true, capture: true }));
   (async () => {
     try {
-      await loadMapLibre(); if (dead) return;
+      [base] = await Promise.all([hmBase(), loadMapLibre()]); if (dead) return;
       let ready = false, tiles = false;
-      map = new maplibregl.Map({ container: el, style: 'https://tiles.openfreemap.org/styles/liberty', center: [hotels[0].lon, hotels[0].lat], zoom: 14, pitch: 40, bearing: -20, maxZoom: 22, maxPitch: 75, attributionControl: { compact: true } });
+      map = new maplibregl.Map({ container: el, style: hmStyle(base, sty, country), center: [hotels[0].lon, hotels[0].lat], zoom: 14, pitch: 40, bearing: -20, maxZoom: 24, maxPitch: 85, attributionControl: { compact: true } });
       timer = setTimeout(() => { if (!tiles) simple(); }, 20000);
       map.on('error', e => { if (!ready || (!tiles && e.sourceId === 'openmaptiles')) simple(); });
       map.on('sourcedata', e => { if (e.sourceId === 'openmaptiles' && e.tile && !tiles) { tiles = true; msg.classList.add('hidden'); } });
@@ -3296,15 +3486,25 @@ function hotelMap(box, hotels, lines) {
         e.addEventListener('click', ev => { ev.stopPropagation(); open(i); }); ['mousedown', 'dblclick', 'touchstart'].forEach(t => e.addEventListener(t, ev => ev.stopPropagation(), { passive: true }));
         return { el: e, m: new maplibregl.Marker({ element: e, anchor: 'bottom' }).setLngLat([h.lon, h.lat]).addTo(map) }; });
       pins.lines = lines.map(l => { const e = document.createElement('div'); e.className = 'hm-dist'; e.textContent = l.text; new maplibregl.Marker({ element: e }).setLngLat([(hotels[l.a].lon + hotels[l.b].lon) / 2, (hotels[l.a].lat + hotels[l.b].lat) / 2]).addTo(map); return { ...l, el: e }; });
-      map.on('move', arrange); map.on('resize', arrange); arrange();
+      map.on('move', () => { arrange(); follow(() => map, () => map2); }); map.on('resize', arrange); arrange();
       map.on('style.load', () => { ready = true;
+        self.bld = self.ext = '';
         map.addSource('hm-bld', { type: 'geojson', data: { type: 'FeatureCollection', features: [] } });
         const top = (map.getStyle().layers.find(x => x.type === 'symbol') || {}).id;
         map.addLayer({ id: 'hm-bld', type: 'fill-extrusion', source: 'hm-bld', minzoom: 14, paint: { 'fill-extrusion-color': ['get', 'c'], 'fill-extrusion-height': ['get', 'h'], 'fill-extrusion-base': ['get', 'b'], 'fill-extrusion-opacity': .75 } });
         map.addSource('hm-lines', { type: 'geojson', data: { type: 'FeatureCollection', features: lines.map(l => ({ type: 'Feature', properties: { d: l.dash ? 1 : 0 }, geometry: { type: 'LineString', coordinates: [l.a, l.b].map(i => [hotels[i].lon, hotels[i].lat]) } })) } });
         [0, 1].forEach(d => map.addLayer({ id: 'hm-lines' + d, type: 'line', source: 'hm-lines', filter: ['==', ['get', 'd'], d], paint: { 'line-color': '#2563eb', 'line-width': 3, ...(d ? { 'line-dasharray': [2, 2] } : {}) } }, top));
-        overview(1200); });
-      map.on('idle', paintBuildings);
+        map.addSource('hm-near', { type: 'geojson', data: { type: 'FeatureCollection', features: [] } }); map.addSource('hm-x', { type: 'geojson', data: { type: 'FeatureCollection', features: [] } });
+        const txt = { 'text-font': ['Noto Sans Bold'], 'text-size': 11.5, 'text-anchor': 'top', 'text-offset': [0, .8], 'text-max-width': 9 }, halo = { 'text-halo-color': '#ffffff', 'text-halo-width': 1.6 };
+        map.addLayer({ id: 'hm-near', type: 'circle', source: 'hm-near', minzoom: 14, paint: { 'circle-radius': ['interpolate', ['linear'], ['zoom'], 14, 3, 18, 7], 'circle-color': '#475467', 'circle-stroke-color': '#ffffff', 'circle-stroke-width': 2 } });
+        map.addLayer({ id: 'hm-near-t', type: 'symbol', source: 'hm-near', minzoom: 16, layout: { 'text-field': ['get', 'name'], ...txt }, paint: { 'text-color': '#344054', ...halo } });
+        map.addLayer({ id: 'hm-x-l', type: 'line', source: 'hm-x', filter: ['==', ['geometry-type'], 'LineString'], paint: { 'line-color': ['get', 'c'], 'line-width': 2, 'line-dasharray': [1, 2] } });
+        map.addLayer({ id: 'hm-x-p', type: 'circle', source: 'hm-x', filter: ['==', ['geometry-type'], 'Point'], paint: { 'circle-radius': 6, 'circle-color': '#ffffff', 'circle-stroke-color': ['get', 'c'], 'circle-stroke-width': 3 } });
+        map.addLayer({ id: 'hm-x-t', type: 'symbol', source: 'hm-x', filter: ['==', ['geometry-type'], 'Point'], layout: { 'text-field': ['get', 't'], ...txt }, paint: { 'text-color': ['get', 'c'], ...halo } });
+        if (hills) setHills(true);
+        if (first) { first = false; overview(1200); } });
+      ['hm-near', 'hm-near-t'].forEach(id => { map.on('click', id, e => { if (e.features[0]) openNear(e.features[0]); }); map.on('mouseenter', id, () => { map.getCanvas().style.cursor = 'pointer'; }); map.on('mouseleave', id, () => { map.getCanvas().style.cursor = ''; }); });
+      map.on('idle', () => { paintBuildings(); paintExtra(); });
     } catch (e) { simple(); }
   })();
   return self;
@@ -3317,12 +3517,12 @@ function pairHotelHtml(p, x) {   // what the portal already knows about this hot
 }
 async function showMap(p) {
   const [A, B] = twoHotels(p), d = A && B ? havM(A, B) : null; if (d == null) return;
-  const closed = modal({ title: `Map - ${p.unitId}`, body: `<div class="sub">Distance between the two hotels (supplier coordinates): <b>${fmtDist(d)}</b>. Click a hotel to open its details.</div><div id="lmap"></div><div class="sub">${HM_HELP}</div>`, buttons: [{ label: 'Close', value: null }] });
+  const closed = modal({ title: `Map - ${p.unitId}`, body: `<div class="sub">Distance between the two hotels (supplier coordinates): <b>${fmtDist(d)}</b>. Click a hotel to open its location check and details.</div><div id="lmap"></div><div class="sub">${HM_HELP}</div>`, buttons: [{ label: 'Close', value: null }] });
   $('modalRoot').querySelector('.modal').classList.add('wide', 'mapw');
-  const hm = hotelMap($('lmap'), [A, B].map((x, i) => ({ no: i + 1, name: x.hotelName || `Hotel ${i + 1}`, addr: x.address, lat: +x.lat, lon: +x.long, html: pairHotelHtml(p, x) })), [{ a: 0, b: 1, text: fmtDist(d) }]);
+  const hm = hotelMap($('lmap'), [A, B].map((x, i) => ({ no: i + 1, name: x.hotelName || `Hotel ${i + 1}`, addr: x.address, street: x.street, city: x.city, country: x.country, lat: +x.lat, lon: +x.long, html: pairHotelHtml(p, x) })), [{ a: 0, b: 1, text: fmtDist(d) }], { check: true });
   await closed; hm.remove();
 }
-const HM_HELP = 'Scroll to zoom, drag to move, hold the right mouse button (or Ctrl) and drag to tilt and turn. On a phone, use two fingers. The hotel building is coloured when the pin is on it. Map © OpenStreetMap contributors, OpenFreeMap.';
+const HM_HELP = 'Scroll or double-click to zoom, drag to move, hold the right mouse button (or Ctrl) and drag to tilt and turn. On a phone, use two fingers. The hotel building is coloured when the pin is on it. Map © OpenStreetMap contributors, OpenFreeMap.';
 // ---------- undo (last 10 actions of this browser) ----------
 const UNDO_KEY = 'auditUndo' + (cfg.suffix || '');
 const undoList = () => { try { return JSON.parse(localStorage.getItem(UNDO_KEY) || '[]'); } catch (e) { return []; } };
@@ -5165,7 +5365,7 @@ async function cmpMap() {
   if (!have.length) { if (cmpLmap) { cmpLmap.remove(); cmpLmap = null; } $('cmpmap').innerHTML = `<div class="empty" style="padding:30px;text-align:center">${W ? (CMP.running ? 'Locating the hotels…' : 'Location not found for any hotel') : 'Locating the hotels…'}</div>`; return; }
   $('cmpmaphelp').textContent = `Click a hotel to open its details. ${HM_HELP} Dashed line = at least one pin is only approximate (city level).`;
   const at = new Map(have.map((x, k) => [x.i, k])), L2 = R.pairs.filter(p => pts[p.i] && pts[p.j]).map(p => { const a = pts[p.i], b = pts[p.j]; return { a: at.get(p.i), b: at.get(p.j), text: cmpKm(cmpDist(a, b)), dash: a.level === 'city' || b.level === 'city' }; });
-  const hs = have.map(x => { const h = R.hs[x.i]; return { no: x.i + 1, name: h.HotelName || `Hotel ${x.i + 1}`, addr: [h.Line1, h.Line2, h.CityName, h.StateName, h.ZipCode, h.CountryName].filter(Boolean).join(', '), lat: +x.lat, lon: +x.lon, approx: x.level === 'city', html: cmpHotelHtml(x.i) }; });
+  const hs = have.map(x => { const h = R.hs[x.i]; return { no: x.i + 1, name: h.HotelName || `Hotel ${x.i + 1}`, addr: [h.Line1, h.Line2, h.CityName, h.StateName, h.ZipCode, h.CountryName].filter(Boolean).join(', '), lat: +x.lat, lon: +x.lon, country: h.CountryName, noCheck: true, approx: x.level === 'city', html: cmpHotelHtml(x.i) }; });
   const key = JSON.stringify([hs, L2]); if (cmpLmap && cmpLmap.key === key && $('cmpmap').firstElementChild) return;   // nothing changed: keep the view the user is looking at
   cmpLmap = hotelMap($('cmpmap'), hs, L2); cmpLmap.key = key;
 }
