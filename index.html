@@ -3158,9 +3158,9 @@ async function showMap(p) {
   modal({ title: `Map - ${p.unitId}`, body: `<div class="sub">Distance between the two hotels (supplier coordinates): <b>${fmtDist(d)}</b></div><div id="lmap" class="lmap"></div><div class="sub">Map © OpenStreetMap contributors</div>`, buttons: [{ label: 'Close', value: null }] });
   document.querySelector('.modal').classList.add('wide');
   try { await loadLeaflet(); } catch (e) { $('lmap').innerHTML = '<div class="empty">The map could not be loaded (no internet or the map site is blocked).</div>'; return; }
-  const m = L.map('lmap'); L.tileLayer('https://tile.openstreetmap.org/{z}/{x}/{y}.png', { maxZoom: 19, attribution: '© OpenStreetMap' }).addTo(m);
-  const pts = [A, B].map((x, i) => { const ll = [+x.lat, +x.long]; L.marker(ll).addTo(m).bindTooltip(`${i ? 'B' : 'A'}: ${x.hotelName}`, { permanent: true }); return ll; });
-  L.polyline(pts).addTo(m); m.fitBounds(pts, { padding: [40, 40], maxZoom: 17 });
+  const LF = window.L, m = LF.map('lmap'); LF.tileLayer('https://tile.openstreetmap.org/{z}/{x}/{y}.png', { maxZoom: 19, attribution: '© OpenStreetMap' }).addTo(m);
+  const pts = [A, B].map((x, i) => { const ll = [+x.lat, +x.long]; LF.marker(ll).addTo(m).bindTooltip(`${i ? 'B' : 'A'}: ${x.hotelName}`, { permanent: true }); return ll; });
+  LF.polyline(pts).addTo(m); m.fitBounds(pts, { padding: [40, 40], maxZoom: 17 });
 }
 // ---------- undo (last 10 actions of this browser) ----------
 const UNDO_KEY = 'auditUndo' + (cfg.suffix || '');
