@@ -2422,7 +2422,7 @@ const badLink = (root, id) => [...root.querySelectorAll(`#${id} input`)].map(i =
 const readLinks = (root, id) => [...new Set([...root.querySelectorAll(`#${id} input`)].map(i => i.value.trim()).filter(Boolean))].slice(0, 30).map(url => ({ url, site: siteOfUrl(url) }));
 const rowsTxt = r => { r = (r || []).map(Number).sort((a, b) => a - b); return !r.length ? '' : r.length === 2 && r[1] === r[0] + 1 ? `Rows ${r[0]}-${r[1]}` : `Excel rows ${r.join(', ')}`; };   // Excel row numbers of the pair (header row not counted)
 const pairBad = p => !p.provisional && Array.isArray(p.excelRows) && p.excelRows.length > 0 && p.excelRows.length !== 2;
-const BUILD = '2026-12-31-wrong-web-label';
+const BUILD = '2027-01-02-copy-id';
 async function checkBuild() { try { const h = await fetch(location.pathname + '?v=' + Date.now(), { cache: 'no-store' }).then(r => r.text()); const m = h.match(/const BUILD = '([^']+)'/); if (m && m[1] !== BUILD && !document.getElementById('newver')) document.body.insertAdjacentHTML('afterbegin', `<div id="newver" style="position:fixed;top:8px;left:50%;transform:translateX(-50%);z-index:9999;background:#1d4ed8;color:#fff;padding:8px 14px;border-radius:10px;font-size:13px;box-shadow:0 6px 18px rgba(0,0,0,.2)">A newer version of the portal is available. <button type="button" onclick="location.reload()" style="margin-left:8px;background:#fff;color:#1d4ed8;border:0;border-radius:7px;padding:3px 10px;font-weight:700;cursor:pointer">Reload</button></div>`); } catch (e) {} }
 setTimeout(checkBuild, 15000); setInterval(checkBuild, 10 * 60 * 1000);
 const unitNum = u => String(parseInt(String(u || '').replace(/\D/g, ''), 10));
@@ -2547,6 +2547,8 @@ function hotelCell(p) {
 // Hotel names: double-click selects one word (the browser's own behaviour), triple-click the whole name without its number,
 // and dragging over the pair copies both hotels with their numbers.
 document.addEventListener('mousedown', e => { const b = e.button === 0 && e.detail >= 3 && e.target.closest && e.target.closest('.hotel > b'); if (b) { e.preventDefault(); getSelection().selectAllChildren(b); } });
+// Double-click on Windows also selects the space after a word. When only one ID is selected (16444116 or M16444116), copy it without spaces.
+document.addEventListener('copy', e => { const s = String(getSelection()), id = s.trim(); if (e.clipboardData && s !== id && /^M?\d+$/i.test(id)) { e.clipboardData.setData('text/plain', id); e.preventDefault(); } });
 const ICON_P = '<svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="#9333ea" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="5" width="18" height="14" rx="2"/><circle cx="9" cy="11" r="2"/><path d="M21 16l-5-5-8 8"/></svg>';
 function siteStatusOf(p) {
   if (p.siteStatus) return p.siteStatus;
