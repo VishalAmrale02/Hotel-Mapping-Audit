@@ -2476,7 +2476,7 @@ const badLink = (root, id) => [...root.querySelectorAll(`#${id} input`)].map(i =
 const readLinks = (root, id) => [...new Set([...root.querySelectorAll(`#${id} input`)].map(i => i.value.trim()).filter(Boolean))].slice(0, 30).map(url => ({ url, site: siteOfUrl(url) }));
 const rowsTxt = r => { r = (r || []).map(Number).sort((a, b) => a - b); return !r.length ? '' : r.length === 2 && r[1] === r[0] + 1 ? `Rows ${r[0]}-${r[1]}` : `Excel rows ${r.join(', ')}`; };   // Excel row numbers of the pair (header row not counted)
 const pairBad = p => !p.provisional && Array.isArray(p.excelRows) && p.excelRows.length > 0 && p.excelRows.length !== 2;
-const BUILD = '2027-01-02-fast-results';
+const BUILD = '2027-01-02-accept-decision';
 async function checkBuild() { try { const h = await fetch(location.pathname + '?v=' + Date.now(), { cache: 'no-store' }).then(r => r.text()); const m = h.match(/const BUILD = '([^']+)'/); if (m && m[1] !== BUILD && !document.getElementById('newver')) document.body.insertAdjacentHTML('afterbegin', `<div id="newver" style="position:fixed;top:8px;left:50%;transform:translateX(-50%);z-index:9999;background:#1d4ed8;color:#fff;padding:8px 14px;border-radius:10px;font-size:13px;box-shadow:0 6px 18px rgba(0,0,0,.2)">A newer version of the portal is available. <button type="button" onclick="location.reload()" style="margin-left:8px;background:#fff;color:#1d4ed8;border:0;border-radius:7px;padding:3px 10px;font-weight:700;cursor:pointer">Reload</button></div>`); } catch (e) {} }
 setTimeout(checkBuild, 15000); setInterval(checkBuild, 10 * 60 * 1000);
 const unitNum = u => String(parseInt(String(u || '').replace(/\D/g, ''), 10));
@@ -3243,19 +3243,31 @@ async function undoRows(table, ids) {
 // ---------- reason popup (Accept / Change / I disagree / Apply to similar) ----------
 let PRESETS = null;
 async function loadPresets(force) { if (PRESETS && !force) return PRESETS; const { data } = await sb.from(T('reason_presets')).select('*').order('sort').order('label'); PRESETS = data || []; return PRESETS; }
-async function reasonDialog(title, intro, o = {}) {
-  const pr0 = (await loadPresets()).filter(x => x.active !== false);
-  const pr = modal({ title, body: `<div>${intro}</div><div class="rsel">
-      <label class="opt"><input type="radio" name="rmode" value="preset" checked><span style="flex:1">Preset reason<select id="rpre" style="width:100%;margin-top:4px">${pr0.map(x => `<option>${esc(x.label)}</option>`).join('')}</select></span></label>
+const AKA_REASON = 'Also known as found';
+// The general reasons of Settings -> Preset reasons, by meaning: same hotel, different hotels, double web, manual check. Any other reason fits every decision.
+const PRESET_FIT = { 'building number is different': 'diff', 'street/area is different': 'diff', 'different property type (hotel vs apartment)': 'diff', 'same building, different name (aka / formerly known as)': 'same', 'double web listing found on expedia/booking/hotels.com': 'dw', 'name same but different city/country': 'diff', 'photos do not match': 'diff', 'photos match': 'same', 'coordinates far apart': 'diff', 'coordinates same': 'same', 'different chain/brand branch': 'diff', 'need manual check': 'nmc' };
+function presetFits(label, v, rej) {   // rej: Rejected / Add New, where Error means the same hotel
+  const f = PRESET_FIT[String(label || '').trim().toLowerCase()] || 'any';
+  return f === 'any' || (f === 'nmc' ? v === 'Needs Manual Check' : v === (f === 'diff' ? (rej ? 'Not an Error' : 'Different') : f === 'same' ? (rej ? 'Error' : 'Same') : rej ? 'Error' : 'Different'));
+}
+const reasonKey = t => String(t || '').toLowerCase().replace(/\([^)]*\)/g, ' ').replace(/[^a-z0-9]+/g, ' ').replace(/\b(are|is|to|the|a)\b/g, ' ').replace(/\s+/g, ' ').trim();   // "Coordinates far apart" = "Coordinates are far apart"
+async function reasonDialog(title, intro, o = {}) {   // o.decide = { R, v, cur, head(v), intro(v), aka: 0 | 1 | 2, rej }: choose the decision here too, as in "Mark wrong" (02-01-2027)
+  const D = o.decide, pr0 = !D || !D.aka ? (await loadPresets()).filter(x => x.active !== false) : [];   // aka: 0 double web, 1 no double web, 2 no double web and an also-known-as name found
+  const decReasons = v => { const l = (D.R.find(x => x[0] === v) || D.R[0])[2].filter(t => !D.aka || t !== AKA_REASON), seen = new Set(l.map(reasonKey));
+    const all = D.aka ? [AKA_REASON, ...l] : [...l, ...pr0.map(x => x.label).filter(t => presetFits(t, v, D.rej) && !seen.has(reasonKey(t)) && seen.add(reasonKey(t)))];   // double web: the "Mark wrong" reasons, then the general ones that fit, no repeats
+    return all.map((t, i) => `<option${D.aka && i === (D.aka === 2 ? 0 : 1) ? ' selected' : ''}>${esc(t)}</option>`).join(''); };
+  const pr = modal({ title, body: `<div id="rintro">${intro}</div>${D ? `<label class="f">Correct decision <select id="rdv">${D.R.map(x => `<option value="${esc(x[0])}"${x[0] === D.v ? ' selected' : ''}>${esc(x[1])}</option>`).join('')}</select></label>` : ''}<div class="rsel">
+      <label class="opt"><input type="radio" name="rmode" value="preset" checked><span style="flex:1">Preset reason<select id="rpre" style="width:100%;margin-top:4px">${D ? decReasons(D.v) : pr0.map(x => `<option>${esc(x.label)}</option>`).join('')}</select></span></label>
       <label class="opt"><input type="radio" name="rmode" value="custom"><span style="flex:1">Custom / manual reason<textarea id="rcus" style="width:100%;margin-top:4px;height:64px" placeholder="Write the reason (even 2-3 words). The pair is then marked Manually verified."></textarea></span></label>
       <label class="opt"><input type="radio" name="rmode" value="none"><span>No reason (monthly error / not an error)<br><span class="sub">Similar pairs will go to Manual Check next time ("Similar to past correction"). After 2 matching answers the portal decides them itself.</span></span></label></div>
       ${linkRows('rlinks', [])}${o.noMistake ? '' : mistakeSel('rmist', o.mistake)}
       ${ME ? '' : `<label class="f">Your name <input type="text" id="mname" value="${esc(myName())}"></label>`}<div class="msg bad merr"></div>`,
     buttons: [{ label: 'Cancel', cls: 'ghost', value: null }, { label: 'Save',
-      validate: r => { const m = r.querySelector('input[name=rmode]:checked').value; if (m === 'custom' && !r.querySelector('#rcus').value.trim()) return 'Please write the reason, or choose another option.'; { const bad = badLink(r, 'rlinks'); if (bad) return 'Please check this link (it must start with http:// or https://): ' + bad; } if (m === 'preset' && !r.querySelector('#rpre').value) return 'Please choose a reason.'; if (!ME && !r.querySelector('#mname').value.trim()) return 'Please enter your name.'; return ''; },
-      value: r => { const m = r.querySelector('input[name=rmode]:checked').value; return { code: m, reason: m === 'preset' ? r.querySelector('#rpre').value : m === 'custom' ? r.querySelector('#rcus').value.trim() : 'No reason (monthly error / not an error)', noReason: m === 'none', name: ME ? myName() : r.querySelector('#mname').value.trim(), links: readLinks(r, 'rlinks'), mistake: (r.querySelector('#rmist') || {}).value || null }; } }] });
+      validate: r => { const m = r.querySelector('input[name=rmode]:checked').value; if (D && r.querySelector('#rdv').value === D.cur) return 'This pair already has this decision. Please choose another decision.'; if (m === 'custom' && !r.querySelector('#rcus').value.trim()) return 'Please write the reason, or choose another option.'; { const bad = badLink(r, 'rlinks'); if (bad) return 'Please check this link (it must start with http:// or https://): ' + bad; } if (m === 'preset' && !r.querySelector('#rpre').value) return 'Please choose a reason.'; if (!ME && !r.querySelector('#mname').value.trim()) return 'Please enter your name.'; return ''; },
+      value: r => { const m = r.querySelector('input[name=rmode]:checked').value; return { ...(D ? { v: r.querySelector('#rdv').value } : {}), code: m, reason: m === 'preset' ? r.querySelector('#rpre').value : m === 'custom' ? r.querySelector('#rcus').value.trim() : 'No reason (monthly error / not an error)', noReason: m === 'none', name: ME ? myName() : r.querySelector('#mname').value.trim(), links: readLinks(r, 'rlinks'), mistake: (r.querySelector('#rmist') || {}).value || null }; } }] });
   const root = $('modalRoot'); wireLinks(root);
   root.querySelector('#rcus').addEventListener('focus', () => { root.querySelector('input[name=rmode][value=custom]').checked = true; });
+  if (D) root.querySelector('#rdv').onchange = e => { const v = e.target.value; root.querySelector('.mh').textContent = D.head(v); root.querySelector('#rintro').innerHTML = D.intro(v); root.querySelector('#rpre').innerHTML = decReasons(v); root.querySelector('.merr').textContent = ''; };
   return pr.then(v => { if (v) saveName(v.name); return v; });
 }
 function siteOfUrl(u) {
@@ -3386,8 +3398,10 @@ async function editEntry(table, row, o = {}) {   // Edit a decision / correction
 }
 async function acceptSuggestion(p, v) {
   const s = suggOf(p); if (!s) return;
-  const r = await reasonDialog(`${s.v === v ? 'Accept' : 'Change to'} ${L(v)} - ${p.unitId}`, `Suggested decision: <b>${esc(L(s.v))}</b> - ${esc(s.why)}<br>You are saving: <b>${esc(L(v))}</b>. Why?`, { mistake: simMistake(p) });
-  if (!r) return;
+  const head = x => `${s.v === x ? 'Accept' : 'Change to'} ${L(x)} - ${p.unitId}`, intro = x => `Suggested decision: <b>${esc(L(s.v))}</b> - ${esc(s.why)}<br>You are saving: <b>${esc(L(x))}</b>. Why?`;
+  const dw = !!(p.doubleWeb || (p.doubleWebAll || []).length), aka = dw ? 0 : akaProof(p).state === 'found' ? 2 : 1;   // "Also known as found" first when there is no double web; chosen when the Found box shows
+  const r = await reasonDialog(head(v), intro(v), { mistake: simMistake(p), decide: { R: modeOf(currentJob) === 'dup' ? DUP_REASONS : REJ_REASONS, v, cur: finalVerdict(p), head, intro, aka, rej: modeOf(currentJob) === 'rej' } });
+  if (!r) return; v = r.v || v;
   const data = await saveDecisions([p], v, r, () => s.v, s.v === v ? 'Accepted suggestion' : 'Changed suggestion'); if (!data) return;
   await reloadHuman(); toast(`${p.unitId}: ${L(v)} saved.`, 'Apply to similar pairs', () => applySimilar(p));
 }
