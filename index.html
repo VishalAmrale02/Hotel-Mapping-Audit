@@ -2634,9 +2634,20 @@ function akaShown(p) {   // [{ name, links }]: names other than the hotel's own,
     ns.forEach((n, k) => { if (!k || (own.has(k) && (own.size < 2 || ns.size < 2))) return;   // the hotel's own name alone is not another name
       urls.add(l.url); if (!by.has(k)) by.set(k, { name: n, links: [], rank: own.has(k) ? 1 : k.split(' ').some(w => !known.has(w)) ? 0 : 2 }); by.get(k).links.push(l); }); });
   const all = [...by.values()].sort((a, b) => a.rank - b.rank), seen = new Set(), out = [];
-  all.forEach(x => { if (x.links.some(l => !seen.has(l.url)) || (out.length < 3 && x.rank < 2)) { out.push(x); x.links.forEach(l => seen.add(l.url)); } });
+  const keep = new Set([...new Set(all.flatMap(x => x.links.map(l => l.url)))].slice(0, 4));   // at most 4 different pages
+  all.forEach(x => { x.links = x.links.filter(l => keep.has(l.url)); });
+  all.forEach(x => { if (x.links.some(l => !seen.has(l.url)) || (x.links.length && out.length < 3 && x.rank < 2)) { out.push(x); x.links.forEach(l => seen.add(l.url)); } });
   return out;
 }
+// Double web pair whose other-name search found nothing: 2 to 4 pages of this hotel that the audit opened (saved links only), other websites first, each website once before a second page of it.
+function akaChecked(p) {
+  if (!p.akaSearch || (((p.doubleWeb || {}).listings) || []).length < 2 || ((p.akaCheck || {}).links || []).length || (p.aka || []).some(l => l.linkStatus !== 'open') || (p.links || []).some(l => AKA_RX.test(l.whatItShows || ''))) return [];   // a name seen on a page that did not open is not "no other name"
+  const seen = new Set(), sites = new Set(), first = [], more = [];
+  [...(p.aka || []), ...(p.links || []), ...(p.listings || [])].forEach(l => { if (!l || l.linkStatus !== 'open' || !/^https?:\/\//i.test(l.url || '') || seen.has(l.url)) return;
+    seen.add(l.url); (sites.has(l.site) ? more : first).push(l); sites.add(l.site); });
+  return [...first, ...more].slice(0, 4);
+}
+const akaCheckedHtml = l => l.length ? `<div class="lkgrp"><div class="lkh">Also known as proof</div><div class="sub" style="margin-bottom:3px">Checked, no other name</div><div class="lkc">${linkChips(l.map(x => ({ url: x.url, site: x.site, tip: proofTxt(x) || [x.name, x.address].filter(Boolean).join(' · ') })))}</div></div>` : '';
 const akaProofHtml = found => found.length ? `<div class="lkgrp"><div class="lkh">Also known as proof <span class="akaok">Found</span></div>${found.map(x => `<div class="akaname">${esc(x.name)}</div><div class="lkc">${linkChips(x.links.map(l => ({ url: l.url, site: l.site, tip: proofTxt(l) })))}</div>`).join('')}</div>` : '';
 const linksCell = p => { const a = addedHtml(p), l = auditLinks(p); return a && l === '<span class="sub">—</span>' ? a : l + a; };
 function auditLinks(p) {
@@ -2651,7 +2662,7 @@ function auditLinks(p) {
   const grp = (h, l) => l.length ? `<div class="lkgrp"><div class="lkh">${h}</div><div class="lkc">${linkChips(l)}</div></div>` : '';
   const two = twoHotels(p), akN = akaNamesOf(p.aka, two.map(x => x.hotelName)), akP = two[0] ? [two[0].city, two[0].country].filter(Boolean).join(' ') : '';
   const akDw = akN.length ? `<div class="lkh">Double web - other names</div>${akaDwHtml(akN, akP)}` : '';
-  return `<div class="links">${grp('Double web links (Booking.com, Expedia, Hotels.com)', otaL)}${akaProofHtml(akF)}${akDw}${grp('Extra proof (other websites)', exL)}${gL.length ? `<div class="lkc" style="margin-top:4px">${linkChips(gL)}</div>` : ''}</div>`;
+  return `<div class="links">${grp('Double web links (Booking.com, Expedia, Hotels.com)', otaL)}${akF.length ? akaProofHtml(akF) : akaCheckedHtml(akaChecked(p))}${akDw}${grp('Extra proof (other websites)', exL)}${gL.length ? `<div class="lkc" style="margin-top:4px">${linkChips(gL)}</div>` : ''}</div>`;
 }
 function reasonCell(p) {
   const c = corrOf(p);
