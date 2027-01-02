@@ -230,6 +230,7 @@
   input.rowchk { width: 16px; height: 16px; cursor: pointer; }
   .ss { font-size: 12.5px; line-height: 1.6; }
   .ss b { font-weight: 600; }
+  .akaok { color: var(--ok); text-transform: none; letter-spacing: 0; margin-left: 4px; white-space: nowrap; } .akaname { font-size: 12.5px; font-weight: 600; margin: 4px 0 3px; overflow-wrap: anywhere; }
   .akadw { display: flex; flex-direction: column; gap: 4px; margin-top: 4px; } .akadwr { display: flex; flex-wrap: wrap; align-items: center; gap: 4px; } .akan { font-size: 12.5px; font-weight: 600; margin-right: 2px; overflow-wrap: anywhere; }
   .lkh { font-size: 11.5px; font-weight: 700; color: var(--muted); text-transform: uppercase; letter-spacing: .04em; margin-top: 4px; }
   .partial { font-size: 12.5px; color: var(--muted); margin-right: 10px; }
@@ -2618,24 +2619,39 @@ function akaDwHtml(names, place) {   // one line per other name, each with its o
   if (!names.length) return '';
   return `<div class="akadw">${names.map(n => `<div class="akadwr"><span class="akan">"${esc(n)}"</span> ${akaDwLinks(n, place).map(([s, u]) => `<a class="lkchip" href="${esc(u)}" target="_blank" rel="noopener" title="${esc(s + ' search: ' + n + (place ? ', ' + place : ''))}">${esc(s)}</a>`).join('')}</div>`).join('')}</div>`;
 }
-const akaNote = p => p.akaCheck && (p.akaCheck.links || []).length ? '' : (p.aka || []).length || (p.links || []).some(l => AKA_RX.test(l.whatItShows || '')) ? '' : p.akaSearch ? `No other name found. ${(p.akaSearch.sitesChecked || []).length ? 'Websites checked: ' + p.akaSearch.sitesChecked.join(', ') : 'Websites checked: not recorded'}` : '';
-// Pairs that carry unusedLinks: say so when fewer than 2 also-known-as links were found (2 to 3 exact links are enough, rule 29-12-2026).
-const akaFew = p => { const n = new Set((p.aka || []).filter(l => l && l.url).map(l => l.url)).size, s = (p.akaSearch || {}).sitesChecked || [];
-  return Array.isArray(p.unusedLinks) && n && n < 2 ? `Only ${n} valid link${n === 1 ? '' : 's'} found. Websites checked: ${s.length ? s.join(', ') : 'not recorded'}` : ''; };
+// "Also known as proof": only names read on a page that was opened in the audit (linkStatus open + nameShown). Each name keeps the links of the pages that show it.
+const akaKey = x => String(x || '').toLowerCase().normalize('NFKD').replace(/\p{M}/gu, '').replace(/[^\p{L}\p{N}]+/gu, ' ').trim();
+function akaPageNames(t) {
+  const clean = x => { x = x.replace(/["“”]/g, '').replace(/^[\s,:'‘’(-]+|[\s,:'‘’-]+$/g, '').trim(); return /\)$/.test(x) && !x.includes('(') ? x.slice(0, -1).trim() : x; };
+  return String(t || '').replace(/[\s,;(–-]*\b(also known as(?: list)?(?: of name variants)?(?:, e\.g\.)?|(?:formerly|previously|originally)(?: (?:known as|named|called))?(?: opened)?(?: in \d{4})?(?: as)?|(?:former|previous|other|local hotel) names?|former(?= [A-Z0-9])|ex\.?(?= [A-Z]))(?![\p{L}-])\s*:?\s*/giu, (m, w) => /^also/i.test(w) ? ';\u0001' : ';')
+    .split(/;|\s\/\s|\s\|\s/).flatMap(x => x[0] === '\u0001' ? x.slice(1).split(/,\s+/) : [x]).map(clean).filter(x => x.length > 2 && x.length <= 80 && /\p{L}/u.test(x));
+}
+function akaShown(p) {   // [{ name, links }]: names other than the hotel's own, at most 3 unless a link needs another one
+  const two = twoHotels(p), own = new Set(two.map(x => akaKey(x.hotelName)).filter(Boolean)), by = new Map(), urls = new Set();
+  const known = new Set(['hotel', 'hotels', 'the', 'and', 'by', 'a', 'an', ...two.flatMap(x => akaKey([x.hotelName, x.city, x.country].join(' ')).split(' '))]);
+  (p.aka || []).forEach(l => { if (!l || l.linkStatus !== 'open' || !/^https?:\/\//i.test(l.url || '') || urls.has(l.url)) return;
+    const ns = new Map(akaPageNames(l.nameShown).map(n => [akaKey(n), n]));
+    ns.forEach((n, k) => { if (!k || (own.has(k) && (own.size < 2 || ns.size < 2))) return;   // the hotel's own name alone is not another name
+      urls.add(l.url); if (!by.has(k)) by.set(k, { name: n, links: [], rank: own.has(k) ? 1 : k.split(' ').some(w => !known.has(w)) ? 0 : 2 }); by.get(k).links.push(l); }); });
+  const all = [...by.values()].sort((a, b) => a.rank - b.rank), seen = new Set(), out = [];
+  all.forEach(x => { if (x.links.some(l => !seen.has(l.url)) || (out.length < 3 && x.rank < 2)) { out.push(x); x.links.forEach(l => seen.add(l.url)); } });
+  return out;
+}
+const akaProofHtml = found => found.length ? `<div class="lkgrp"><div class="lkh">Also known as proof <span class="akaok">Found</span></div>${found.map(x => `<div class="akaname">${esc(x.name)}</div><div class="lkc">${linkChips(x.links.map(l => ({ url: l.url, site: l.site, tip: proofTxt(l) })))}</div>`).join('')}</div>` : '';
 const linksCell = p => { const a = addedHtml(p), l = auditLinks(p); return a && l === '<span class="sub">—</span>' ? a : l + a; };
 function auditLinks(p) {
   const seen = new Set();
   const uniq = l => { if (!l.url || seen.has(l.url)) return false; seen.add(l.url); return true; };
   const otaL = (p.listings || []).filter(uniq).sort((a, b) => OTAS.indexOf(a.site) - OTAS.indexOf(b.site)).map(l => ({ url: l.url, site: l.site, tip: [l.name, l.address && !/^not captured/i.test(l.address) ? l.address : ''].filter(Boolean).join(' · ') }));
-  const isAka = l => (p.aka || []).some(a => a.url === l.url);
-  const akL = [...new Map([...((p.akaCheck || {}).links || []).map(l => ({ url: l.url, site: l.site, whatItShows: `${l.name} (${l.mark})` })), ...(p.aka || []), ...(p.links || []).filter(isAka)].filter(l => l && l.url).map(l => [l.url, l])).values()].map(l => { seen.add(l.url); return { url: l.url, site: l.site, tip: proofTxt(l) }; });
+  [...((p.akaCheck || {}).links || []), ...(p.aka || [])].forEach(l => { if (l && l.url) seen.add(l.url); });   // never repeated under Extra proof
+  const akF = akaShown(p);
   const exL = (p.links || []).filter(uniq).map(l => ({ url: l.url, site: l.site, tip: proofTxt(l) }));
-  const g0 = twoHotels(p)[0], gL = g0 ? [{ url: `https://www.google.com/search?q=${gq([g0.hotelName, g0.address].filter(Boolean).join(', '))}`, site: 'Google search', tip: 'Google search: ' + [g0.hotelName, g0.address].filter(Boolean).join(', ') }] : [];
-  if (!otaL.length && !akL.length && !exL.length && !gL.length && !akaNamesOf(p.aka, twoHotels(p).map(x => x.hotelName)).length) return '<span class="sub">—</span>';
-  const grp = (h, l, note) => l.length ? `<div class="lkgrp"><div class="lkh">${h}</div><div class="lkc">${linkChips(l)}</div>${note ? `<div class="sub" style="margin-top:4px">${esc(note)}</div>` : ''}</div>` : '';
+  const g0 = twoHotels(p)[0], gL = g0 && akF.length ? [{ url: `https://www.google.com/search?q=${gq([g0.hotelName, g0.address].filter(Boolean).join(', '))}`, site: 'Google search', tip: 'Google search: ' + [g0.hotelName, g0.address].filter(Boolean).join(', ') }] : [];
+  if (!otaL.length && !akF.length && !exL.length && !gL.length && !akaNamesOf(p.aka, twoHotels(p).map(x => x.hotelName)).length) return '<span class="sub">—</span>';
+  const grp = (h, l) => l.length ? `<div class="lkgrp"><div class="lkh">${h}</div><div class="lkc">${linkChips(l)}</div></div>` : '';
   const two = twoHotels(p), akN = akaNamesOf(p.aka, two.map(x => x.hotelName)), akP = two[0] ? [two[0].city, two[0].country].filter(Boolean).join(' ') : '';
   const akDw = akN.length ? `<div class="lkh">Double web - other names</div>${akaDwHtml(akN, akP)}` : '';
-  return `<div class="links">${grp('Double web links (Booking.com, Expedia, Hotels.com)', otaL)}${grp('Also known as proof', akL, akaFew(p))}${akaNote(p) ? `<div class="lkgrp"><div class="lkh">Also known as proof</div><div class="sub">${esc(akaNote(p))}</div></div>` : ''}${akDw}${grp('Extra proof (other websites)', exL)}<div class="lkc" style="margin-top:4px">${linkChips(gL)}</div></div>`;
+  return `<div class="links">${grp('Double web links (Booking.com, Expedia, Hotels.com)', otaL)}${akaProofHtml(akF)}${akDw}${grp('Extra proof (other websites)', exL)}${gL.length ? `<div class="lkc" style="margin-top:4px">${linkChips(gL)}</div>` : ''}</div>`;
 }
 function reasonCell(p) {
   const c = corrOf(p);
