@@ -1010,8 +1010,8 @@ body.mode-rej .uico:hover { border-color: #dc2626; color: #b91c1c; background: #
     <div id="cmpmapw" class="hidden"><div id="cmpmap" class="cmpmap"></div><div id="cmpmapinfo" class="sub" style="margin-top:6px"></div><div class="sub" id="cmpmaphelp"></div></div>
   </section>
   <section class="card" id="reports" data-page="reports">
-    <div class="card-h"><div><h2>Reports &amp; audit log</h2><p id="repSub">Pick a task, or All. Dates are the file dates (the date in the file name, e.g. 03_12_2026); files without a date in the name show under All dates only.</p><div class="jtype rtask" id="rtask" role="group" aria-label="Task"></div></div>
-      <div class="tabs"><button class="sm" data-rep="sum" aria-pressed="false">Summary</button><button class="sm" data-rep="log" aria-pressed="false">Audit log</button><button class="sm" data-rep="learn" aria-pressed="false">Learned corrections</button><button class="sm" data-rep="man" aria-pressed="false">Manually audited</button><button class="sm" id="repXls" title="Download the reports of the selected task as an Excel file">Export to Excel</button></div></div>
+    <div class="card-h"><div><h2>Reports &amp; audit log</h2><p id="repSub">Pick a task, or All. Dates are the file dates (the date in the file name, e.g. 03_12_2026); files without a date in the name show under All dates only.</p><div class="jtype rtask" id="rtask" role="group" aria-label="Task"></div><label class="sub ryear" style="display:inline-flex;gap:6px;align-items:center;margin-top:8px;margin-left:10px">Year <select id="ryear" aria-label="Year" style="height:32px"></select></label> <label class="sub" style="display:inline-flex;gap:6px;align-items:center;margin-top:8px;margin-left:10px">Date <select id="rdateby" aria-label="Date used in the Summary" style="height:32px"><option value="audit">Audit date</option><option value="file">File date</option></select></label></div>
+      <div class="tabs"><button class="sm" data-rep="sum" aria-pressed="false">Summary</button><button class="sm" data-rep="log" aria-pressed="false">Audit log</button><button class="sm" data-rep="learn" aria-pressed="false">Learned corrections</button><button class="sm" data-rep="man" aria-pressed="false">Manually audited</button><button class="sm" data-rep="por" aria-pressed="false">Portal Report</button><button class="sm" id="repXls" title="Download the reports of the selected task as an Excel file">Export to Excel</button></div></div>
     <div class="card-b hidden" id="repBody">
       <div id="repSum">
         <div class="per" id="repPer"></div>
@@ -1035,6 +1035,14 @@ body.mode-rej .uico:hover { border-color: #dc2626; color: #b91c1c; background: #
         <div class="tbl-wrap" style="margin-bottom:12px"><table><thead><tr><th>Manually audited by</th><th class="num">Pairs verified</th><th class="num">Files</th><th>First (IST)</th><th>Latest (IST)</th></tr></thead><tbody id="manWho"></tbody></table></div>
         <div class="filters" style="margin-bottom:12px"><input type="text" id="manq" placeholder="Search hotel, file, pair, person…"><label class="sub">Person <select id="manp" style="height:34px"><option value="">Everyone</option></select></label><label class="sub">From <input type="date" id="manf"></label><label class="sub">To <input type="date" id="mant"></label><button class="sm ghost" id="manxls" type="button">Download (Excel)</button></div>
         <div class="tbl-wrap"><table><thead><tr><th>Verified (IST)</th><th>Manually audited by</th><th>File / pair</th><th>Hotels</th><th>Decision when verified</th><th></th></tr></thead><tbody id="manRows"></tbody></table></div></div>
+      <div id="repPor" class="hidden"><div class="sub" style="margin-bottom:10px">Every Error pair in the portal (the latest decision or "Mark wrong" counts). <b>Done</b> = the pair is ticked <b>Manually verified</b>; otherwise <b>Pending</b>. Year: a Done error counts in the year it was verified, a Pending error in the year of its file date. The same two Master IDs in several files count once.</div>
+        <div class="per" id="porCards"></div>
+        <div class="filters" style="margin-bottom:12px"><input type="text" id="porq" placeholder="Search hotel, Master ID, file, person…"><label class="sub">Status <select id="pors" style="height:34px"><option value="">All</option><option value="pending">Pending</option><option value="done">Done</option></select></label><label class="sub">Person <select id="porp" style="height:34px"><option value="">Everyone</option></select></label><button class="sm ghost" id="porxls">Download Excel</button></div>
+        <h3 class="reph">User-wise</h3>
+        <div class="tbl-wrap" style="margin-bottom:12px"><table><thead><tr><th>Person</th><th class="num">Errors</th><th class="num">Done</th><th class="num">Pending</th><th class="num">Done %</th></tr></thead><tbody id="porWho"></tbody></table></div>
+        <h3 class="reph">Errors</h3>
+        <div class="tbl-wrap"><table><thead><tr><th>Status</th><th>Date</th><th>Task</th><th>Hotels</th><th>Master IDs</th><th>Person</th><th>Verified by</th><th>Decided by · reason</th><th>File</th></tr></thead><tbody id="porRows"></tbody></table></div>
+        <div class="sub" id="porNote" style="margin-top:8px"></div></div>
       <div class="msg" id="repMsg"></div>
     </div>
   </section>
@@ -2476,7 +2484,7 @@ const badLink = (root, id) => [...root.querySelectorAll(`#${id} input`)].map(i =
 const readLinks = (root, id) => [...new Set([...root.querySelectorAll(`#${id} input`)].map(i => i.value.trim()).filter(Boolean))].slice(0, 30).map(url => ({ url, site: siteOfUrl(url) }));
 const rowsTxt = r => { r = (r || []).map(Number).sort((a, b) => a - b); return !r.length ? '' : r.length === 2 && r[1] === r[0] + 1 ? `Rows ${r[0]}-${r[1]}` : `Excel rows ${r.join(', ')}`; };   // Excel row numbers of the pair (header row not counted)
 const pairBad = p => !p.provisional && Array.isArray(p.excelRows) && p.excelRows.length > 0 && p.excelRows.length !== 2;
-const BUILD = '2027-01-02-errsheet-link';
+const BUILD = '2027-01-02-reports-year';
 async function checkBuild() { try { const h = await fetch(location.pathname + '?v=' + Date.now(), { cache: 'no-store' }).then(r => r.text()); const m = h.match(/const BUILD = '([^']+)'/); if (m && m[1] !== BUILD && !document.getElementById('newver')) document.body.insertAdjacentHTML('afterbegin', `<div id="newver" style="position:fixed;top:8px;left:50%;transform:translateX(-50%);z-index:9999;background:#1d4ed8;color:#fff;padding:8px 14px;border-radius:10px;font-size:13px;box-shadow:0 6px 18px rgba(0,0,0,.2)">A newer version of the portal is available. <button type="button" onclick="location.reload()" style="margin-left:8px;background:#fff;color:#1d4ed8;border:0;border-radius:7px;padding:3px 10px;font-weight:700;cursor:pointer">Reload</button></div>`); } catch (e) {} }
 setTimeout(checkBuild, 15000); setInterval(checkBuild, 10 * 60 * 1000);
 const unitNum = u => String(parseInt(String(u || '').replace(/\D/g, ''), 10));
@@ -4719,7 +4727,23 @@ $('dlopts').onclick = downloadOptions;
 
 // ---------- reports ----------
 let repTab = null, repData = null, repReady = false;
+// ---------- year of the reports (02-01-2027): the current year by default; "All years" shows everything as before ----------
+let RYEAR = ymd(new Date()).slice(0, 4), RYEARS = new Set();
+// Summary dates (02-01-2027): the audit date (the day the pair was audited, India time) by default, or the date in the file name
+let DATEBY = (() => { try { return localStorage.getItem('auditRepDateBy') === 'file' ? 'file' : 'audit'; } catch (e) { return 'audit'; } })();
+function paintRepSub() {
+  $('rdateby').value = DATEBY;
+  $('repSub').textContent = DATEBY === 'file' ? 'Pick a task, or All. Dates are the file dates (the date in the file name, e.g. 03_12_2026); files without a date in the name show under All dates only.' : 'Pick a task, or All. Dates are the audit dates: the day each pair was audited, in India time (today\'s audits show under today).';
+}
+const inYearDay = d => RYEAR === 'all' || String(d || '').slice(0, 4) === RYEAR;   // d = YYYY-MM-DD
+const inYearAt = t => RYEAR === 'all' || (!!t && ymd(t).slice(0, 4) === RYEAR);   // t = a time, India date
+function paintRYear() {
+  const cur = +ymd(new Date()).slice(0, 4), ys = new Set(RYEARS); for (let y = 2026; y <= cur; y++) ys.add(String(y));
+  $('ryear').innerHTML = [...ys].sort((a, b) => b - a).map(y => `<option value="${y}"${y === RYEAR ? ' selected' : ''}>${y}</option>`).join('') + `<option value="all"${RYEAR === 'all' ? ' selected' : ''}>All years</option>`;
+}
 // The Reports page opens on Summary by itself once the person's access is known.
+$('ryear').onchange = e => { RYEAR = e.target.value; if (repTab) showRep(repTab); };
+$('rdateby').onchange = e => { DATEBY = e.target.value === 'file' ? 'file' : 'audit'; try { localStorage.setItem('auditRepDateBy', DATEBY); } catch (e2) {} paintRepSub(); if (repData) { repData.forEach(x => { x.day = DATEBY === 'file' ? x.fday : x.auditDay; }); if (repTab === 'sum') drawRep(); } };
 function autoRep() { if (repReady && !repTab && document.body.dataset.page === 'reports' && !document.body.classList.contains('noperm-reports')) showRep('sum'); }
 // Reports cover the four tasks; the filter picks one or All. Only tasks of the sections the person may see are offered.
 const RTASKS = [['duplicate_review', 'Duplicate Review'], ['rejected_duplicate', 'Rejected Duplicate'], ['manual_mapping', 'Manual Mapping'], ['add_new', 'Add New']];
@@ -4751,13 +4775,14 @@ async function loadRep() {
   const fix = await fixes, seen = new Set(), out = [];
   for (const r of rows) {   // the same file uploaded or audited twice counts once (latest audit)
     const k = r.file_name + '|' + unitNum(r.unit_id); if (seen.has(k)) continue; seen.add(k);   // every pair of the file counts; the same file uploaded twice counts once (latest audit)
-    out.push({ t: r.file_type, file: r.file_name, day: fileDay(r), auditDay: ymd(r.audited_at), v: fix.get(r.job_id + '|' + unitNum(r.unit_id)) || r.verdict, who: r.reviewers && r.reviewers.length ? r.reviewers : ['(no name)'] });
+    out.push({ t: r.file_type, file: r.file_name, day: DATEBY === 'file' ? fileDay(r) : ymd(r.audited_at), fday: fileDay(r), auditDay: ymd(r.audited_at), v: fix.get(r.job_id + '|' + unitNum(r.unit_id)) || r.verdict, who: r.reviewers && r.reviewers.length ? r.reviewers : ['(no name)'] });
   }
   repData = out;
 }
 function drawRep() {
   const R = ranges(), tally = l => ({ n: l.length, e: l.filter(x => isErr(x.v)).length, m: l.filter(x => isMan(x.v)).length }), inR = (x, a, b) => (!a || x.day >= a) && (!b || x.day <= b);
-  const data = repData.filter(x => inTask(x.t));
+  const data = repData.filter(x => inTask(x.t) && inYearDay(x.day));
+  $('repPer').classList.toggle('hidden', RYEAR !== 'all' && RYEAR !== ymd(new Date()).slice(0, 4));   // Today / week / month only in the current year
   $('repPer').innerHTML = [['Today', 'today'], ['This week', 'week'], ['This month', 'month']].map(([l, k]) => { const t = tally(data.filter(x => inR(x, ...R[k]))); return `<div><b>${l}</b> <span class="sub">${k === 'today' ? fmtDay(R[k][0]) : fmtDay(R[k][0]) + ' to ' + fmtDay(R[k][1])}</span><div class="n"><span><b style="color:var(--err)">${t.e}</b><span class="sub">Error</span></span><span><b style="color:var(--warn)">${t.m}</b><span class="sub">Manual Check</span></span><span><b>${t.n}</b><span class="sub">pairs</span></span><span><b style="color:var(--ok)">${t.n ? (100 - t.e / t.n * 100).toFixed(1) + '%' : '—'}</b><span class="sub">Quality Score</span></span></div></div>`; }).join('');
   const a = $('rfrom').value, b = $('rto').value, list = data.filter(x => inR(x, a, b)), by = new Map();
   list.forEach(x => x.who.forEach(w => { if (!by.has(w)) by.set(w, []); by.get(w).push(x); }));
@@ -4782,15 +4807,55 @@ function drawRep() {
     const line = (w, l, bold) => { const t = tally(l); return `<tr><td>${B(esc(w), bold)}</td>${tasks.map(([k]) => { const u = tally(l.filter(x => x.t === k)); return `<td class="num gs">${Z(u.n, bold)}</td><td class="num">${u.e ? `<b style="color:var(--err)">${u.e}</b>` : Z(0)}</td>`; }).join('')}<td class="num gs">${B(t.n, bold)}</td><td class="num">${B(t.e, bold)}</td><td class="num">${B(pc(t), bold)}</td><td class="num"><b style="color:${qcol(t)}">${qs(t)}</b></td></tr>`; };
     $('repRows').innerHTML = shown.length ? shown.map(([w, l]) => line(w, l)).join('') + (who ? '' : line('All pairs', list, true)) : `<tr><td colspan="${tasks.length * 2 + 5}" class="empty">No audited pairs in this period.</td></tr>`;
   }
-  $('repNote').textContent = `Dates = the date in the file name (e.g. 03_12_2026). Error % = Error ÷ pairs. Quality Score = 100% − Error %. Corrections and accepted suggestions are included. A pair handled by two reviewers counts for both, and once in "All pairs" and in the task-wise table.`;
+  $('repNote').textContent = `Year: ${RYEAR === 'all' ? 'all years' : RYEAR}. ${DATEBY === 'file' ? 'Dates = the date in the file name (e.g. 03_12_2026).' : 'Dates = the day each pair was audited (India time).'} Error % = Error ÷ pairs. Quality Score = 100% − Error %. Corrections and accepted suggestions are included. A pair handled by two reviewers counts for both, and once in "All pairs" and in the task-wise table.`;
 }
 async function showRep(t) {
-  repTab = t; $('repBody').classList.remove('hidden'); $('repSum').classList.toggle('hidden', t !== 'sum'); $('repLog').classList.toggle('hidden', t !== 'log'); $('repLearn').classList.toggle('hidden', t !== 'learn'); $('repMan').classList.toggle('hidden', t !== 'man');
+  repTab = t; $('repBody').classList.remove('hidden'); $('repSum').classList.toggle('hidden', t !== 'sum'); $('repLog').classList.toggle('hidden', t !== 'log'); $('repLearn').classList.toggle('hidden', t !== 'learn'); $('repMan').classList.toggle('hidden', t !== 'man'); $('repPor').classList.toggle('hidden', t !== 'por');
   document.querySelectorAll('[data-rep]').forEach(b => b.setAttribute('aria-pressed', b.dataset.rep === t ? 'true' : 'false'));
   $('repMsg').textContent = 'Loading…'; $('repMsg').className = 'msg';
-  try { if (t === 'sum') { if (!repData) await loadRep(); drawRep(); } else if (t === 'learn') await drawLearn(); else if (t === 'man') await drawMan(); else await drawLog(); $('repMsg').textContent = ''; }
+  try { if (t === 'sum') { if (!repData) await loadRep(); drawRep(); } else if (t === 'learn') await drawLearn(); else if (t === 'man') await drawMan(); else if (t === 'por') await drawPortal(); else await drawLog(); $('repMsg').textContent = ''; }
   catch (e) { $('repMsg').textContent = explainError(e).join('. '); $('repMsg').className = 'msg bad'; }
 }
+// ---------- Portal Report (02-01-2027): the portal's Error pairs; Done = ticked Manually verified, otherwise Pending ----------
+let porRows = null, porGroups = [];
+async function drawPortal() {
+  if (!porRows) { const { data, error } = await sb.rpc('portal_error_report', { p_env: ENV === 'preview' ? 'preview' : 'live' }); if (error) throw error; porRows = data || []; }
+  porGroups = groupErrors(porRows); paintPortal();
+}
+// one error per pair of Master IDs: the same two hotels in several files count once (Done if it is ticked in any of them)
+function groupErrors(rows) {
+  const m = new Map(); rows.forEach(r => { const k = r.master_key || r.job_id + '|' + r.unit_id; if (!m.has(k)) m.set(k, []); m.get(k).push(r); });
+  return [...m].map(([key, rs]) => {
+    rs.sort((a, b) => String(a.file_date || '').localeCompare(String(b.file_date || '')));
+    const first = rs[0], last = rs[rs.length - 1], ver = rs.filter(r => r.verified_at).sort((a, b) => String(b.verified_at).localeCompare(String(a.verified_at)))[0];
+    const created = first.file_date || ymd(first.decided_at), people = [...new Set(rs.flatMap(r => String(r.reviewers || '').split(',').map(x => x.trim()).filter(Boolean)))];
+    return { key, n: rs.length, tasks: [...new Set(rs.map(r => r.task))], m1: first.master1, m2: first.master2, h1: first.hotel1 || '', h2: first.hotel2 || '', people: people.length ? people : ['(no name)'],
+      done: !!ver, doneAt: ver ? ver.verified_at : null, doneBy: ver ? ver.verified_by || '' : '', created, day: ver ? ymd(ver.verified_at) : created,
+      decidedBy: last.decided_by || '', reason: last.reason || '', files: [...new Set(rs.map(r => r.file_name))] };
+  });
+}
+function portalNow(o = {}) {
+  const q = $('porq').value.trim().toLowerCase(), st = o.status === false ? '' : $('pors').value, w = o.person === false ? '' : $('porp').value;
+  return porGroups.filter(g => g.tasks.some(inTask) && inYearDay(g.day) && (!st || (st === 'done') === g.done) && (!w || g.people.includes(w))
+    && (!q || [g.m1, g.m2, g.h1, g.h2, g.people.join(' '), g.files.join(' '), g.decidedBy, g.reason, g.doneBy].join(' ').toLowerCase().includes(q)));
+}
+function paintPortal() {
+  const base = porGroups.filter(g => g.tasks.some(inTask) && inYearDay(g.day)), names = [...new Set(base.flatMap(g => g.people))].sort((a, b) => a.localeCompare(b)), keep = $('porp').value;
+  $('porp').innerHTML = '<option value="">Everyone</option>' + names.map(n => `<option value="${esc(n)}">${esc(n)}</option>`).join(''); $('porp').value = names.includes(keep) ? keep : '';
+  const all = portalNow({ status: false }), dn = all.filter(g => g.done).length, rep2 = all.reduce((a, g) => a + g.n - 1, 0);
+  $('porCards').innerHTML = `<div><b>Errors</b> <span class="sub">${RYEAR === 'all' ? 'all years' : RYEAR}</span><div class="n"><span><b>${all.length}</b><span class="sub">errors</span></span><span><b style="color:var(--ok)">${dn}</b><span class="sub">Done</span></span><span><b style="color:var(--warn)">${all.length - dn}</b><span class="sub">Pending</span></span><span><b>${all.length ? Math.round(dn / all.length * 100) : 0}%</b><span class="sub">Done</span></span></div></div>`;
+  const by = new Map(); portalNow({ person: false, status: false }).forEach(g => g.people.forEach(p => { const x = by.get(p) || { n: 0, d: 0 }; x.n++; if (g.done) x.d++; by.set(p, x); }));
+  const sel = $('porp').value;
+  $('porWho').innerHTML = [...by].sort((a, b) => b[1].n - a[1].n).map(([p, x]) => `<tr class="${sel === p ? 'sel' : ''}" style="cursor:pointer" data-pw="${esc(p)}"><td><b>${esc(p)}</b></td><td class="num">${x.n}</td><td class="num" style="color:var(--ok)">${x.d}</td><td class="num" style="color:var(--warn)">${x.n - x.d}</td><td class="num">${Math.round(x.d / x.n * 100)}%</td></tr>`).join('') || '<tr><td colspan="5" class="empty">No errors in this year.</td></tr>';
+  $('porWho').querySelectorAll('[data-pw]').forEach(r => r.onclick = () => { $('porp').value = $('porp').value === r.dataset.pw ? '' : r.dataset.pw; paintPortal(); });
+  const l = portalNow().sort((a, b) => (a.done - b.done) || String(b.day).localeCompare(String(a.day))), MAX = 500;
+  $('porRows').innerHTML = l.slice(0, MAX).map(g => `<tr><td>${g.done ? '<span class="pill p-ok">Done</span>' : '<span class="pill p-warn">Pending</span>'}</td><td class="nowrap">${fmtDay(g.day)}${g.done && g.created !== g.day ? `<div class="sub">file ${fmtDay(g.created)}</div>` : ''}</td><td>${esc(g.tasks.map(taskName).join(', '))}</td><td>${esc(g.h1)}<div class="sub">${esc(g.h2)}</div></td><td class="nowrap">${esc(g.m1 || '')}<div class="sub">${esc(g.m2 || '')}</div></td><td>${esc(g.people.join(', '))}</td><td>${g.done ? `${esc(g.doneBy)}<div class="sub">${fmtDT(g.doneAt)} IST</div>` : '—'}</td><td>${esc(g.decidedBy)}<div class="sub">${esc(g.reason)}</div></td><td>${esc(g.files[g.files.length - 1] || '')}${g.n > 1 ? `<div class="sub">counted once · in ${g.files.length} file${g.files.length === 1 ? '' : 's'} (${g.n} times)</div>` : ''}</td></tr>`).join('') || '<tr><td colspan="9" class="empty">No errors match.</td></tr>';
+  $('porNote').textContent = l.length > MAX ? `Showing the first ${MAX} of ${l.length}. Narrow the search or download the Excel for all.` : `${l.length} error${l.length === 1 ? '' : 's'} shown.`;
+}
+['porq', 'pors', 'porp'].forEach(id => $(id).addEventListener(id === 'porq' ? 'input' : 'change', () => paintPortal()));
+$('porxls').onclick = async () => { try { await xlsxReady(); } catch (e) { alert(e.message); return; } const l = portalNow(); const wb = XLSX.utils.book_new();
+  XLSX.utils.book_append_sheet(wb, XLSX.utils.aoa_to_sheet([['Status', 'Date', 'File date', 'Task', 'Hotel 1', 'Hotel 2', 'Master ID 1', 'Master ID 2', 'Person', 'Verified by', 'Verified (IST)', 'Decided by', 'Reason', 'Files', 'Times'], ...l.map(g => [g.done ? 'Done' : 'Pending', fmtDay(g.day), fmtDay(g.created), g.tasks.map(taskName).join(', '), g.h1, g.h2, g.m1 || '', g.m2 || '', g.people.join(', '), g.doneBy, g.doneAt ? fmtDT(g.doneAt) : '', g.decidedBy, g.reason, g.files.join(', '), g.n])]), 'Portal Report');
+  XLSX.writeFile(wb, `Portal Report - ${taskName(RTASK)} - ${RYEAR === 'all' ? 'all years' : RYEAR}.xlsx`, { compression: true }); logAct('Portal Report downloaded', { details: { rows: l.length, year: RYEAR } }); };
 // ---------- manually audited: who verified which pairs (this tab's files) ----------
 let manData = [];
 async function drawMan() {
@@ -4799,7 +4864,7 @@ async function drawMan() {
   const v = await fetchAll(() => sb.from(T('pair_verify')).select('*').is('removed_at', null).order('created_at', { ascending: false }).order('id'));
   const lg = await lgp;
   const det = new Map(); lg.forEach(x => { const k = x.job_id + '|' + x.unit_id; if (!det.has(k)) det.set(k, x.details || {}); });
-  manData = v.filter(x => { const j = jobsById.get(x.job_id); return j && !j.removed_at && inTask(j.file_type); })
+  manData = v.filter(x => { const j = jobsById.get(x.job_id); return j && !j.removed_at && inTask(j.file_type) && inYearAt(x.created_at); })
     .map(x => { const d = det.get(x.job_id + '|' + x.unit_id) || {}; return { id: x.id, job: x.job_id, unit: x.unit_id, file: x.file_name || (jobsById.get(x.job_id) || {}).file_name, who: x.verified_by || x.verified_by_email || 'unknown', at: x.created_at, day: ymd(x.created_at), hotels: d.hotels || '', decision: d.decision || '' }; });
   const people = [...new Set(manData.map(x => x.who))].sort((a, b) => a.localeCompare(b)), keep = $('manp').value;
   $('manp').innerHTML = '<option value="">Everyone</option>' + people.map(w => `<option value="${esc(w)}">${esc(w)}</option>`).join(''); $('manp').value = people.includes(keep) ? keep : '';
@@ -4835,7 +4900,7 @@ async function drawLearn() {
   await loadLearn().catch(() => { LEARN = null; });
   paintLearn();
 }
-const learnRowsNow = () => learnData.filter(x => inTaskJob(x.t));
+const learnRowsNow = () => learnData.filter(x => inTaskJob(x.t) && inYearAt(x.at));
 let learnPat = null;
 function paintPats() {
   const st = LEARN ? [...LEARN.states.entries()] : [], adm = isAdmin();
@@ -4886,7 +4951,7 @@ $('repXls').onclick = async () => {
   const b = $('repXls'), lab = b.textContent; b.disabled = true; b.textContent = 'Preparing Excel…';
   try {
     await xlsxReady(); if (!repData) await loadRep();
-    const data = repData.filter(x => inTask(x.t)), tasks = RTASK ? myTasks().filter(x => x[0] === RTASK) : myTasks();
+    const data = repData.filter(x => inTask(x.t) && inYearDay(x.day)), tasks = RTASK ? myTasks().filter(x => x[0] === RTASK) : myTasks();
     const R = ranges(), a = $('rfrom').value, z = $('rto').value, who = $('rwho').value, inR = (x, f, t) => (!f || x.day >= f) && (!t || x.day <= t);
     const E = ['Error', 'Not an Error'];
     const head = ['Pairs', E[0], E[1], 'Manual Check', 'Error %', 'Quality Score'];
@@ -4910,7 +4975,7 @@ $('repXls').onclick = async () => {
     XLSX.utils.book_append_sheet(wb, sheet([[tabName + ' - Week-wise (weeks start Monday)'], [rangeTxt], [], ['Week from', 'Week to', ...head], ...weeks.map(w0 => [fmtDay(w0), fmtDay(new Date(+new Date(w0 + 'T12:00:00Z') + 6 * 864e5).toISOString().slice(0, 10)), ...row(list.filter(x => wk(x.day) === w0 && (!who || x.who.includes(who))))])], [12, 12, 10, 12, 14, 14, 10, 14], [6, 7]), 'Week-wise');
     XLSX.utils.book_append_sheet(wb, sheet([[tabName + ' - Month-wise'], [rangeTxt], [], ['Month', ...head], ...months.map(m => [m.slice(5) + '-' + m.slice(0, 4), ...row(list.filter(x => x.day.slice(0, 7) === m && (!who || x.who.includes(who))))])], [12, 10, 12, 14, 14, 10, 14], [5, 6]), 'Month-wise');
     const files = [...new Set(list.map(x => x.file))];
-    XLSX.utils.book_append_sheet(wb, sheet([[tabName + ' - File-wise'], [rangeTxt], [], ['File', 'Audit date', ...head], ...files.map(f => { const l = list.filter(x => x.file === f && (!who || x.who.includes(who))); return [f, fmtDay(l.map(x => x.day).sort().pop()), ...row(l)]; }).filter(r => r[2])], [46, 12, 10, 12, 14, 14, 10, 14], [6, 7]), 'File-wise');
+    XLSX.utils.book_append_sheet(wb, sheet([[tabName + ' - File-wise'], [rangeTxt], [], ['File', 'Audit date', ...head], ...files.map(f => { const l = list.filter(x => x.file === f && (!who || x.who.includes(who))); return [f, fmtDay(l.map(x => x.auditDay || x.day).sort().pop()), ...row(l)]; }).filter(r => r[2])], [46, 12, 10, 12, 14, 14, 10, 14], [6, 7]), 'File-wise');
     const reviewerDays = []; revs.forEach(([w, l]) => [...new Set(l.map(x => x.day))].sort().reverse().forEach(d => reviewerDays.push([w, fmtDay(d), ...row(l.filter(x => x.day === d))])));
     XLSX.utils.book_append_sheet(wb, sheet([[tabName + ' - Reviewer by day'], [rangeTxt], [], ['Reviewer', 'Date', ...head], ...reviewerDays], [28, 12, 10, 12, 14, 14, 10, 14], [6, 7]), 'Reviewer by day');
     const lg = await fetchAll(() => sb.from(T('audit_log')).select('*').order('created_at', { ascending: false }).order('id'));
@@ -4931,11 +4996,11 @@ async function drawLog() {
 const logTypeOf = () => { const m = new Map(jobsData.map(j => [j.id, j.file_type])); return x => m.get(x.job_id); };
 function paintLog() {
   const q = $('lq').value.trim().toLowerCase(), w = $('lwrong').checked, ty = logTypeOf();
-  const l = logData.filter(x => inTaskJob(ty(x)) && (!w || /marked wrong/i.test(x.action)) && (!q || JSON.stringify(x).toLowerCase().includes(q))).slice(0, 300);
+  const l = logData.filter(x => inTaskJob(ty(x)) && inYearAt(x.created_at) && (!w || /marked wrong/i.test(x.action)) && (!q || JSON.stringify(x).toLowerCase().includes(q))).slice(0, 300);
   $('logRows').innerHTML = l.map(x => { const d = x.details || {}; return `<tr><td class="nowrap">${fmtDT(x.created_at)}</td><td>${esc(x.actor_email || x.actor)}</td><td>${esc(x.action)}${d.to ? `<div class="sub">${esc(L(d.from || d.suggested || ''))} → ${esc(L(d.to))}</div>` : ''}</td><td>${esc(x.file_name || '')}${x.unit_id ? ` · <b>${esc(x.unit_id)}</b>` : ''}${d.hotels ? `<div class="sub">${esc(d.hotels)}</div>` : ''}</td><td>${esc(x.reason || '')}</td></tr>`; }).join('') || '<tr><td colspan="5" class="empty">No entries yet. Entries are recorded from this version on.</td></tr>';
 }
 ['lq', 'lwrong'].forEach(i => $(i).addEventListener('input', paintLog));
-document.querySelectorAll('[data-rep]').forEach(b => b.onclick = () => { repData = null; showRep(b.dataset.rep); });   // clicking the open tab again reloads it
+document.querySelectorAll('[data-rep]').forEach(b => b.onclick = () => { repData = null; porRows = null; showRep(b.dataset.rep); });   // clicking the open tab again reloads it
 document.querySelectorAll('[data-range]').forEach(b => b.onclick = () => { const [a, z] = ranges()[b.dataset.range]; $('rfrom').value = a; $('rto').value = z; paintDates(); if (repData) drawRep(); });
 ['rfrom', 'rto', 'rwho'].forEach(i => $(i).addEventListener('change', () => { if (repData) drawRep(); }));
 // date boxes show DD-MM-YYYY whatever the language of the browser is
@@ -6675,7 +6740,7 @@ async function applyPerms() {
   } else MYPERM = null;
   MYEFF = ME ? eff : null;
   PERM_KEYS.forEach(([k]) => document.body.classList.toggle('noperm-' + k, !eff[k]));
-  paintRTask(); repData = null; repReady = true; if (repTab) showRep(repTab); else autoRep();
+  paintRTask(); paintRYear(); paintRepSub(); repData = null; repReady = true; if (repTab) showRep(repTab); else autoRep();
   if (!eff['sec_' + MODE]) { const other = MODE === 'dup' ? 'rej' : 'dup'; if (eff['sec_' + other]) setMode(other); }
   paintMyAccess();
 }
