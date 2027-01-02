@@ -1053,7 +1053,7 @@ body.mode-rej .uico:hover { border-color: #dc2626; color: #b91c1c; background: #
   <div id="lstep2" class="hidden"></div>
   <div id="lwork" class="lwork hidden"><div class="ldiv">or, for @vervotech.com</div></div>
   <div id="lotpBox" class="hidden"><div class="sub" id="lotpInfo" style="margin-bottom:6px"></div><label class="f">6-digit code from the email <input type="text" inputmode="numeric" maxlength="6" id="lotp" autocomplete="one-time-code"></label><label class="f hidden" id="lnameRow">Your full name (first sign-in only) <input type="text" id="lname" autocomplete="name" maxlength="80"></label><div style="display:flex;gap:12px;flex-wrap:wrap;font-size:12px"><a href="#" id="lresend">Send a new code</a></div></div>
-  <div id="lcodeBox" class="hidden"><label class="f">6-digit code from your authenticator app <input type="text" inputmode="numeric" maxlength="6" id="lcode" autocomplete="one-time-code"></label></div>
+  <div id="lcodeBox" class="hidden"><label class="f">6-digit code from your authenticator app <input type="text" inputmode="numeric" maxlength="6" id="lcode" autocomplete="one-time-code"></label><label class="keep" id="ltrustRow"><input type="checkbox" id="ltrust" checked> <span id="ltrustTxt">Don't ask for the code on this device for 90 days</span></label></div>
   <div id="lsetupBox" class="hidden" style="display:grid;gap:8px;font-size:13px"><div><b>1.</b> Install <b>Microsoft Authenticator</b> or <b>Google Authenticator</b> on your phone (free).</div><div><b>2.</b> In the app, add an account and scan this QR code, or type the key:</div><div id="lsetupQr" style="justify-self:center"></div><div style="text-align:center"><code id="lsetupKey" style="font-size:14px;letter-spacing:1px"></code><br><a id="lsetupLink" href="#" class="sub">On this phone? Open in the authenticator app</a></div><label class="f"><span><b>3.</b> Enter the 6-digit code the app shows</span><input type="text" inputmode="numeric" maxlength="6" id="lscode" autocomplete="one-time-code"></label><div class="sub">Keep the key private. If you lose your phone, the other admin can reset it.</div></div>
   <div id="lsetpwBox" class="hidden" style="display:grid;gap:10px"><div id="lsetpwHead"></div><label class="f">New password <span class="lin"><svg class="lic" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 11h12v10H6z M8 11V8a4 4 0 0 1 8 0v3" fill="none" stroke="currentColor" stroke-width="1.8"/></svg><input type="password" id="lnp1" autocomplete="new-password" placeholder="New password"></span></label><div id="lnpRules" class="lrules"></div><label class="f">Confirm new password <span class="lin"><svg class="lic" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 11h12v10H6z M8 11V8a4 4 0 0 1 8 0v3" fill="none" stroke="currentColor" stroke-width="1.8"/></svg><input type="password" id="lnp2" autocomplete="new-password" placeholder="Type it again"></span></label><div id="lnpMatch" class="sub"></div></div>
   <label class="keep" id="lkeepRow"><input type="checkbox" id="lkeep"> Keep me signed in on this device</label>
@@ -2476,7 +2476,7 @@ const badLink = (root, id) => [...root.querySelectorAll(`#${id} input`)].map(i =
 const readLinks = (root, id) => [...new Set([...root.querySelectorAll(`#${id} input`)].map(i => i.value.trim()).filter(Boolean))].slice(0, 30).map(url => ({ url, site: siteOfUrl(url) }));
 const rowsTxt = r => { r = (r || []).map(Number).sort((a, b) => a - b); return !r.length ? '' : r.length === 2 && r[1] === r[0] + 1 ? `Rows ${r[0]}-${r[1]}` : `Excel rows ${r.join(', ')}`; };   // Excel row numbers of the pair (header row not counted)
 const pairBad = p => !p.provisional && Array.isArray(p.excelRows) && p.excelRows.length > 0 && p.excelRows.length !== 2;
-const BUILD = '2027-01-02-accept-decision';
+const BUILD = '2027-01-02-remember-device';
 async function checkBuild() { try { const h = await fetch(location.pathname + '?v=' + Date.now(), { cache: 'no-store' }).then(r => r.text()); const m = h.match(/const BUILD = '([^']+)'/); if (m && m[1] !== BUILD && !document.getElementById('newver')) document.body.insertAdjacentHTML('afterbegin', `<div id="newver" style="position:fixed;top:8px;left:50%;transform:translateX(-50%);z-index:9999;background:#1d4ed8;color:#fff;padding:8px 14px;border-radius:10px;font-size:13px;box-shadow:0 6px 18px rgba(0,0,0,.2)">A newer version of the portal is available. <button type="button" onclick="location.reload()" style="margin-left:8px;background:#fff;color:#1d4ed8;border:0;border-radius:7px;padding:3px 10px;font-weight:700;cursor:pointer">Reload</button></div>`); } catch (e) {} }
 setTimeout(checkBuild, 15000); setInterval(checkBuild, 10 * 60 * 1000);
 const unitNum = u => String(parseInt(String(u || '').replace(/\D/g, ''), 10));
@@ -5820,6 +5820,16 @@ if (!cfg.supabaseUrl) { setConn(false, 'Not configured'); $('jobs').innerHTML = 
 else setTimeout(boot, 0);   // after the rest of this script has loaded
 const TOK = 'auditToken' + (cfg.suffix || '');
 function TOKEN() { try { return localStorage.getItem(TOK) || sessionStorage.getItem(TOK) || null; } catch (e) { return null; } }
+const DEVK = 'auditDevices' + (cfg.suffix || '');   // remembered browsers: after a correct authenticator code, no code here for 90 days (the password is still asked)
+function deviceOf(email) { try { return JSON.parse(localStorage.getItem(DEVK) || '{}')[String(email || '').trim().toLowerCase()] || null; } catch (e) { return null; } }
+function rememberDevice(email, tok) { if (!tok || !email) return; try { const m = JSON.parse(localStorage.getItem(DEVK) || '{}'); m[String(email).trim().toLowerCase()] = tok; localStorage.setItem(DEVK, JSON.stringify(m)); } catch (e) {} }
+function trustDays(d) { if (d && d.trust_days) $('ltrustTxt').textContent = `Don't ask for the code on this device for ${d.trust_days} days`; }
+function mustChangePw(d) {   // an admin set a temporary password: choose your own now (the same one-time link step as a reset link)
+  LINK = { token: d.link_token, email: d.email, name: d.name || '', role: d.role, kind: 'reset' }; RESETTING = false; loginStep('setpw');
+  $('loginTitle').textContent = 'Set a new password';
+  $('lsetpwHead').innerHTML = `An admin set a temporary password for <b>${esc(d.email)}</b>. Choose your own password now.<br><span class="sub">Never share your password; admins cannot see it.</span>`;
+  $('lnp1').value = ''; $('lnp2').value = ''; paintPwRules(); loginMsg('');
+}
 function setToken(t, keep) { try { localStorage.removeItem(TOK); sessionStorage.removeItem(TOK); if (t) (keep ? localStorage : sessionStorage).setItem(TOK, t); } catch (e) {} }
 function paintWork() {
   const el = $('lwork'); if (!WORK.length) { el.classList.add('hidden'); return; }
@@ -5911,13 +5921,14 @@ async function finishWork(code, name) {   // after the email code, or after retu
   }
   let keep = false; try { keep = sessionStorage.getItem('auditWorkKeep') === '1'; } catch (e) {}
   $('login').classList.remove('hidden'); loginMsg('Checking your work account…');
-  const { data, error } = await sbAuth.rpc('portal_verified_login', { p_name: name || null, p_code: code || null, p_keep: keep, p_ua: navigator.userAgent });
+  const wEmail = String((sess.user && sess.user.email) || '').toLowerCase();
+  const { data, error } = await sbAuth.rpc('portal_verified_login_v2', { p_name: name || null, p_code: code || null, p_keep: keep, p_ua: navigator.userAgent, p_device: deviceOf(wEmail), p_remember: !!code && $('ltrust').checked });
   if (!error && data && data.status === 'name_needed') { if (!OTP_EMAIL) OTP_EMAIL = data.email; $('lotpInfo').innerHTML = `Email <b>${esc(data.email)}</b> verified. Welcome! Type your full name to create your account.`; $('lnameRow').classList.remove('hidden'); loginStep('otp'); $('lotp').closest('label').classList.add('hidden'); loginMsg(''); return true; }
-  if (!error && data && (data.status === 'mfa_required' || data.status === 'wrong_code')) { loginStep('code'); LSTATE = 'workcode'; loginMsg(data.status === 'wrong_code' ? 'That code is not correct. Try again.' : 'Admin account: enter the 6-digit code from your authenticator app.', data.status === 'wrong_code' ? 'bad' : ''); return true; }
+  if (!error && data && (data.status === 'mfa_required' || data.status === 'wrong_code')) { trustDays(data); loginStep('code'); LSTATE = 'workcode'; loginMsg(data.status === 'wrong_code' ? 'That code is not correct. Try again.' : 'Admin account: enter the 6-digit code from your authenticator app.', data.status === 'wrong_code' ? 'bad' : ''); return true; }
   try { await sbAuth.auth.signOut({ scope: 'local' }); } catch (e) {}
   try { sessionStorage.removeItem('auditWorkKeep'); } catch (e) {}
   $('lotp').closest('label').classList.remove('hidden'); $('lnameRow').classList.add('hidden'); OTP_EMAIL = '';
-  if (!error && data && data.status === 'ok') { signedIn(data, keep); if (data.new_account) toast('Welcome! Your account was created (Reviewer). Admins have been notified.'); return true; }
+  if (!error && data && data.status === 'ok') { rememberDevice(wEmail, data.device); signedIn(data, keep); if (data.new_account) toast('Welcome! Your account was created (Reviewer). Admins have been notified.'); return true; }
   loginStep('pw'); loginMsg(error ? 'Work sign-in failed: ' + error.message : (WORK_ERR[data.status] || 'Could not sign in (' + data.status + ').'), 'bad'); return true;
 }
 const openEntry = () => !cfg.requireLogin && SETTINGS.open_entry !== false && SETTINGS.open_entry !== 'false';   // requireLogin (config.js): everyone must sign in
@@ -6055,11 +6066,12 @@ $('loginForm').onsubmit = async e => {
   const p = $('lpass').value; if (!p) { loginMsg('Please enter your password.', 'bad'); return; }
   const code = LSTATE === 'code' ? $('lcode').value.trim() : null;
   if (LSTATE === 'code' && !/^\d{6}$/.test(code || '')) { loginMsg('Enter the 6-digit code from your authenticator app.', 'bad'); return; }
-  busy(true); const { data, error } = await sb.rpc('portal_login', { p_email: email, p_password: p, p_code: code, p_keep: keep, p_ua: ua }); busy(false);
+  busy(true); const { data, error } = await sb.rpc('portal_login_v2', { p_email: email, p_password: p, p_code: code, p_keep: keep, p_ua: ua, p_device: deviceOf(email), p_remember: LSTATE === 'code' && $('ltrust').checked }); busy(false);
   if (error) { loginMsg('Could not sign in: ' + error.message, 'bad'); return; }
   const st = data && data.status;
-  if (st === 'ok') { $('lpass').value = ''; return signedIn(data, keep); }
-  if (st === 'mfa_required') { loginStep('code'); loginMsg(''); return; }
+  if (st === 'ok') { $('lpass').value = ''; rememberDevice(email, data.device); return signedIn(data, keep); }
+  if (st === 'pw_change') { $('lpass').value = ''; $('lcode').value = ''; rememberDevice(email, data.device); return mustChangePw(data); }
+  if (st === 'mfa_required') { trustDays(data); loginStep('code'); loginMsg(''); return; }
   if (st === 'mfa_setup') {
     MFA_SETUP = data; loginStep('setup'); loginMsg('');
     const sec = data.secret, uri = `otpauth://totp/${encodeURIComponent('Hotel Mapping Audit:' + data.email)}?secret=${sec}&issuer=${encodeURIComponent('Hotel Mapping Audit')}&digits=6&period=30`;
@@ -6146,6 +6158,26 @@ async function resetLinkFor(u) {
   if (error || !data || data.status !== 'ok') { alert({ ask_other_admin: 'Your own password must be reset by the other admin.', not_active_user: 'Only active users can get a reset link.', not_admin: 'Your admin session has ended. Sign in again.' }[data && data.status] || 'Could not create the link: ' + (error ? error.message : data.status)); return false; }
   await showLinkOnce(u.email, data, 'reset'); return true;
 }
+// Change password (02-01-2027): the admin sets a temporary password; the person is signed out and must choose their own at the next sign-in
+async function setTempPassword(u) {
+  const rules = p => { const bad = pwProblems(p, u.email, u.name); return PW_RULES.map(r => `<div class="${!p ? '' : bad.includes(r) ? 'no' : 'ok'}">${!p ? '•' : bad.includes(r) ? '✗' : '✓'} ${esc(r)}</div>`).join(''); };
+  const pr = modal({ title: `Change password for ${u.name || u.email}`, body: `<div class="sub" style="margin-bottom:6px">${esc(u.email)}</div>
+      <div>Set a <b>temporary password</b>. They are signed out everywhere and must choose their own password at the next sign-in. Give it to them directly (for example in a Teams call), not by email. It is stored only in scrambled form: nobody can see it later.</div>
+      <label class="f">Temporary password <input type="password" id="tp1" autocomplete="new-password"></label>
+      <div id="tpRules" class="lrules">${rules('')}</div>
+      <label class="f">Type it again <input type="password" id="tp2" autocomplete="new-password"></label><div id="tpMatch" class="sub"></div>
+      <label style="display:flex;gap:8px;align-items:center;font-size:13px"><input type="checkbox" id="tpShow"> Show the password</label>
+      <label class="f">Your own admin password (to confirm it is you) <input type="password" id="tpMe" autocomplete="current-password"></label><div class="merr"></div>`,
+    buttons: [{ label: 'Cancel', cls: 'ghost', value: null }, { label: 'Set temporary password', validate: m => { const p = m.querySelector('#tp1').value, bad = pwProblems(p, u.email, u.name); return bad.length ? 'Password needs: ' + bad.join('; ') + '.' : p !== m.querySelector('#tp2').value ? 'The two passwords are not the same.' : !m.querySelector('#tpMe').value ? 'Type your own admin password.' : ''; }, value: m => ({ p: m.querySelector('#tp1').value, me: m.querySelector('#tpMe').value }) }] });
+  const root = $('modalRoot'), p1 = root.querySelector('#tp1'), p2 = root.querySelector('#tp2');
+  const paint = () => { root.querySelector('#tpRules').innerHTML = rules(p1.value); root.querySelector('#tpMatch').innerHTML = p2.value ? (p2.value === p1.value ? '<span style="color:#067647">✓ Passwords match</span>' : '<span style="color:#b42318">✗ Passwords do not match</span>') : ''; };
+  p1.oninput = paint; p2.oninput = paint;
+  root.querySelector('#tpShow').onchange = e => { p1.type = p2.type = e.target.checked ? 'text' : 'password'; };
+  const r = await pr; if (!r) return false;
+  const { data, error } = await sb.rpc('portal_admin_set_password', { p_token: TOKEN(), p_admin_password: r.me, p_email: u.email, p_new_password: r.p });
+  if (error || !data || data.status !== 'ok') { alert({ wrong_admin_password: 'Your own admin password is not right. Nothing was changed.', locked: 'Too many wrong tries. Your account is locked for 15 minutes.', ask_other_admin: 'Your own password must be changed by the other admin.', not_active_user: 'Only active users can get a temporary password.', not_admin: 'Your admin session has ended. Sign in again.', ...PW_ERR }[data && data.status] || 'Could not change the password: ' + (error ? error.message : data.status)); return false; }
+  toast(`Temporary password set for ${u.email}. They must choose their own password at the next sign-in.`); return true;
+}
 $('logoutbtn').onclick = async () => {
   const t = TOKEN(); if (t) await sb.rpc('portal_logout', { p_token: t });
   setToken(null); ME = null; clearInterval(meTimer); try { localStorage.removeItem('auditOpen'); } catch (e) {}
@@ -6163,6 +6195,7 @@ function userSettings(u, LS) {
   const items = [
     ['Password & sign-in', [
       act && !self && ['reset_link', 'Send password reset link', 'One-time link for them to set a new password. Verify the person first.'],
+      act && !self && ['set_temp_pw', 'Change password', 'Set a temporary password. They are signed out and must choose their own password at the next sign-in.'],
       act && !x.has_password && ['reinvite', 'New invitation link', 'They have no password yet. Makes a fresh one-time link (3 days).'],
     ]],
     ['Account', [
@@ -6176,7 +6209,7 @@ function userSettings(u, LS) {
       !self && u.status !== 'removed' && ['remove', 'Remove account', 'Signs them out and removes them from the list. Their past work stays.', 1],
     ]],
   ].map(([h, l]) => [h, l.filter(Boolean)]).filter(([, l]) => l.length);
-  const pw = x.has_password ? 'Password set' + (x.pw_set_at ? ' ' + fmtDay(ymd(x.pw_set_at)) : '') : x.invite_open ? 'Invitation sent, not used yet' : 'No password yet';
+  const pw = x.temp ? 'Temporary password set ' + fmtDay(ymd(x.temp.set_at)) + ' - must change at next sign-in' : x.has_password ? 'Password set' + (x.pw_set_at ? ' ' + fmtDay(ymd(x.pw_set_at)) : '') : x.invite_open ? 'Invitation sent, not used yet' : 'No password yet';
   return new Promise(res => {
     modal({ title: 'Account settings', body: `<div class="shead"><span class="avatar">${esc(initialsOf(u.name || u.email))}</span><div><b>${esc(u.name || u.email.split('@')[0])}</b><div class="sub">${esc(u.email)}</div><div class="sub">${esc(roleName(u.role))} · ${esc(u.status)} · ${esc(pw)}${u.role === 'admin' ? (x.mfa ? ' · MFA on' : ' · MFA not set up') : ''}${x.locked ? ' · locked' : ''}</div></div></div>
       ${items.map(([h, l]) => `<div class="sgrp">${esc(h)}</div><div class="slist">${l.map(([k, t, d, danger]) => `<button type="button" class="sitem${danger ? ' sdanger' : ''}" data-us="${k}"><b>${esc(t)}</b><span>${esc(d)}</span></button>`).join('')}</div>`).join('')}`,
@@ -6193,11 +6226,12 @@ $('accessbtn').onclick = async () => {
     const usAll = data.users, nOther = usAll.filter(u => !isWorkEmail(u.email)).length;
     const us = SHOW_OTHER_DOMAINS ? usAll : usAll.filter(u => isWorkEmail(u.email)), pend = us.filter(u => u.status === 'pending');
     ME.pending = pend.length; paintUser();
-    const [ls, rq] = await Promise.all([sb.rpc('portal_login_status', { p_token: TOKEN() }), sb.rpc('portal_reset_requests_list', { p_token: TOKEN() })]);
-    const LS = new Map(((ls.data && ls.data.users) || []).map(x => [x.email, x])), REQ = ((rq.data && rq.data.requests) || []).filter(q => SHOW_OTHER_DOMAINS || isWorkEmail(q.email));
+    const [ls, rq, tp] = await Promise.all([sb.rpc('portal_login_status', { p_token: TOKEN() }), sb.rpc('portal_reset_requests_list', { p_token: TOKEN() }), sb.rpc('portal_temp_passwords_list', { p_token: TOKEN() })]);
+    const TMP = new Map(((tp.data && tp.data.users) || []).filter(x => x.pending).map(x => [x.email, x]));   // temporary password set by an admin, not changed yet
+    const LS = new Map(((ls.data && ls.data.users) || []).map(x => [x.email, { ...x, temp: TMP.get(x.email) || null }])), REQ = ((rq.data && rq.data.requests) || []).filter(q => SHOW_OTHER_DOMAINS || isWorkEmail(q.email));
     const pl = await sb.rpc('portal_permissions_list', { p_token: TOKEN() }); PERMS_OF = new Map(((pl.data && pl.data.users) || []).map(x => [x.email, x.permissions || {}]));
-    const lsTxt = u => { const x = LS.get(u.email) || {}; return `<div class="sub">${x.has_password ? 'Password set' + (x.pw_set_at ? ' ' + fmtDay(ymd(x.pw_set_at)) : '') : x.invite_open ? 'Invitation sent, not used yet' : '<b style="color:var(--warn)">No password yet</b>'}${u.role === 'admin' ? (x.mfa ? ' · MFA on' : ' · <b style="color:var(--warn)">MFA not set up</b>') : ''}${x.locked ? ' · <b style="color:var(--err)">locked</b>' : ''}</div>`; };
-    const lg = await sb.from(T('audit_log')).select('created_at,actor_email,action,details').in('action', ['login', 'logout', 'login_failed', 'login_locked', 'access_request', 'admin_password_set', 'admin_rights_given', 'admin_rights_removed', 'admin_rights_password_wrong', 'user_invited', 'reset_link_created', 'reset_requested', 'password_set_from_invite', 'password_reset_from_link', 'mfa_enabled', 'mfa_code_wrong']).order('created_at', { ascending: false }).limit(40);
+    const lsTxt = u => { const x = LS.get(u.email) || {}; return `<div class="sub">${x.temp ? '<b style="color:var(--warn)">Temporary password set ' + fmtDay(ymd(x.temp.set_at)) + ' - must change at next sign-in</b>' : x.has_password ? 'Password set' + (x.pw_set_at ? ' ' + fmtDay(ymd(x.pw_set_at)) : '') : x.invite_open ? 'Invitation sent, not used yet' : '<b style="color:var(--warn)">No password yet</b>'}${u.role === 'admin' ? (x.mfa ? ' · MFA on' : ' · <b style="color:var(--warn)">MFA not set up</b>') : ''}${x.locked ? ' · <b style="color:var(--err)">locked</b>' : ''}</div>`; };
+    const lg = await sb.from(T('audit_log')).select('created_at,actor_email,action,details').in('action', ['login', 'logout', 'login_failed', 'login_locked', 'access_request', 'admin_password_set', 'admin_rights_given', 'admin_rights_removed', 'admin_rights_password_wrong', 'user_invited', 'reset_link_created', 'reset_requested', 'password_set_from_invite', 'password_reset_from_link', 'mfa_enabled', 'mfa_code_wrong', 'temp_password_set', 'temp_password_used', 'admin_password_wrong', 'device_remembered']).order('created_at', { ascending: false }).limit(40);
     const row = (u, i) => `<tr data-uq="${esc([u.name, u.email, ...(u.reviewer_names || []), roleName(u.role), u.status].join(' ').toLowerCase())}"><td>${esc(u.name || '')}<div class="sub">${esc(u.email)}</div>${u.reviewer_names && u.reviewer_names.length ? `<div class="sub">also: ${esc(u.reviewer_names.join(', '))}</div>` : ''}</td><td>${u.role === 'admin' ? '<b>Admin</b>' : u.role === 'user' ? 'User' : 'Reviewer'}${lsTxt(u)}</td><td>${esc(u.status)}${u.expires_at ? `<div class="sub">until ${fmtDT(u.expires_at)}</div>` : ''}${u.reject_reason ? `<div class="sub">${esc(u.reject_reason)}</div>` : ''}</td><td class="nowrap">${u.last_login ? fmtDT(u.last_login) : '—'}</td>
       <td><div class="uact">${u.status === 'pending' ? `<button class="sm" data-ua="approve" data-ui="${i}">Approve</button><button class="sm ghost" data-ua="reject" data-ui="${i}">Reject</button>` : ''}${u.status === 'active' ? `<button class="uico" data-ua="perms" data-ui="${i}" title="Actions: choose what ${esc(u.name || u.email)} can do on the portal" aria-label="Actions for ${esc(u.email)}">${ICO_UACT}${PERMS_OF.has(u.email) && Object.keys(PERMS_OF.get(u.email)).length ? '<i class="udot" title="Changed from the role default"></i>' : ''}</button>` : ''}<button class="uico" data-ua="settings" data-ui="${i}" title="Account settings: password reset link, admin rights, access end date, block, remove…" aria-label="Account settings for ${esc(u.email)}">${ICO_USET}</button></div></td></tr>`;
     const admins = us.filter(u => u.role === 'admin' && u.status === 'active'), ord = [...admins, ...pend, ...us.filter(u => u.status !== 'pending' && !(u.role === 'admin' && u.status === 'active'))];
@@ -6235,6 +6269,7 @@ $('accessbtn').onclick = async () => {
     if (a === 'req_link') { const known = us.find(x => x.email === q.email); if (!known) { alert('This email has no account.'); continue; } await resetLinkFor(known); continue; }
     if (a === 'req_dismiss') { await sb.rpc('portal_reset_request_dismiss', { p_token: TOKEN(), p_id: q.id }); continue; }
     if (a === 'reset_link') { await resetLinkFor(u); continue; }
+    if (a === 'set_temp_pw') { await setTempPassword(u); continue; }
     if (a === 'reinvite') { const { data: d3, error: e3 } = await sb.rpc('portal_invite', { p_token: TOKEN(), p_email: u.email, p_name: u.name, p_role: u.role, p_hours: 72 }); if (e3 || !d3 || d3.status !== 'ok') alert('Could not create the link: ' + (e3 ? e3.message : d3.status)); else await showLinkOnce(u.email, d3, 'invite'); continue; }
     if (a === 'approve') {
       const v2 = await modal({ title: 'Approve and invite', body: `<div>${esc(u.name || '')} · <b>${esc(u.email)}</b></div><label class="f">Role <select id="arole"><option value="reviewer">Reviewer</option><option value="user">User (view only)</option><option value="admin">Admin</option></select></label><div class="sub">Approving creates a one-time invitation link for this person to set their own password.</div>`,
