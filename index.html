@@ -2476,7 +2476,7 @@ const badLink = (root, id) => [...root.querySelectorAll(`#${id} input`)].map(i =
 const readLinks = (root, id) => [...new Set([...root.querySelectorAll(`#${id} input`)].map(i => i.value.trim()).filter(Boolean))].slice(0, 30).map(url => ({ url, site: siteOfUrl(url) }));
 const rowsTxt = r => { r = (r || []).map(Number).sort((a, b) => a - b); return !r.length ? '' : r.length === 2 && r[1] === r[0] + 1 ? `Rows ${r[0]}-${r[1]}` : `Excel rows ${r.join(', ')}`; };   // Excel row numbers of the pair (header row not counted)
 const pairBad = p => !p.provisional && Array.isArray(p.excelRows) && p.excelRows.length > 0 && p.excelRows.length !== 2;
-const BUILD = '2027-01-02-remember-device';
+const BUILD = '2027-01-02-errsheet-link';
 async function checkBuild() { try { const h = await fetch(location.pathname + '?v=' + Date.now(), { cache: 'no-store' }).then(r => r.text()); const m = h.match(/const BUILD = '([^']+)'/); if (m && m[1] !== BUILD && !document.getElementById('newver')) document.body.insertAdjacentHTML('afterbegin', `<div id="newver" style="position:fixed;top:8px;left:50%;transform:translateX(-50%);z-index:9999;background:#1d4ed8;color:#fff;padding:8px 14px;border-radius:10px;font-size:13px;box-shadow:0 6px 18px rgba(0,0,0,.2)">A newer version of the portal is available. <button type="button" onclick="location.reload()" style="margin-left:8px;background:#fff;color:#1d4ed8;border:0;border-radius:7px;padding:3px 10px;font-weight:700;cursor:pointer">Reload</button></div>`); } catch (e) {} }
 setTimeout(checkBuild, 15000); setInterval(checkBuild, 10 * 60 * 1000);
 const unitNum = u => String(parseInt(String(u || '').replace(/\D/g, ''), 10));
@@ -4139,7 +4139,7 @@ $('setbtn').onclick = async () => {
         <div class="simlist">${pr.map((x, i) => `<label style="align-items:center"><input type="checkbox" data-pa="${i}" ${x.active !== false ? 'checked' : ''}><input type="text" data-pl="${i}" value="${esc(x.label)}" style="flex:1;height:32px"><input type="text" data-ps="${i}" value="${esc(x.sort ?? i + 1)}" style="width:56px;height:32px"></label>`).join('')}</div>
         <label class="f">Add a preset reason <input type="text" id="snew" placeholder="e.g. Different floor / tower"></label></section>
       <section data-spp="es" hidden><h3>Error sheets</h3><div class="sub">One Excel file on OneDrive per year. <b>Update errors</b> (under View results in Files &amp; audit status) adds the file's Error pairs to the file of its year, in the tab of its task and month, for example "DR DEC". The month is taken from the date in the file name. Rows already in the tab are skipped; nothing in the sheet is deleted or changed.</div>
-        <div class="sub">Per year: the file's <b>path in the OneDrive of the flow's owner</b> (used by the automatic flow) and, optionally, a link that opens it.</div>
+        <div class="sub">Per year: the file's <b>path in the OneDrive of the flow's owner</b> (used by the automatic flow) and, optionally, a link that opens it. With only a link and no path, the file is read-only: Update errors adds nothing to it (Copy rows only).</div>
         <div id="eslist">${(esSheets().length ? esSheets() : [{ year: new Date().getFullYear(), path: '', url: '' }]).map(x => esRow(x.year, x.path || '', x.url || '')).join('')}</div>
         <div><button type="button" class="sm ghost" id="esadd">+ Add a year</button></div>
         <h3 style="font-size:14px;margin-top:6px">Tab names</h3><div class="sub">The tab of each task, as named in the Excel file. Write <b>{MON}</b> where the month goes (DEC); also possible: {Mon} = Dec, {MONTH} = DECEMBER, {Month} = December, {MM} = 12, {YYYY} = 2026, {YY} = 26. A tab that does not exist yet is created.</div>
@@ -4240,7 +4240,8 @@ function esCheck(m) {
   const l = esRead(m), ys = new Set();
   for (const x of l) {
     if (!/^20\d\d$/.test(String(x.year))) return 'Error sheets: each row needs a year like 2026.';
-    if (!/^\/[^<>:"|?*]+\.xlsx$/i.test(x.path)) return `Error sheets: the ${x.year} path must be the Excel file's place in OneDrive, like /Error sheets/Errors ${x.year}.xlsx.`;
+    if (!x.path && !x.url) return `Error sheets: the ${x.year} row needs the file's path or a link.`;   // only a link: read-only, Update errors adds nothing to that file
+    if (x.path && !/^\/[^<>:"|?*]+\.xlsx$/i.test(x.path)) return `Error sheets: the ${x.year} path must be the Excel file's place in OneDrive, like /Error sheets/Errors ${x.year}.xlsx.`;
     if (x.url && !/^https:\/\/([\w-]+\.)*(sharepoint\.com|onedrive\.live\.com|1drv\.ms)\//i.test(x.url)) return `Error sheets: the ${x.year} link must be a OneDrive / SharePoint link (https://…sharepoint.com/… or 1drv.ms/…), or left empty.`;
     if (ys.has(x.year)) return `Error sheets: ${x.year} is listed twice.`; ys.add(x.year);
   }
