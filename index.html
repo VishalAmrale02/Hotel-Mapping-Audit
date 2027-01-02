@@ -680,6 +680,11 @@ body.mode-rej .uico:hover { border-color: #dc2626; color: #b91c1c; background: #
   .revchk { margin-top: 8px; font-size: 12.5px; } .revchk.ok { color: var(--ok); } .revchk.bad { color: var(--err); font-weight: 600; }
   html[data-theme="dark"] .revhead, html[data-theme="dark"] .revscroll tbody tr.on > td, html[data-theme="dark"] .revscroll tbody tr.on:hover > td { background: #1e3a5f; color: #fff; } html[data-theme="dark"] .revhead .sub { color: #cbd5e1; }
   .rbar .nm { font-weight: 700; flex: 1; min-width: 160px; overflow-wrap: anywhere; }
+  /* opening a file: the first pairs are shown alone; counts, filters and downloads appear when all pairs are loaded */
+  .rload { display: inline-flex; align-items: center; gap: 8px; font-size: 13px; font-weight: 650; color: var(--blue-700); } .rload.hidden { display: none; }
+  .rload i, .openrow i { display: inline-block; flex: none; width: 16px; height: 16px; border: 2.5px solid var(--line); border-top-color: var(--blue-700); border-radius: 50%; animation: cmpspin .8s linear infinite; }
+  .openrow { display: flex; align-items: center; justify-content: center; gap: 10px; padding: 40px 12px; } #results.opening { min-height: 100vh; }
+  #results.opening .card-b > :not(.res-scroll), #results.opening .dls, #results.opening #dlnote, #results.opening #reaudit1, #results.opening #rreaudit, #results.opening #rpos, #results.opening #rtable > thead { display: none; }
   #rtable { table-layout: fixed; } #rtable thead th { top: var(--rbarh, 52px); z-index: 5; }
   .links, .dw, td.names, .reason { min-width: 0 !important; max-width: 100%; }
   @media (max-width: 820px) {
@@ -937,7 +942,7 @@ body.mode-rej .uico:hover { border-color: #dc2626; color: #b91c1c; background: #
       </table>
     </div>
     <div class="pager hidden" id="pager">
-      <label class="sub pgsize">Files per page <select id="psize"><option>5</option><option selected>10</option><option>20</option><option>50</option><option>100</option></select></label>
+      <label class="sub pgsize">Files per page <select id="psize"><option>2</option><option>4</option><option>5</option><option selected>10</option><option>20</option><option>50</option><option>100</option></select></label>
       <nav class="pgnav" aria-label="Pages"><button type="button" class="ghost sm" id="pprev">‹ Previous</button><span class="pgnums" id="pnums"></span><button type="button" class="ghost sm" id="pnext">Next ›</button></nav>
       <span class="sub pginfo" id="pinfo"></span>
     </div>
@@ -946,7 +951,7 @@ body.mode-rej .uico:hover { border-color: #dc2626; color: #b91c1c; background: #
   </section>
 
   <section class="card hidden" id="results" data-page="files">
-    <div class="rbar" id="rbar"><span class="nm" id="rbarName">Audit results</span><span class="rpos" id="rpos" title="Your place in the pairs shown now (the pair in view)"></span><span id="rmstat"></span><button class="btn" id="rreaudit" title="Run the audit again for pending, all or selected pairs of this file">↻ Re-audit</button><button class="btn" id="rtop" title="Go to the top of the results">↑ Go to top</button><button class="btn" id="rclose2" title="Close these results (Esc or X)">✕ Close results (X)</button></div>
+    <div class="rbar" id="rbar"><span class="nm" id="rbarName">Audit results</span><span class="rpos" id="rpos" title="Your place in the pairs shown now (the pair in view)"></span><span id="rmstat"></span><span class="rload hidden" id="rload" role="status"><i></i><span id="rloadt"></span></span><button class="btn" id="rreaudit" title="Run the audit again for pending, all or selected pairs of this file">↻ Re-audit</button><button class="btn" id="rtop" title="Go to the top of the results">↑ Go to top</button><button class="btn" id="rclose2" title="Close these results (Esc or X)">✕ Close results (X)</button></div>
     <div class="card-h">
       <div><h2 id="rtitle">Audit results</h2><p id="rsub"></p></div>
       <div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap"><button class="sm ghost hidden" id="reaudit1">Re-audit with new rules</button><span class="partial" id="dlnote"></span><div class="dls"><button class="btn" id="dlx" data-dlx="all">Download audited Excel</button><button class="btn ghost" data-dlx="err">Only Error rows</button><button class="btn ghost" data-dlx="man">Only Manual Check rows</button><button class="btn" id="dlopts" title="Download Error / Not an Error / Manual Check, for this file or several files, together or one category">⬇ Download options…</button></div><button class="btn ghost" id="rclose" title="Close these results (Esc)" aria-label="Close results">✕ Close</button>
@@ -1606,7 +1611,7 @@ $('histprev').onclick = () => { HISTP--; histPaint(); }; $('histnext').onclick =
 $('histrem').onclick = () => { HISTREM = !HISTREM; HISTP = 0; histPaint(); };
 // Files list pages: JPAGE (1-based), JPSIZE files per page (remembered on this device). Going back to page 1 when the filters change.
 let JPAGE = 1, JPSIZE = 10, JPKEY = '';
-try { const v = +localStorage.getItem('auditPageSize'); if ([5, 10, 20, 50, 100].includes(v)) JPSIZE = v; } catch (e) {}
+try { const v = +localStorage.getItem('auditPageSize'); if ([2, 4, 5, 10, 20, 50, 100].includes(v)) JPSIZE = v; } catch (e) {}
 function minutesLeft(j) {   // rough: about 1.5 pairs a minute per file (4 runner copies an hour, each about 25 pairs within its search limit)
   const total = j.pairs_total || 0, done = Math.min(j.progress_done || 0, total);
   if (total && done < total && ['processing', 'queued', 'uploaded'].includes(j.status)) return Math.max(1, Math.round((total - done) / 1.5));
@@ -1889,7 +1894,7 @@ function renderJobs() {
   document.querySelectorAll('[data-resume]').forEach(b => b.onclick = () => resumeJob(jobsData.find(j => j.id === b.dataset.resume)));
 }
 function paintPager(pages, total, range) {
-  $('pager').classList.toggle('hidden', total <= 5);
+  $('pager').classList.toggle('hidden', total <= 2);
   $('psize').value = String(JPSIZE);
   $('pprev').disabled = JPAGE <= 1; $('pnext').disabled = JPAGE >= pages;
   const nums = pages <= 7 ? [...Array(pages).keys()].map(i => i + 1)
@@ -2011,7 +2016,7 @@ function replaceJob(j) {
 
 // ---------- results ----------
 let currentJob = null, current = null, corrections = [], decisions = [], history_ = new Map(), filter = null, openMore = new Set(); let selRows = new Set(); const SEL = new Map(), SELNAME = new Map();   // selection per file: job id -> Set(unit ids), kept when switching files
-async function loadPairs(job) {
+async function loadPairs(job, first) {   // first: called with a promise of the first pairs, when the whole list still has to be downloaded
   if (job.summary && !job.summary.version && job.result_json_path) {   // audits made before the update
     const { data, error } = await sb.storage.from(BUCKET).download(job.result_json_path);
     if (error) throw error;
@@ -2022,19 +2027,32 @@ async function loadPairs(job) {
       props: (p.properties || []).map(x => ({ ...x, city: '' })) }));
   }
   // Less data: a small list (unit, verdict, updated_at) is read first, and the full data only for the pairs that are new or changed since the last load of this file.
-  const skipL = nameList((await readSettings([skipKey(job.id)])).get(skipKey(job.id)));
+  const skipP = readSettings([skipKey(job.id)]).then(m => nameList(m.get(skipKey(job.id)))); skipP.catch(() => {});   // read at the same time as the pairs; an error is still thrown below
   const PSEL = 'unit_id,verdict,provisional,data,updated_at', full = () => fetchAll(() => sb.from(T('audit_pairs')).select(PSEL).eq('job_id', job.id).order('pair_no').order('unit_id'));
-  const out = r => { const p = { ...pairClone(r.data), verdict: r.verdict, provisional: r.provisional }; return isSkipped(r.provisional, p.reviewers, p.checkedAt, skipL) ? { ...p, verdict: NOT_AUD, notAudited: true, scenario: '', reasonShort: NOT_AUD, reasonDetail: 'Not audited: the pairs of this mapper were left out when the file was uploaded.' } : p; };
+  const out = (r, skipL) => { const p = { ...pairClone(r.data), verdict: r.verdict, provisional: r.provisional }; return isSkipped(r.provisional, p.reviewers, p.checkedAt, skipL) ? { ...p, verdict: NOT_AUD, notAudited: true, scenario: '', reasonShort: NOT_AUD, reasonDetail: 'Not audited: the pairs of this mapper were left out when the file was uploaded.' } : p; };
   const same = l => new Set(l.map(r => r.unit_id)).size === l.length, old = PAIRC.get(job.id);
-  if (!old) { const l = await full(); if (same(l)) keepPairs(job.id, new Map(l.map(r => [r.unit_id, r]))); return l.map(out); }   // first time: everything in one go
-  const light = await fetchAll(() => sb.from(T('audit_pairs')).select('unit_id,verdict,provisional,updated_at').eq('job_id', job.id).order('pair_no').order('unit_id'));
-  if (!same(light)) { PAIRC.delete(job.id); return (await full()).map(out); }
+  if (!old) {   // first time: everything, in a few parts at the same time (faster than one big download); the first part can be shown before the rest has arrived
+    const parts = pairParts(job.pairs_total, (from, to) => sb.from(T('audit_pairs')).select(PSEL).eq('job_id', job.id).order('pair_no').order('unit_id').range(from, to));
+    if (first && parts) first(Promise.all([skipP, parts[0]]).then(([k, l]) => l.map(r => out(r, k))));
+    const [skipL, got] = await Promise.all([skipP, parts ? Promise.all(parts).then(x => x.flat()) : full()]);
+    const l = !parts || (got.length === job.pairs_total && same(got)) ? got : await full();   // the list changed while it was read in parts: read it again in one go if (same(l)) keepPairs(job.id, new Map(l.map(r => [r.unit_id, r])));
+    return l.map(r => out(r, skipL));
+  }
+  const [skipL, light] = await Promise.all([skipP, fetchAll(() => sb.from(T('audit_pairs')).select('unit_id,verdict,provisional,updated_at').eq('job_id', job.id).order('pair_no').order('unit_id'))]);
+  if (!same(light)) { PAIRC.delete(job.id); return (await full()).map(r => out(r, skipL)); }
   const rows = new Map(), need = [];
   light.forEach(r => { const h = old.get(r.unit_id); if (h && h.updated_at === r.updated_at && h.verdict === r.verdict && h.provisional === r.provisional) rows.set(r.unit_id, h); else need.push(r.unit_id); });
   if (need.length > 200 || need.length > light.length / 2) (await full()).forEach(r => rows.set(r.unit_id, r));
   else for (let i = 0; i < need.length; i += 50) { const { data, error } = await sb.from(T('audit_pairs')).select(PSEL).eq('job_id', job.id).in('unit_id', need.slice(i, i + 50)); if (error) throw error; data.forEach(r => rows.set(r.unit_id, r)); }
   keepPairs(job.id, rows);
-  return light.map(r => rows.get(r.unit_id)).filter(Boolean).map(out);
+  return light.map(r => rows.get(r.unit_id)).filter(Boolean).map(r => out(r, skipL));
+}
+function pairParts(n, read) {   // the first OPEN_FIRST pairs, then the rest in about 5 parts; null for a short list. The last part is open-ended by one, so a longer list is noticed
+  if (!(n > OPEN_FIRST * 1.5)) return null;
+  const size = Math.min(1000, Math.max(40, Math.ceil((n - OPEN_FIRST + 1) / 5))), l = [[0, OPEN_FIRST - 1]];
+  for (let i = OPEN_FIRST; i <= n; i += size) l.push([i, Math.min(n, i + size - 1)]);
+  const p = l.map(async ([a, b]) => { const { data, error } = await read(a, b); if (error) throw error; return data; }); p.forEach(x => x.catch(() => {}));   // the error is thrown by the caller
+  return p;
 }
 const PAIRC = new Map();   // pairs of the last files opened, as downloaded: job id -> Map(unit id -> row)
 function keepPairs(id, rows) { PAIRC.delete(id); PAIRC.set(id, rows); if (PAIRC.size > 4) PAIRC.delete(PAIRC.keys().next().value); }
@@ -2058,10 +2076,42 @@ async function viewJob(job) {
   saveResume();
   showPage('files');
   $('results').classList.remove('hidden');
-  $('rtitle').textContent = job.file_name; $('rsub').textContent = 'Loading…'; $('rbarName').textContent = job.file_name; setTimeout(paintRbarH, 0); loadCases().then(() => { if (current && currentJob && currentJob.id === job.id && RES_JOB === job.id) render(); });
-  await refreshResults();
-  $('results').scrollIntoView({ behavior: 'smooth' });
+  openStart(job); $('rtitle').textContent = job.file_name; $('rsub').textContent = countsLine(job); $('rbarName').textContent = job.file_name; setTimeout(paintRbarH, 0);
+  $('results').scrollIntoView(); OPEN_Y = window.scrollY;   // at once, so that the click is seen to work
+  const done = refreshResults(); loadCases().then(() => { if (current && currentJob && currentJob.id === job.id && RES_JOB === job.id) render(); });   // the folders are read after the pairs
+  await done;
 }
+// ---------- opening a file: the first pairs are drawn as soon as they arrive, the rest of the page when all pairs are loaded ----------
+// Until then `current` stays empty: counts, search, filters, downloads and decisions only ever work with the full list.
+const OPEN_FIRST = 25; let OPEN_Y = 0;
+const isOpening = () => $('results').classList.contains('opening');
+const loadNote = t => { $('rloadt').textContent = t || ''; $('rload').classList.toggle('hidden', !t); paintRbarH(); };
+const openMsg = h => { const t = $('rtable'); [...t.tBodies].forEach(b => b.remove()); t.append(parseRows(`<tbody id="rbody"><tr><td colspan="8" class="empty">${h}</td></tr></tbody>`)); };
+function openStart(job) {
+  ROWS.run++; ROWS.step = null; $('results').classList.add('opening'); $('rtable').style.marginBottom = '';
+  openMsg('<div class="openrow"><i></i><span>Loading the pairs…</span></div>'); loadNote(`Loading ${job.pairs_total ? `all ${plur(job.pairs_total, 'pair')}` : 'the pairs'}…`); paintMstat(); paintCols();
+}
+function openFirst(job, l, c, d, put) {
+  if (!l.length || !currentJob || currentJob.id !== job.id || current || !isOpening()) return;
+  corrections = c; decisions = d; put();   // refreshResults sets them again together with the full list
+  if (ROWS.job !== job.id) { ROWS.job = job.id; ROWS.map.clear(); }
+  const t = $('rtable'), n = job.pairs_total; [...t.tBodies].forEach(b => b.remove());
+  l.filter(p => !VIEW.hideV.includes(finalVerdict(p))).forEach((p, i) => {
+    const h = pairBlock(p), tb = parseRows(h), k = String(p.unitId); tb._k = k; ROWS.map.set(k, { h, tb });   // the same block stays on the page when the full list is drawn
+    const sr = tb.querySelector('.serial'), all = !VIEW.hideV.length && n; sr.innerHTML = `<b>${i + 1}</b>${all ? ` / ${n}` : ''}`; if (all) sr.title = `Number ${i + 1} of the ${n} pairs shown with the current filter`; t.append(tb);
+  });
+  if (!t.tBodies.length) openMsg('<div class="openrow"><i></i><span>Loading the pairs…</span></div>');
+}
+function openDone(draw) {   // the counts and filters come above the pairs: somebody who is already reading further down keeps the same pair in view
+  if (!isOpening()) { draw(); return; }
+  const moved = Math.abs(window.scrollY - OPEN_Y) > 4, top = $('rbar').offsetHeight, at = moved && [...$('rtable').querySelectorAll('tbody.pg')].find(tb => tb.getBoundingClientRect().bottom > top), y = at && at.getBoundingClientRect().top;
+  const root = document.documentElement.style; root.overflowAnchor = 'none';
+  $('results').classList.remove('opening'); draw();
+  if (at && at.isConnected) window.scrollBy(0, at.getBoundingClientRect().top - y); else if (!moved) $('results').scrollIntoView();
+  setTimeout(() => { root.overflowAnchor = ''; }, 100);
+}
+// The first pairs can be read and their links opened; buttons and ticks wait for the full list.
+$('rtable').addEventListener('click', e => { if (!isOpening() || e.target.closest('a')) return; e.stopPropagation(); if (e.target.closest('button,input,label,select')) { e.preventDefault(); toast('One moment, the other pairs are still loading.'); } }, true);
 // The list, the filters and the counts work with SNAP: the status of each pair when the page was loaded. A tick, a decision or a link is saved and shown
 // on the pair at once, but the pair keeps its place, its number and its tab until the page is refreshed. Only new work of the audit itself updates SNAP earlier.
 const SNAP = new Map(); let HUMANSEQ = 0, SAVING = 0;   // HUMANSEQ goes up with every saved decision, so that an older read never replaces a newer one
@@ -2073,10 +2123,12 @@ async function refreshResults() {
   const job = jobsData.find(j => j.id === currentJob.id) || currentJob; currentJob = job;
   RES_SIG = resSig(job); RES_AT = Date.now(); const seq = HUMANSEQ;
   try {   // all parts are read at the same time and shown together
-    const pr = loadPairs(job), [l, c, d, put] = await Promise.all([pr, loadCorrections(job), loadDecisions(job), readExtras(job, pr)]);
+    let firstP = null; const pr = loadPairs(job, current ? null : p => { firstP = p; }), cP = loadCorrections(job), dP = loadDecisions(job); let ownP = null; const xP = readExtras(job, p => { ownP = p; ownP.catch(() => {}); });
+    if (firstP) Promise.all([firstP, cP, dP, ownP]).then(x => openFirst(job, ...x)).catch(() => {});   // an error shows with the full list
+    const [l, c, d, put] = await Promise.all([pr, cP, dP, xP]);
     if (!currentJob || currentJob.id !== job.id) return;   // another file was opened (or this one closed) in the meantime
-    current = l; if (seq === HUMANSEQ || RES_JOB !== job.id) { corrections = c; decisions = d; put(); } RES_JOB = job.id; current.forEach(snapOf);
-  } catch (e) { if (!currentJob || currentJob.id !== job.id) return; RES_AT = 0; $('rsub').textContent = 'Could not load results: ' + (e.message || e); return; }
+    current = l; if (seq === HUMANSEQ || RES_JOB !== job.id) { corrections = c; decisions = d; put(l); } RES_JOB = job.id; current.forEach(snapOf);
+  } catch (e) { if (!currentJob || currentJob.id !== job.id) return; RES_AT = 0; $('rsub').textContent = 'Could not load results: ' + (e.message || e); if (!current) { loadNote(''); openMsg('The pairs could not be loaded. Please press View results again.'); } return; }
   const s = job.summary || {};
   const inproc = job.status !== 'done';
   paintRsub();
@@ -2084,7 +2136,7 @@ async function refreshResults() {
   document.querySelectorAll('[data-dlx]').forEach(b => { if (!b.dataset.busy) b.disabled = !doneN; b.title = inproc ? `Contains the ${doneN} pairs audited so far` : ''; });
   $('dlnote').textContent = inproc ? `${doneN}/${totN} pairs audited so far (${totN ? Math.round(doneN / totN * 100) : 0}%) - downloads contain only these` : '';
   $('reaudit1').classList.toggle('hidden', !(job.status === 'done' && oldRules(job)));
-  fillReviewers(); paintViewbar(); render(); loadHistory(job); loadSheetUsers(job);
+  openDone(() => { fillReviewers(); paintViewbar(); render(); }); loadHistory(job); loadSheetUsers(job);
 }
 let searchT = null; $('search').oninput = () => { clearTimeout(searchT); searchT = setTimeout(() => render(), 200); };   // after a short pause in typing, not for every letter
 const PTXT = new WeakMap(), pairText = p => { let t = PTXT.get(p); if (t === undefined) PTXT.set(p, t = JSON.stringify(p).toLowerCase()); return t; };   // text of a pair for the search box, worked out once
@@ -2424,7 +2476,7 @@ const badLink = (root, id) => [...root.querySelectorAll(`#${id} input`)].map(i =
 const readLinks = (root, id) => [...new Set([...root.querySelectorAll(`#${id} input`)].map(i => i.value.trim()).filter(Boolean))].slice(0, 30).map(url => ({ url, site: siteOfUrl(url) }));
 const rowsTxt = r => { r = (r || []).map(Number).sort((a, b) => a - b); return !r.length ? '' : r.length === 2 && r[1] === r[0] + 1 ? `Rows ${r[0]}-${r[1]}` : `Excel rows ${r.join(', ')}`; };   // Excel row numbers of the pair (header row not counted)
 const pairBad = p => !p.provisional && Array.isArray(p.excelRows) && p.excelRows.length > 0 && p.excelRows.length !== 2;
-const BUILD = '2027-01-02-select-id';
+const BUILD = '2027-01-02-fast-results';
 async function checkBuild() { try { const h = await fetch(location.pathname + '?v=' + Date.now(), { cache: 'no-store' }).then(r => r.text()); const m = h.match(/const BUILD = '([^']+)'/); if (m && m[1] !== BUILD && !document.getElementById('newver')) document.body.insertAdjacentHTML('afterbegin', `<div id="newver" style="position:fixed;top:8px;left:50%;transform:translateX(-50%);z-index:9999;background:#1d4ed8;color:#fff;padding:8px 14px;border-radius:10px;font-size:13px;box-shadow:0 6px 18px rgba(0,0,0,.2)">A newer version of the portal is available. <button type="button" onclick="location.reload()" style="margin-left:8px;background:#fff;color:#1d4ed8;border:0;border-radius:7px;padding:3px 10px;font-weight:700;cursor:pointer">Reload</button></div>`); } catch (e) {} }
 setTimeout(checkBuild, 15000); setInterval(checkBuild, 10 * 60 * 1000);
 const unitNum = u => String(parseInt(String(u || '').replace(/\D/g, ''), 10));
@@ -2652,6 +2704,10 @@ function akaProof(p) {   // { state: 'found' | 'checked' | '', links }
 }
 const akaProofHtml = a => !a.state ? '' : `<div class="lkgrp"><div class="lkh lkp">Also known as <span style="white-space:nowrap">proof${a.state === 'found' ? ' <span class="akaok">Found</span>' : ''}</span></div>${a.state === 'checked' ? '<div class="sub akasub">Checked, no other name</div>' : a.links.length ? '' : '<div class="sub akasub">see double web links</div>'}${a.links.length ? `<div class="lkc lkv">${linkChips(a.links.map(l => ({ url: l.url, site: l.site, tip: proofTxt(l) })))}</div>` : ''}</div>`;
 const linksCell = p => { const a = addedHtml(p), l = auditLinks(p); return a && l === '<span class="sub">—</span>' ? a : l + a; };
+// Words about the other-name search for "Download audited Excel" (the page itself uses akaProof)
+const akaNote = p => p.akaCheck && (p.akaCheck.links || []).length ? '' : (p.aka || []).length || (p.links || []).some(l => AKA_RX.test(l.whatItShows || '')) ? '' : p.akaSearch ? `No other name found. ${(p.akaSearch.sitesChecked || []).length ? 'Websites checked: ' + p.akaSearch.sitesChecked.join(', ') : 'Websites checked: not recorded'}` : '';
+const akaFew = p => { const n = new Set((p.aka || []).filter(l => l && l.url).map(l => l.url)).size, s = (p.akaSearch || {}).sitesChecked || [];
+  return Array.isArray(p.unusedLinks) && n && n < 2 ? `Only ${n} valid link${n === 1 ? '' : 's'} found. Websites checked: ${s.length ? s.join(', ') : 'not recorded'}` : ''; };
 function auditLinks(p) {
   const seen = new Set();
   const uniq = l => { if (!l.url || seen.has(l.url)) return false; seen.add(l.url); return true; };
@@ -2812,21 +2868,27 @@ async function addLinks(p) {   // popup with one row per link: the saved links c
   if (currentJob && currentJob.id === job.id) render();
 }
 async function loadExtras(job) { (await readExtras(job))(); }
-async function readExtras(job, pairs) {   // reads everything at the same time; the function it returns puts it on the page. pairs: the pairs being loaded, when they are not on the page yet
+async function readExtras(job, own) {   // reads everything at the same time; the function it returns puts it on the page. It takes the pairs, when they are not in `current` yet.
+  // own: called with a promise of the marks of this file alone, which are there before the lists of all files
   const bad = {}, human = (t, col) => fetchAll(() => sb.from(T(t)).select(col).is('removed_at', null).order('created_at').order('id'));
-  const [ra, f, n, vr, tk, al, hum] = await Promise.all([readReaudit(job),
+  const ownP = Promise.all([readReaudit(job),
     sb.from(T('pair_flags')).select('*').eq('job_id', job.id).is('removed_at', null).order('created_at'),
     sb.from(T('audit_log')).select('unit_id,reason,actor,actor_email,created_at').eq('job_id', job.id).eq('action', 'Pair note').order('created_at'),
     sb.from(T('pair_verify')).select('*').eq('job_id', job.id).is('removed_at', null).order('created_at'),
-    loadTicks(job).catch(e => { bad.ticks = e; return new Map(); }), loadAdded().catch(e => { bad.added = e; return ADDL; }),
+    loadTicks(job).catch(e => { bad.ticks = e; return new Map(); })]), allP = Promise.all([loadAdded().catch(e => { bad.added = e; return ADDL; }),
     // every human decision with master IDs, all files: used for conflicts and "Apply to similar"
-    Promise.all([human('corrections', 'id,job_id,unit_id,file_name,masters,corrected_verdict,corrected_by,created_at'), human('pair_decisions', 'id,job_id,unit_id,file_name,masters,verdict,decided_by,created_at'), pairs]).catch(() => null)]);
-  return () => {
-    RA = ra; esTicks = tk; ADDL = al; if (bad.added) toast('The added links could not be loaded: ' + (bad.added.message || bad.added)); if (bad.ticks) toast('The error sheet ticks could not be loaded: ' + (bad.ticks.message || bad.ticks));
+    Promise.all([human('corrections', 'id,job_id,unit_id,file_name,masters,corrected_verdict,corrected_by,created_at'), human('pair_decisions', 'id,job_id,unit_id,file_name,masters,verdict,decided_by,created_at')]).catch(() => null)]);
+  const putOwn = ([ra, f, n, vr, tk]) => {
+    RA = ra; esTicks = tk;
     verifs = new Map(); ((vr && vr.data) || []).forEach(x => verifs.set(x.unit_id, x));
     flags = f.data || []; notes = new Map(); (n.data || []).forEach(x => notes.set(x.unit_id, x));
+  };
+  if (own) own(ownP.then(x => () => putOwn(x)));
+  const [mine, [al, hum]] = await Promise.all([ownP, allP]);
+  return l => {
+    putOwn(mine); ADDL = al; if (bad.added) toast('The added links could not be loaded: ' + (bad.added.message || bad.added)); if (bad.ticks) toast('The error sheet ticks could not be loaded: ' + (bad.ticks.message || bad.ticks));
     try {
-      const [c, d, l] = hum, keyU = new Map((l || current || []).map(p => [p.unitId, keyOf(p)]));
+      const [c, d] = hum, keyU = new Map((l || current || []).map(p => [p.unitId, keyOf(p)]));
       allHuman = [...c.map(x => ({ ...x, v: x.corrected_verdict, who: x.corrected_by })), ...d.map(x => ({ ...x, v: x.verdict, who: x.decided_by }))]
         .map(x => ({ ...x, key: x.masters && x.masters.length > 1 ? x.masters.map(String).sort().join('|') : x.job_id === job.id ? keyU.get(x.unit_id) : null })).filter(x => x.key);
     } catch (e) { allHuman = []; }
@@ -2905,7 +2967,7 @@ function paintRows(rows, none) {
   if (ROWS.job !== jid) { ROWS.job = jid; ROWS.map.clear(); }
   const keys = rows.map(p => { const u = String(p.unitId), c = cnt.get(u) || 0; cnt.set(u, c + 1); return c ? u + '\u0001' + c : u; }), want = new Set(keys);
   [...tbl.tBodies].forEach(tb => { const e = ROWS.map.get(tb._k); if (!e || e.tb !== tb || !want.has(tb._k)) tb.remove(); });
-  if (!n) { tbl.append(parseRows(none)); return; }
+  if (!n) { tbl.append(parseRows(none)); loadNote(''); return; }
   const live = new Set(current.map(p => String(p.unitId))); for (const k of ROWS.map.keys()) if (!live.has(k.split('\u0001')[0])) ROWS.map.delete(k);
   let i = 0, cur = tbl.tBodies[0] || null, made = 0;   // made: blocks added to the page
   const put = () => {
@@ -2920,11 +2982,11 @@ function paintRows(rows, none) {
   const step = until => {
     const t0 = performance.now(); let hit = false;
     while (i < n && !hit) { hit = until !== true && until != null && rows[i].unitId === until; put(); if (until == null && performance.now() - t0 > 25) break; }
-    if (i >= n) ROWS.step = null;
+    if (i >= n) { ROWS.step = null; loadNote(''); }
   };
-  while (i < n && made < 40) put();
+  while (i < n && made < 25) put();
   while (i < n && PGS[i - 1].getBoundingClientRect().bottom < window.innerHeight * 2) for (let k = 0; k < 40 && i < n; k++) put();   // a place further down the list stays filled
-  if (i < n) { ROWS.step = step; const next = () => { if (run !== ROWS.run || !ROWS.step) return; if (!current || !currentJob || currentJob.id !== jid) { ROWS.step = null; return; } step(); posSoon(); if (ROWS.step) setTimeout(next, 0); }; setTimeout(next, 0); }
+  if (i < n) { ROWS.step = step; const next = () => { if (run !== ROWS.run || !ROWS.step) return; if (!current || !currentJob || currentJob.id !== jid) { ROWS.step = null; return; } step(); posSoon(); if (ROWS.step) setTimeout(next, 0); }; setTimeout(next, 0); } else loadNote('');
 }
 const rowNow = u => { if (ROWS.step && shown.some(p => p.unitId === u)) ROWS.step(u); };   // makes sure that the block of this pair is on the page
 (() => {   // one listener for the whole table, for the buttons and ticks of every pair
